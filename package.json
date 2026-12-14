@@ -388,7 +388,6 @@
         "temperature",
         "battery",
         "stats",
-        "ssh",
         "bluetooth",
         "ping",
         "ip"
