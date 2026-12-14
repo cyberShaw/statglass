@@ -1,0 +1,127 @@
+import { environment, getPreferenceValues } from "@raycast/api";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type History, record } from "../core/history";
+import { type View, newScales, updateScales } from "../core/panes";
+import { run } from "../core/proc";
+import { valueOf } from "../core/snapshot";
+import type { Hello, Pace } from "../remote/collect.sh";
+import type { Target } from "../remote/target";
+import type { Live, Status } from "../sources/live";
+import { localSource } from "../sources/local";
+import { remoteSource } from "../sources/ssh";
+import { HELPER } from "./helper";
+
+type Motion = "smooth" | "balanced" | "off";
+type Prefs = { motion?: Motion; temperatureUnit?: "c" | "f" };
+
+/** This Mac, or a machine reached over SSH. */
+export type MachineRef = "local" | Target;
+export const nameOf = (m: MachineRef) => (m === "local" ? "This Mac" : m.name);
+
+export type Machine = {
+  /** Undefined until the first reading. */
+  view?: View;
+  status: Status;
+  /** Which system a remote machine runs, and whether the helper is installed there. */
+  hello?: Hello;
+  /** Time between chart redraws in ms, or undefined when motion is off. */
+  frameMs?: number;
+  restart: () => void;
+};
+
+export type MachineOptions = {
+  processLimit: number;
+  pace?: Pace;
+  /** Freezes what is shown, while readings go on. */
+  paused?: boolean;
+};
+
+/** Live readings for as long as the component is on screen. Waits while `machine` is undefined. */
+export function useMachine(
+  machine: MachineRef | undefined,
+  { processLimit, pace, paused = false }: MachineOptions,
+): Machine {
+  const prefs = useMemo(() => getPreferenceValues<Prefs>(), []);
+  const [latest, setLatest] = useState<{ key: string; view: View }>();
+  const [status, setStatus] = useState<Status>({ kind: "connecting" });
+  const [hello, setHello] = useState<Hello>();
+  const [onBattery, setOnBattery] = useState(false);
+  const source = useRef<Live>(undefined);
+  const hold = useRef(paused);
+  hold.current = paused;
+  // Only a change that affects the connection starts a new one. Renaming does not.
+  const key = machine && (machine === "local" ? "local" : JSON.stringify([machine.host, machine.user, machine.port]));
+
+  useEffect(() => {
+    setLatest(undefined);
+    setHello(undefined);
+    setStatus({ kind: "connecting" });
+    if (!machine || !key) return;
+    let current = true;
+    let history: History = {};
+    const scales = newScales();
+    const shared = {
+      pace,
+      onSnapshot: (snapshot: View["snapshot"], lagMs: number) => {
+        history = record(history, snapshot);
+        updateScales(scales, history, snapshot.receivedAt);
+        if (hold.current) return;
+        setLatest({
+          key,
+          view: {
+            snapshot,
+            history,
+            scales,
+            appearance: environment.appearance === "light" ? "light" : "dark",
+            unit: prefs.temperatureUnit === "f" ? "f" : "c",
+            lagMs: prefs.motion === "off" ? 0 : lagMs,
+          },
+        });
+      },
+      onStatus: setStatus,
+    };
+    const live =
+      machine === "local"
+        ? localSource({ ...shared, helper: HELPER, processLimit })
+        : remoteSource({ ...shared, target: machine, allProcesses: processLimit > 100, onHello: setHello });
+    source.current = live;
+    live.start();
+    // A remote machine's battery says nothing about this Mac's, and this Mac is the one drawing.
+    if (machine !== "local" && !pace)
+      run("/usr/bin/pmset", ["-g", "ps"], 3000).then((r) => {
+        if (current) setOnBattery(/Battery Power/.test(r.stdout));
+      });
+    // Tinycast skips this when a command closes, which is why streams are short (docs/PLAN.md).
+    return () => {
+      current = false;
+      live.stop();
+    };
+  }, [key, processLimit]);
+
+  // Right after a switch, the old machine's readings must not appear under the new name.
+  const view = latest?.key === key ? latest?.view : undefined;
+  const battery = machine === "local" ? view && valueOf(view.snapshot.battery) : undefined;
+  const draining = machine === "local" ? battery && !battery.onAc : onBattery;
+  const frameMs = prefs.motion === "off" ? undefined : prefs.motion === "balanced" || draining ? 16 : 8;
+  const restart = useCallback(() => source.current?.restart(), []);
+  return { view, status, hello, frameMs, restart };
+}
+
+/** What to say beside the machine's name. Nothing when all is well. */
+export function statusText(s: Status): string | undefined {
+  switch (s.kind) {
+    case "connecting":
+      return "Connecting";
+    case "live":
+      return undefined;
+    case "approval":
+      return "Waiting for your approval";
+    case "stale": {
+      if (!s.since) return s.problem ? `${s.problem.title}, trying again` : "Connecting";
+      const time = new Date(s.since).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
+      return `${s.problem ? `${s.problem.title}, ` : ""}${s.problem ? "no" : "No"} readings since ${time}`;
+    }
+    case "failed":
+      return s.problem.title;
+  }
+}

@@ -18,7 +18,7 @@ export type Status =
 
 export type Connection = {
   stop: () => void;
-  /** How many samples it delivers before it ends by itself. */
+  /** How many samples it delivers before it ends by itself. May only be known once it speaks. */
   ticks?: number;
 };
 /** Never called before `open` has returned. */
@@ -50,6 +50,8 @@ export class Live {
   private stopped = false;
   private waiting = false;
   private problem?: Trouble;
+  /** The link a replacement connection asked for while the current one still delivers. */
+  private asked?: string;
   private status: Status = { kind: "connecting" };
   private stall?: ReturnType<typeof setTimeout>;
   private retry?: ReturnType<typeof setTimeout>;
@@ -77,6 +79,7 @@ export class Live {
     this.failures = 0;
     this.problem = undefined;
     this.waiting = false;
+    this.asked = undefined;
     this.status = this.lastAt ? { kind: "stale", since: this.lastAt } : { kind: "connecting" };
     this.start();
   }
@@ -90,6 +93,7 @@ export class Live {
   private connect(): Connection {
     let samples = 0;
     let ended = false;
+    let approving = false;
     const self: Connection = {
       stop: () => {
         ended = true;
@@ -99,7 +103,7 @@ export class Live {
     };
     const start = setTimeout(() => {
       // Approval happens in a browser and takes as long as it takes.
-      if (this.waiting || ended) return;
+      if (approving || ended) return;
       inner.stop();
       finish({ title: "No answer", advice: "The machine connected but sent nothing.", kind: "silent", retry: true });
     }, this.o.startMs);
@@ -117,6 +121,7 @@ export class Live {
           const old = this.current;
           this.current = self;
           this.next = undefined;
+          this.asked = undefined;
           old?.stop();
         }
         this.accept(s);
@@ -125,13 +130,21 @@ export class Live {
       },
       approval: (url) => {
         if (this.stopped || ended) return;
-        this.waiting = true;
-        clearTimeout(this.stall);
-        this.set({ kind: "approval", url });
+        approving = true;
+        // Readings still arrive on the old connection. Ask only once they stop.
+        if (self === this.next && this.current && this.status.kind === "live") this.asked = url;
+        else this.askFor(url);
       },
       end: (problem) => finish(problem),
     });
     return self;
+  }
+
+  private askFor(url: string) {
+    this.waiting = true;
+    this.asked = undefined;
+    clearTimeout(this.stall);
+    this.set({ kind: "approval", url });
   }
 
   private accept(s: Sample) {
@@ -151,6 +164,7 @@ export class Live {
   /** ssh can take 15 s to notice a frozen link. Open another beside it, and let the first one to speak win. */
   private stalled() {
     if (this.stopped || this.waiting) return;
+    if (this.next && this.asked) return this.askFor(this.asked);
     this.set({ kind: "stale", since: this.lastAt, problem: this.problem });
     if (this.current && !this.next) this.next = this.connect();
   }
@@ -158,11 +172,13 @@ export class Live {
   private ended(which: Connection, problem: Trouble) {
     if (which === this.next) {
       this.next = undefined;
+      this.asked = undefined;
       // The second connection failed while the first is still silent: try another in a while.
       if (this.current && this.status.kind === "stale") this.stall = setTimeout(() => this.stalled(), this.o.stallMs);
     } else if (which === this.current) this.current = undefined;
     else return;
     // The old stream often ends before its replacement speaks. Nothing is wrong while one of them is open.
+    if (this.next && this.asked) return this.askFor(this.asked);
     if (this.current || this.next) return;
     clearTimeout(this.stall);
     this.waiting = false;

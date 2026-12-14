@@ -57,3 +57,43 @@ export function mergeDiscovered(ssh: SshHost[], peers: TailscalePeer[]): Target[
       })),
   ].filter((t) => !validateTarget(t));
 }
+
+/** Opens the user's own terminal app on this machine, for trusting its host key or signing in by hand. */
+export function sshUrl(t: Target): string {
+  const problem = validateTarget(t);
+  if (problem) throw new Error(problem);
+  const host = bareHost(t.host);
+  return `ssh://${t.user ? `${t.user}@` : ""}${host.includes(":") ? `[${host}]` : host}${t.port ? `:${t.port}` : ""}`;
+}
+
+/** "me@box:2222", or just the host when ssh decides the rest. */
+export function addressText(t: Target): string {
+  return `${t.user ? `${t.user}@` : ""}${t.host}${t.port ? `:${t.port}` : ""}`;
+}
+
+/** Reads the saved list. Anything that no longer passes the checks is dropped, so it can never reach ssh. */
+export function parseMachines(json: string | undefined): Target[] {
+  let data: unknown;
+  try {
+    data = JSON.parse(json ?? "[]");
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(data)) return [];
+  const seen = new Set<string>();
+  return data.flatMap((raw): Target[] => {
+    if (!raw || typeof raw !== "object") return [];
+    const { id, name, host, user, port } = raw as Record<string, unknown>;
+    if (typeof id !== "string" || !id || seen.has(id) || typeof host !== "string") return [];
+    const t: Target = {
+      id,
+      name: typeof name === "string" && name.trim() ? name.trim() : host,
+      host,
+      ...(typeof user === "string" && user && { user }),
+      ...(typeof port === "number" && { port }),
+    };
+    if (validateTarget(t)) return [];
+    seen.add(id);
+    return [t];
+  });
+}

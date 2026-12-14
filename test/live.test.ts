@@ -121,4 +121,30 @@ describe("live connection", () => {
     expect(t.open).toHaveLength(1);
     expect(t.count()).toBe(1);
   });
+
+  it("asks for approval only once the old connection stops delivering", () => {
+    const t = setup(3);
+    t.live.start();
+    t.send(0);
+    t.send(0); // opens the replacement
+    t.open[1].approval("https://login.tailscale.com/a/x");
+    t.send(0);
+    expect(t.kinds()).toEqual(["connecting", "live"]);
+    vi.advanceTimersByTime(25_000); // longer than a connection may normally take to start
+    expect(t.statuses.at(-1)).toEqual({ kind: "approval", url: "https://login.tailscale.com/a/x" });
+    expect(t.open[1].stopped).toBe(false);
+    t.send(1);
+    expect(t.kinds().at(-1)).toBe("live");
+  });
+
+  it("asks at once when the old connection ends first", () => {
+    const t = setup(2);
+    t.live.start();
+    t.send(0);
+    t.open[1].approval("https://login.tailscale.com/a/x");
+    t.open[0].end(lost);
+    expect(t.kinds()).toEqual(["connecting", "live", "approval"]);
+    t.send(1);
+    expect(t.kinds().at(-1)).toBe("live");
+  });
 });

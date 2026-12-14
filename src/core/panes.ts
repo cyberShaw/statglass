@@ -11,7 +11,7 @@ import type { AppTraffic } from "../parsers/nettop";
 import { isPhysicalInterface } from "./derive";
 import { clock, duration, memorySize, percent, rate, storageSize, temperature, watts } from "./format";
 import { type History, gpuUsage, hottest } from "./history";
-import { type Cluster, type Reading, type Snapshot, valueOf } from "./snapshot";
+import { type Cluster, type Container, type Reading, type Snapshot, valueOf } from "./snapshot";
 
 export const PANES = ["overview", "cpu", "gpu", "memory", "disk", "network", "power", "sensors", "system"] as const;
 export type Pane = (typeof PANES)[number];
@@ -310,6 +310,19 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
         add("Powered on", `${Math.round(d.powerOnHours).toLocaleString("en-US")} hours`);
         add("Unsafe shutdowns", String(d.unsafeShutdowns));
         if (d.mediaErrors) add("Media errors", String(d.mediaErrors));
+      }
+      {
+        const containers = valueOf(s.containers) ?? [];
+        // Stopped ones first: they are the ones worth noticing.
+        const up = (c: Container) => c.state === "running";
+        if (containers.length) {
+          out.push("line");
+          add("Containers", `${containers.filter(up).length} of ${containers.length} running`);
+        }
+        for (const c of [...containers]
+          .sort((a, b) => Number(up(a)) - Number(up(b)) || a.name.localeCompare(b.name))
+          .slice(0, 12))
+          add(c.name, c.state.charAt(0).toUpperCase() + c.state.slice(1));
       }
       break;
     case "cpu": {

@@ -76,6 +76,21 @@
       ]
     },
     {
+      "name": "machines",
+      "title": "Machines",
+      "subtitle": "Statglass",
+      "description": "See every machine's state at once, and add machines found in your SSH settings and Tailscale.",
+      "mode": "view",
+      "keywords": [
+        "ssh",
+        "remote",
+        "server",
+        "tailscale",
+        "host",
+        "linux"
+      ]
+    },
+    {
       "name": "processes",
       "title": "Processes",
       "subtitle": "Statglass",
