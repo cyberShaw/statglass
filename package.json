@@ -1,0 +1,48 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "statglass",
+  "title": "Statglass",
+  "description": "Live CPU, GPU, memory, disk, network, power and sensor stats for this Mac and your SSH machines.",
+  "icon": "icon.png",
+  "author": "saiharsha_balasubramaniam",
+  "license": "MIT",
+  "platforms": ["macOS"],
+  "categories": ["System", "Developer Tools"],
+  "commands": [
+    {
+      "name": "dashboard",
+      "title": "Dashboard",
+      "subtitle": "Statglass",
+      "description": "Live system stats with charts for this Mac and your remote machines.",
+      "mode": "view",
+      "keywords": ["cpu", "gpu", "memory", "ram", "disk", "network", "temperature", "battery", "stats", "ssh"]
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "^2.16.2",
+    "@raycast/utils": "^2.3.3"
+  },
+  "devDependencies": {
+    "@fontsource/space-grotesk": "^5.2.0",
+    "@raycast/eslint-config": "^2.2.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "esbuild": "^0.28.0",
+    "eslint": "^9.15.0",
+    "opentype.js": "^1.3.4",
+    "prettier": "^3.3.0",
+    "typescript": "^5.8.2",
+    "vitest": "^3.2.0"
+  },
+  "scripts": {
+    "build": "ray build -e dist",
+    "build:tinycast": "ray build -e dist -o build-tinycast",
+    "dev": "ray develop",
+    "format": "prettier --write src test scripts",
+    "glyphs": "node scripts/build-glyphs.mjs",
+    "lint": "ray lint",
+    "test": "vitest run",
+    "test:jsc": "node scripts/jsc-smoke.mjs",
+    "typecheck": "tsc --noEmit"
+  }
+}
