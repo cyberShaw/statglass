@@ -22,6 +22,7 @@ import { percent } from "./core/format";
 import { valueOf } from "./core/snapshot";
 import { type Target, addressText } from "./remote/target";
 import type { Status } from "./sources/live";
+import { LEVEL_COLOR } from "./ui/launcher";
 import { FixAction, HelperAction, TerminalAction } from "./ui/machine-actions";
 import { MachineForm } from "./ui/machine-form";
 import { type MachineRef, nameOf, statusText, useMachine } from "./ui/use-machine";
@@ -29,7 +30,6 @@ import { type Found, discover, useSavedMachines } from "./ui/use-saved-machines"
 
 /** Every machine at once, so each is read less often than on its own screen. */
 const PACE = { intervalSec: 3, ticks: 10 };
-const COLOR: Record<Level, Color> = { normal: Color.SecondaryText, high: Color.Orange, critical: Color.Red };
 
 const open = (name: string, machine: MachineRef) =>
   launchCommand({
@@ -45,7 +45,7 @@ function accessories(view: View | undefined, status: Status): List.Item.Accessor
   const state: List.Item.Accessory[] = !note
     ? []
     : trouble
-      ? [{ tag: { value: note, color: Color.Orange } }]
+      ? [{ tag: { value: note, color: LEVEL_COLOR.high } }]
       : [{ text: note }];
   // Old figures would pass for current ones in a list this short.
   if (!view || status.kind !== "live") return state;
@@ -56,9 +56,9 @@ function accessories(view: View | undefined, status: Status): List.Item.Accessor
   const memory = valueOf(s.memory);
   const disk = mainVolume(valueOf(s.volumes));
   const figure = (name: string, value: number | undefined, l: Level): List.Item.Accessory[] =>
-    value === undefined ? [] : [{ text: { value: `${name} ${percent(value)}`, color: COLOR[l] } }];
+    value === undefined ? [] : [{ text: { value: `${name} ${percent(value)}`, color: LEVEL_COLOR[l] } }];
   return [
-    ...(worst ? [{ tag: { value: worst.title, color: COLOR[worst.level] }, tooltip: worst.detail }] : []),
+    ...(worst ? [{ tag: { value: worst.title, color: LEVEL_COLOR[worst.level] }, tooltip: worst.detail }] : []),
     ...figure("CPU", cpu?.usage, level.cpu),
     ...figure("Memory", memory && (memory.used / memory.total) * 100, level.memory),
     ...figure("Disk", disk && (disk.used / disk.total) * 100, level.disk),
@@ -82,16 +82,15 @@ function MachineRow({ machine, onAdd, onEdit, onRemove }: { machine: MachineRef 
           {remote && <FixAction target={remote} status={status} onEdit={onEdit} />}
           <Action title="Open Dashboard" icon={Icon.Gauge} onAction={() => open("dashboard", machine)} />
           <Action title="Show Processes" icon={Icon.List} onAction={() => open("processes", machine)} />
+          {/* High up, because Tinycast's menu shows five rows and no scroll bar. */}
+          {remote && <TerminalAction target={remote} />}
+          {remote && <HelperAction target={remote} hello={hello} onDone={restart} />}
           <Action
             title={status.kind === "failed" ? "Try Again" : "Refresh"}
             icon={Icon.ArrowClockwise}
             shortcut={Keyboard.Shortcut.Common.Refresh}
             onAction={restart}
           />
-          <ActionPanel.Section>
-            {remote && <TerminalAction target={remote} />}
-            {remote && <HelperAction target={remote} hello={hello} onDone={restart} />}
-          </ActionPanel.Section>
           <ActionPanel.Section>
             <Action title="Add Machine…" icon={Icon.Plus} shortcut={Keyboard.Shortcut.Common.New} onAction={onAdd} />
             {onEdit && (

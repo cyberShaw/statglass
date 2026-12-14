@@ -87,9 +87,14 @@ func encode(_ frame: Frame) -> String {
 }
 
 /// `print` buffers when stdout is a pipe, so write straight to the descriptor. A closed pipe ends the process (SIGPIPE).
+///
+/// Tinycast stops reading when a command closes but keeps the pipe open, so a full pipe would hold this process forever.
+/// The alarm ends it when nobody has read for ten seconds.
 private func writeLine(_ line: String) {
   let bytes = Array((line + "\n").utf8)
   var sent = 0
+  alarm(10)
+  defer { alarm(0) }
   while sent < bytes.count {
     let n = bytes[sent...].withUnsafeBytes { write(STDOUT_FILENO, $0.baseAddress, $0.count) }
     if n <= 0 { exit(0) }

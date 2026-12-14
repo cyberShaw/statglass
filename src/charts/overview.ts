@@ -1,7 +1,7 @@
 // The overview: what needs attention first, then every metric in one row each. Pure.
 import type { Problem } from "../alerts/problems";
 import type { Point } from "../core/history";
-import { CARD_W, type Card, INNER_W, PAD, card, statusPill } from "./card";
+import { CARD_W, type Card, INNER_W, PAD, card, pillWidth, statusPill } from "./card";
 import { place, smoothPath } from "./scroll";
 import { clip, clipGlyphs, f, glyphs, text } from "./svg";
 import { type ChartTheme, type Level, LEVEL_WORD, type Metric, accentOf, levelColor } from "./theme";
@@ -35,7 +35,7 @@ export function overviewCard(t: ChartTheme, c: OverviewCard): Card {
   const detail = first?.detail ?? "Nothing needs your attention";
   const more = rest.length ? `, and ${rest.length} more` : "";
   const accent = (m: OverviewRow["metric"]) => (m === "temperature" ? t.muted : accentOf(m, t.appearance));
-  const head = `<circle cx="${PAD + 6}" cy="${PAD + 8}" r="6" fill="${color}"/>${glyphs(clipGlyphs(title, INNER_W - 130, 22, "medium"), PAD + 24, PAD + 16, 22, t.fg, { weight: "medium" })}${first ? statusPill(t, CARD_W - PAD - 74, PAD - 3, LEVEL_WORD[first.level], color) : ""}${text(PAD + 24, PAD + 37, clip(detail + more, INNER_W - 24, 13), { size: 13, fill: t.muted })}`;
+  const head = `<circle cx="${PAD + 6}" cy="${PAD + 8}" r="6" fill="${color}"/>${glyphs(clipGlyphs(title, INNER_W - 130, 22, "medium"), PAD + 24, PAD + 16, 22, t.fg, { weight: "medium" })}${first ? statusPill(t, CARD_W - PAD - pillWidth(LEVEL_WORD[first.level]), PAD - 3, LEVEL_WORD[first.level], color) : ""}${text(PAD + 24, PAD + 37, clip(detail + more, INNER_W - 24, 13), { size: 13, fill: t.muted })}`;
   const rows = c.rows
     .map((r, i) => {
       const y = HEAD_H + i * ROW_H;

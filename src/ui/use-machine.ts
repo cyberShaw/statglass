@@ -1,7 +1,7 @@
 import { environment, getPreferenceValues } from "@raycast/api";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type History, record } from "../core/history";
-import { type View, newScales, updateScales } from "../core/panes";
+import { DEFAULT_ROWS, type View, newScales, updateScales } from "../core/panes";
 import { run } from "../core/proc";
 import { valueOf } from "../core/snapshot";
 import type { Hello, Pace } from "../remote/collect.sh";
@@ -10,9 +10,10 @@ import type { Live, Status } from "../sources/live";
 import { localSource } from "../sources/local";
 import { remoteSource } from "../sources/ssh";
 import { HELPER } from "./helper";
+import { rememberSystem } from "./use-saved-machines";
 
 type Motion = "smooth" | "balanced" | "off";
-type Prefs = { motion?: Motion; temperatureUnit?: "c" | "f" };
+type Prefs = { motion?: Motion; temperatureUnit?: "c" | "f"; listRows?: string };
 
 /** This Mac, or a machine reached over SSH. */
 export type MachineRef = "local" | Target;
@@ -77,6 +78,7 @@ export function useMachine(
             scales,
             appearance: environment.appearance === "light" ? "light" : "dark",
             unit: prefs.temperatureUnit === "f" ? "f" : "c",
+            rows: Number(prefs.listRows) || DEFAULT_ROWS,
             lagMs: prefs.motion === "off" ? 0 : lagMs,
           },
         });
@@ -90,7 +92,10 @@ export function useMachine(
             ...shared,
             target: machine,
             allProcesses: processLimit > 100,
-            onHello: (hello) => setAnswer({ key, hello }),
+            onHello: (hello) => {
+              setAnswer({ key, hello });
+              rememberSystem(machine.id, hello.system);
+            },
           });
     source.current = live;
     live.start();

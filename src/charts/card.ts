@@ -76,8 +76,10 @@ export function card(t: ChartTheme, height: number, still: string, alt: string, 
   };
 }
 
+export const pillWidth = (word: string) => glyphWidth(word, 12, "medium") + 30;
+
 export function statusPill(t: ChartTheme, x: number, y: number, word: string, color: string): string {
-  const w = glyphWidth(word, 12, "medium") + 30;
+  const w = pillWidth(word);
   return `<rect x="${f(x)}" y="${y}" width="${f(w)}" height="22" rx="11" fill="${color}" fill-opacity="0.18"/><circle cx="${f(x + 13)}" cy="${y + 11}" r="4" fill="${color}"/>${glyphs(word, x + 22, y + 15.5, 12, t.fg, { weight: "medium" })}`;
 }
 
