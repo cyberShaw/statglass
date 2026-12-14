@@ -29,10 +29,11 @@ import {
 } from "./core/process-list";
 import { type Process, valueOf } from "./core/snapshot";
 import { endRemoteProcess } from "./sources/ssh";
-import { FixAction } from "./ui/machine-actions";
+import { APPROVAL_ADVICE, BlockedScreen, type Step } from "./ui/blocked";
+import { fixStep, install } from "./ui/machine-actions";
 import { LOCAL, machineChoices, parseViewId, viewId, viewTitle } from "./ui/machine-dropdown";
 import { type MachineRef, nameOf, statusText, useMachine } from "./ui/use-machine";
-import { useSavedMachines } from "./ui/use-saved-machines";
+import { useMacs, useSavedMachines } from "./ui/use-saved-machines";
 
 /** The helper's own cap. Rows on screen are fewer; a search looks through all of them. */
 const READ_LIMIT = 2000;
@@ -72,12 +73,13 @@ async function end(machine: MachineRef, p: Process, force: boolean) {
   else await toast(Toast.Style.Failure, `Could not end ${p.name}`);
 }
 
+const showMachines = () => launchCommand({ name: "machines", type: LaunchType.UserInitiated });
 const MachinesAction = () => (
   <Action
     title="Show Machines"
     icon={Icon.HardDrive}
     shortcut={{ modifiers: ["cmd", "shift"], key: "m" }}
-    onAction={() => launchCommand({ name: "machines", type: LaunchType.UserInitiated })}
+    onAction={showMachines}
   />
 );
 
@@ -169,14 +171,15 @@ export default function Processes({ launchContext }: LaunchProps<{ launchContext
     onShow: () => hold.current.landed(Date.now()),
   });
 
-  // Built-in commands do not report the GPU or disk use of each process.
-  const measured = machine === "local" || hello?.helper === "current";
+  // Each process's GPU and disk use is measured by the helper only, and the helper runs on Macs only.
+  const macs = useMacs(machines);
   // Kept for as long as the command is open: an item may not leave the dropdown while it is the chosen one.
   const full = useRef(new Set([LOCAL]));
-  if (measured) full.current.add(chosen);
+  for (const id of macs) full.current.add(id);
+  if (hello?.system === "Darwin") full.current.add(chosen);
   const keysOf = (id: string) =>
     (Object.keys(SORT_TITLE) as SortKey[]).filter((k) => full.current.has(id) || k === "cpu" || k === "memory");
-  const sort = measured || wanted === "memory" ? wanted : "cpu";
+  const sort = wanted === "memory" || full.current.has(chosen) ? wanted : "cpu";
   const current = machine === LOCAL ? LOCAL : chosen;
   const choices = machineChoices(machines, chosen, launchContext?.name);
   const all = view && valueOf(view.snapshot.processes);
@@ -186,9 +189,77 @@ export default function Processes({ launchContext }: LaunchProps<{ launchContext
 
   const asks = !all && status.kind === "approval";
   const failed = !all && (status.kind === "failed" || status.kind === "stale") ? status.problem : undefined;
+  const dropdown = (
+    <List.Dropdown
+      tooltip={choices.length > 1 ? "Machine and Sorting" : "Sorting"}
+      value={viewId(current, sort)}
+      onChange={(value) => {
+        const next = parseViewId(value);
+        if (!next) return;
+        free();
+        setWanted(next.sort);
+        if (next.machine === chosen) return;
+        setPaused(false);
+        setChosen(next.machine);
+      }}
+    >
+      {choices.map((c) => (
+        <List.Dropdown.Section key={c.id}>
+          {keysOf(c.id).map((key) => (
+            <List.Dropdown.Item
+              key={key}
+              title={viewTitle(choices, c, key)}
+              value={viewId(c.id, key)}
+              icon={c.id === LOCAL ? Icon.Desktop : Icon.HardDrive}
+            />
+          ))}
+        </List.Dropdown.Section>
+      ))}
+    </List.Dropdown>
+  );
+
+  const lacksHelper = !!hello && hello.helper !== "current" && (sort === "gpu" || sort === "disk");
+  const blocked = asks || !!failed || lacksHelper;
+  // The list comes back with an empty search field.
+  useEffect(() => {
+    if (blocked) setSearch("");
+  }, [blocked]);
+
+  const remote = machine && machine !== LOCAL ? machine : undefined;
+  const again: Step = { title: "Try Again", icon: Icon.ArrowClockwise, run: restart };
+  const others: Step = { title: "Show Machines", icon: Icon.HardDrive, run: showMachines };
+  if (asks || failed)
+    return (
+      <BlockedScreen
+        kind={failed ? "problem" : "approval"}
+        title={failed?.title ?? `${nameOf(machine ?? LOCAL)} needs your approval`}
+        advice={failed?.advice ?? APPROVAL_ADVICE}
+        steps={[remote && fixStep(remote, status), again, others].filter((s) => !!s)}
+        dropdown={dropdown}
+      />
+    );
+  if (remote && lacksHelper) {
+    const update = hello?.helper === "outdated";
+    return (
+      <BlockedScreen
+        kind="helper"
+        title={`Sorting by ${SORT_TITLE[sort]} needs the helper`}
+        advice={`The commands built into ${remote.name} do not say how much each process uses. The helper does.`}
+        steps={[
+          {
+            title: update ? "Update Helper…" : "Install Helper…",
+            icon: Icon.Download,
+            run: () => install(remote, update, restart),
+          },
+          { title: "Sort by CPU", icon: Icon.List, run: () => setWanted("cpu") },
+        ]}
+        dropdown={dropdown}
+      />
+    );
+  }
   return (
     <List
-      isLoading={!all && !failed && !asks}
+      isLoading={!all}
       filtering={false}
       onSearchTextChange={setSearch}
       onSelectionChange={(id) => {
@@ -199,52 +270,11 @@ export default function Processes({ launchContext }: LaunchProps<{ launchContext
         wait.current = setTimeout(free, HOLD_MS);
       }}
       searchBarPlaceholder="Search by name, process ID or user"
-      searchBarAccessory={
-        <List.Dropdown
-          tooltip={choices.length > 1 ? "Machine and Sorting" : "Sorting"}
-          value={viewId(current, sort)}
-          onChange={(value) => {
-            const next = parseViewId(value);
-            if (!next) return;
-            free();
-            setWanted(next.sort);
-            if (next.machine === chosen) return;
-            setPaused(false);
-            setChosen(next.machine);
-          }}
-        >
-          {choices.map((c) => (
-            <List.Dropdown.Section key={c.id}>
-              {keysOf(c.id).map((key) => (
-                <List.Dropdown.Item
-                  key={key}
-                  title={viewTitle(choices, c, key)}
-                  value={viewId(c.id, key)}
-                  icon={c.id === LOCAL ? Icon.Desktop : Icon.HardDrive}
-                />
-              ))}
-            </List.Dropdown.Section>
-          ))}
-        </List.Dropdown>
-      }
+      searchBarAccessory={dropdown}
     >
       <List.EmptyView
-        icon={all ? Icon.MagnifyingGlass : emptyIcon(failed ? "problem" : asks ? "approval" : "waiting")}
-        title={
-          all
-            ? "No matching processes"
-            : asks
-              ? `${nameOf(machine ?? "local")} needs your approval`
-              : (failed?.title ?? "Reading processes")
-        }
-        description={asks ? "Tailscale asks you to confirm this connection in your browser." : failed?.advice}
-        actions={
-          <ActionPanel>
-            {machine && machine !== "local" && <FixAction target={machine} status={status} />}
-            {!all && <Action title="Try Again" icon={Icon.ArrowClockwise} onAction={restart} />}
-            <MachinesAction />
-          </ActionPanel>
-        }
+        icon={all ? Icon.MagnifyingGlass : emptyIcon("waiting")}
+        title={all ? "No matching processes" : "Reading processes"}
       />
       {machine && (
         <List.Section

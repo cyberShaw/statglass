@@ -53,6 +53,36 @@
           "value": "f"
         }
       ]
+    },
+    {
+      "name": "listRows",
+      "type": "dropdown",
+      "required": false,
+      "title": "Rows in Each List",
+      "description": "How many apps or processes each Dashboard pane lists below its card.",
+      "default": "5",
+      "data": [
+        {
+          "title": "3",
+          "value": "3"
+        },
+        {
+          "title": "5",
+          "value": "5"
+        },
+        {
+          "title": "8",
+          "value": "8"
+        },
+        {
+          "title": "12",
+          "value": "12"
+        },
+        {
+          "title": "20",
+          "value": "20"
+        }
+      ]
     }
   ],
   "commands": [

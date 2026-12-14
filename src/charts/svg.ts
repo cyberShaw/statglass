@@ -7,12 +7,16 @@ export const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 export const f = (n: number) => (Number.isFinite(n) ? Math.round(n * 100) / 100 : 0);
 
+/** A see-through color goes in `stop-opacity`: Tinycast's SVG renderer draws an rgba() stop solid. It skips filters too. */
+const fade = (id: string, color: string, from: number, to: number) =>
+  `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity="${from}"/><stop offset="1" stop-color="${color}" stop-opacity="${to}"/></linearGradient>`;
+
 export function defs(t: ChartTheme): string {
   return `<defs>
-<linearGradient id="accentFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.accent}" stop-opacity="0.16"/><stop offset="1" stop-color="${t.accent}" stop-opacity="0"/></linearGradient>
-<linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.glassTop}"/><stop offset="1" stop-color="${t.glassBottom}"/></linearGradient>
-<linearGradient id="spec" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.specular}"/><stop offset="1" stop-color="${t.specular}" stop-opacity="0"/></linearGradient>
-<filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="8"/></filter>
+${fade("accentFade", t.accent, 0.16, 0)}
+${fade("glass", "#fff", t.glassTop, t.glassBottom)}
+${fade("spec", "#fff", t.specular, 0)}
+<radialGradient id="soft"><stop offset="0" stop-color="#000" stop-opacity="1"/><stop offset="0.5" stop-color="#000" stop-opacity="0.45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
 </defs>`;
 }
 
@@ -32,7 +36,10 @@ export function text(
   s: string,
   opts: { size?: number; fill: string; anchor?: "start" | "middle" | "end"; mono?: boolean; opacity?: number },
 ): string {
-  const family = opts.mono ? "'SF Mono', Menlo, monospace" : "-apple-system, 'SF Pro Text', system-ui, sans-serif";
+  // The first name is the only one Tinycast's renderer knows the system font by. Without it, text falls back to Helvetica.
+  const family = opts.mono
+    ? "'SF Mono', Menlo, monospace"
+    : "'.AppleSystemUIFont', -apple-system, system-ui, sans-serif";
   return `<text x="${f(x)}" y="${f(y)}" font-family="${family}" font-size="${opts.size ?? 13}" fill="${opts.fill}"${opts.anchor && opts.anchor !== "start" ? ` text-anchor="${opts.anchor}"` : ""}${opts.opacity !== undefined ? ` opacity="${opts.opacity}"` : ""}>${esc(s)}</text>`;
 }
 

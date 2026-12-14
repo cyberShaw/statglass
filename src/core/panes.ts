@@ -63,7 +63,11 @@ export type View = {
   lagMs: number;
   /** Traffic per app, only while the Network pane is open. */
   apps?: AppTraffic[];
+  /** The longest a list of apps or processes may get. */
+  rows?: number;
 };
+/** Rows in each list, unless the user chose another number. */
+export const DEFAULT_ROWS = 5;
 
 /** The fastest core type this machine has, with its speed. */
 function topSpeed(s: Snapshot): Fact | undefined {
@@ -308,6 +312,7 @@ export type Detail = { title: string; text: string; fill?: number } | { heading:
 /** The list under the card. Only facts the card does not already show. */
 export function paneDetails(pane: Pane, v: View): Detail[] {
   const s = v.snapshot;
+  const most = v.rows ?? DEFAULT_ROWS;
   const out: Detail[] = [];
   const add = (title: string, text: string | undefined, fill?: number) => {
     if (text) out.push({ title, text, fill });
@@ -316,7 +321,7 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
   const busiest = (key: "cpu" | "memory" | "gpu", show: (n: number) => string) => {
     const list = [...(valueOf(s.processes) ?? [])].filter((p) => (p[key] ?? 0) > 0);
     list.sort((a, b) => (b[key] ?? 0) - (a[key] ?? 0));
-    for (const p of list.slice(0, 5)) add(p.name, show(p[key] ?? 0), (p[key] ?? 0) / (list[0][key] || 1));
+    for (const p of list.slice(0, most)) add(p.name, show(p[key] ?? 0), (p[key] ?? 0) / (list[0][key] || 1));
   };
   const host = valueOf(s.host);
   const cpu = valueOf(s.cpu);
@@ -391,7 +396,7 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
         .filter((p) => p.total >= 1000)
         .sort((a, b) => b.total - a.total);
       group("Reading and writing the most");
-      for (const p of list.slice(0, 5)) add(p.name, rate(p.total), p.total / list[0].total);
+      for (const p of list.slice(0, most)) add(p.name, rate(p.total), p.total / list[0].total);
       const d = valueOf(s.health)?.[0];
       if (d) {
         group("Disk health");
@@ -403,7 +408,7 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
     }
     case "network": {
       group("Using the network");
-      for (const a of (v.apps ?? []).slice(0, 5)) add(a.name, `↓ ${rate(a.rx)}   ↑ ${rate(a.tx)}`);
+      for (const a of (v.apps ?? []).slice(0, most)) add(a.name, `↓ ${rate(a.rx)}   ↑ ${rate(a.tx)}`);
       group("Connections");
       const list = [...(valueOf(s.net)?.interfaces ?? [])].filter((n) => n.rx + n.tx > 0);
       list.sort(

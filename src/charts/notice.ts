@@ -1,7 +1,7 @@
 // What a pane or screen shows when there is nothing to measure: empty glassware, never a made-up value. Pure.
 import { svgDataUri } from "../core/encoding";
 import { CARD_W, type Card, INNER_W, PAD, card } from "./card";
-import { clip, clipGlyphs, glyphs, text } from "./svg";
+import { clip, clipGlyphs, doc, glyphs, text } from "./svg";
 import { type Appearance, type ChartTheme, chartTheme } from "./theme";
 import { vessel } from "./vessel";
 
@@ -60,27 +60,56 @@ export function helperCard(t: ChartTheme, o: { machine: string; update: boolean 
   );
 }
 
-export type ArtKind = "waiting" | "problem" | "approval";
+export type ArtKind = "waiting" | "problem" | "approval" | "helper";
 
-/** One empty glass for a whole empty screen, with a mark for what is in the way. */
+/** What is in the way, as a mark on the glass. */
+function badge(t: ChartTheme, kind: ArtKind, cx: number, cy: number): string {
+  if (kind === "waiting") return "";
+  const ink = t.appearance === "dark" || kind === "problem" ? "#14171F" : "#FFFFFF";
+  const mark =
+    kind === "problem"
+      ? `<path d="M0 -7v8" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/><circle cx="0" cy="6.5" r="1.7" fill="${ink}"/>`
+      : kind === "helper"
+        ? `<path d="M0 -6.5v13M-6.5 0h13" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`
+        : `<rect x="-6.5" y="-1.5" width="13" height="9.5" rx="2" fill="${ink}"/><path d="M-4 -1.5v-2.5a4 4 0 0 1 8 0v2.5" fill="none" stroke="${ink}" stroke-width="2"/>`;
+  return `<g transform="translate(${cx} ${cy})"><circle r="15" fill="${kind === "problem" ? t.warnFill : t.accent}"/>${mark}</g>`;
+}
+
+/** One empty glass for a whole empty screen. */
 export function emptyArt(appearance: Appearance, kind: ArtKind): string {
   const t = chartTheme(appearance);
-  const color = kind === "problem" ? t.warnFill : t.accent;
-  const ink = appearance === "dark" || kind === "problem" ? "#14171F" : "#FFFFFF";
-  const mark =
-    kind === "waiting"
-      ? ""
-      : `<circle cx="80" cy="94" r="15" fill="${color}"/>${
-          kind === "problem"
-            ? `<path d="M80 87v8" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/><circle cx="80" cy="100.5" r="1.7" fill="${ink}"/>`
-            : `<rect x="73.5" y="92.5" width="13" height="9.5" rx="2" fill="${ink}"/><path d="M76 92.5v-2.5a4 4 0 0 1 8 0v2.5" fill="none" stroke="${ink}" stroke-width="2"/>`
-        }`;
-  const [w, h] = [112, 124];
-  return svgDataUri(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs><linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.glassTop}"/><stop offset="1" stop-color="${t.glassBottom}"/></linearGradient><filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="8"/></filter></defs>${glass(t, 22, 10, 66, 94, "v")}${mark}</svg>`,
-  );
+  return svgDataUri(doc(t, 112, 124, `${glass(t, 22, 10, 66, 94, "v")}${badge(t, kind, 80, 94)}`));
 }
 
 export const emptyIcon = (kind: ArtKind) => ({
   source: { light: emptyArt("light", kind), dark: emptyArt("dark", kind) },
 });
+
+/** Splits a sentence into lines of about the same length. Widths are an estimate, like `clip`'s. */
+function wrap(s: string, maxPx: number, size: number): string[] {
+  const fits = Math.floor(maxPx / (size * 0.5));
+  // A few characters more than an even share, so that no line holds a single word.
+  const max = Math.min(fits, Math.ceil(s.length / Math.ceil(s.length / fits)) + 5);
+  const lines = [""];
+  for (const word of s.split(" ")) {
+    const last = lines[lines.length - 1];
+    if (last && last.length + 1 + word.length > max) lines.push(word);
+    else lines[lines.length - 1] = last ? `${last} ${word}` : word;
+  }
+  return lines;
+}
+
+/** The same empty screen as a card, for a launcher that shows an empty screen's icon small and leaves out its actions. */
+export function blockedCard(t: ChartTheme, o: { kind: ArtKind; title: string; advice?: string }): Card {
+  const mid = CARD_W / 2;
+  const advice = o.advice ? wrap(o.advice, INNER_W - 40, 13) : [];
+  const lines = advice
+    .map((s, i) => text(mid, 226 + i * 19, s, { size: 13, fill: t.muted, anchor: "middle" }))
+    .join("");
+  return card(
+    t,
+    250 + advice.length * 19,
+    `${glass(t, mid - 40, 34, 80, 114, "v")}${badge(t, o.kind, mid + 38, 136)}${glyphs(clipGlyphs(o.title, INNER_W, 20, "medium"), mid, 198, 20, t.fg, { weight: "medium", anchor: "middle" })}${lines}`,
+    `${o.title}. ${o.advice ?? ""}`,
+  );
+}

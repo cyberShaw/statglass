@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from "fs";
 import { join } from "path";
 import { derive } from "../src/core/derive";
 import { type History, record } from "../src/core/history";
-import { emptyArt, helperCard, missingCard } from "../src/charts/notice";
+import { blockedCard, emptyArt, helperCard, missingCard } from "../src/charts/notice";
 import { chartTheme } from "../src/charts/theme";
 import { PANES, type View, newScales, paneCard, paneList, updateScales } from "../src/core/panes";
 import { type Sample, type Snapshot, ok } from "../src/core/snapshot";
@@ -115,6 +115,21 @@ const page = (appearance: "light" | "dark") => {
     helperCard(t, { machine: "build-mac", update: false }),
     helperCard(t, { machine: "a-machine-with-a-very-long-name", update: true }),
     missingCard(t, "Not reported by this machine"),
+    blockedCard(t, {
+      kind: "problem",
+      title: "Machine name not found",
+      advice: "Check the name, then try again when this Mac is online or awake.",
+    }),
+    blockedCard(t, {
+      kind: "approval",
+      title: "build-mac needs your approval",
+      advice: "Tailscale asks you to confirm this connection in your browser.",
+    }),
+    blockedCard(t, {
+      kind: "helper",
+      title: "Sorting by Disk needs the helper",
+      advice: "The commands built into build-mac do not say how much each process uses. The helper does.",
+    }),
   ].map((c) => frame([c], 0));
   const art = (["waiting", "problem", "approval"] as const).map((k) => `<img src="${emptyArt(appearance, k)}">`);
   return `<section class="${appearance}">${notices.join("")}${art.join("")}</section><section class="${appearance}">${column(last!, history)}</section><section class="${appearance}">${column(bad!, rough)}</section>`;

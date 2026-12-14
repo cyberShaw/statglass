@@ -13,14 +13,15 @@ import {
   useNavigation,
 } from "@raycast/api";
 import { type ReactNode, useMemo, useState } from "react";
-import { emptyIcon } from "./charts/notice";
-import { accentOf, type Level, type Metric } from "./charts/theme";
+import { accentOf, type Metric } from "./charts/theme";
 import { PANES, PANE_TITLE, type Pane, type View, needsHelper, paneCard, paneDetails, paneValue } from "./core/panes";
 import type { SortKey } from "./core/process-list";
 import { valueOf } from "./core/snapshot";
 import { PaneDetail } from "./ui/pane-detail";
 import { useAppTraffic } from "./ui/use-app-traffic";
-import { FixAction, HelperAction } from "./ui/machine-actions";
+import { APPROVAL_ADVICE, BlockedScreen, type Step } from "./ui/blocked";
+import { LEVEL_COLOR } from "./ui/launcher";
+import { FixAction, HelperAction, TerminalAction, fixStep } from "./ui/machine-actions";
 import { LOCAL, machineChoices } from "./ui/machine-dropdown";
 import { MachineForm } from "./ui/machine-form";
 import { type Machine, type MachineRef, nameOf, statusText, useMachine } from "./ui/use-machine";
@@ -44,11 +45,6 @@ const SORT: Partial<Record<Pane, SortKey>> = {
   memory: "memory",
   disk: "disk",
 };
-const LEVEL_COLOR: Record<Level, Color> = {
-  normal: Color.SecondaryText,
-  high: Color.Orange,
-  critical: Color.Red,
-};
 const paneIcon = (pane: Pane) => {
   const { icon, metric } = ICON[pane];
   const tintColor = metric ? { light: accentOf(metric, "light"), dark: accentOf(metric, "dark") } : Color.SecondaryText;
@@ -65,9 +61,14 @@ function paneText(pane: Pane, view: View): string {
 const openCommand = (name: string, context?: Record<string, string>) =>
   launchCommand({ name, type: LaunchType.UserInitiated, context });
 
-function MoreActions({ machine, live }: { machine: MachineRef; live: Machine }) {
+/** `offered`: the helper action already comes first. */
+function MoreActions({ machine, live, offered }: { machine: MachineRef; live: Machine; offered: boolean }) {
+  const remote = machine !== "local";
   return (
     <>
+      {/* High up, because Tinycast's menu shows five rows and no scroll bar. */}
+      {remote && !offered && <HelperAction target={machine} hello={live.hello} onDone={live.restart} />}
+      {remote && <TerminalAction target={machine} />}
       <Action
         title="Refresh"
         icon={Icon.ArrowClockwise}
@@ -81,14 +82,12 @@ function MoreActions({ machine, live }: { machine: MachineRef; live: Machine }) 
           shortcut={{ modifiers: ["cmd", "shift"], key: "m" }}
           onAction={() => openCommand("machines")}
         />
-        {machine === "local" ? (
+        {!remote && (
           <Action.Open
             title="Open Activity Monitor"
             icon={Icon.AppWindow}
             target="/System/Applications/Utilities/Activity Monitor.app"
           />
-        ) : (
-          <HelperAction target={machine} hello={live.hello} onDone={live.restart} />
         )}
         <Action title="Open Extension Preferences" icon={Icon.Gear} onAction={openExtensionPreferences} />
       </ActionPanel.Section>
@@ -131,37 +130,29 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
     const asks = status.kind === "approval";
     const failed = status.kind === "stale" || status.kind === "failed" ? status.problem : undefined;
     const name = machine ? nameOf(machine) : (launchContext?.name ?? "");
-    const edit = machine && machine !== LOCAL && (
-      <Action
-        title="Edit Machine…"
-        icon={Icon.Pencil}
-        shortcut={Keyboard.Shortcut.Common.Edit}
-        onAction={() => push(<MachineForm title={`Edit ${machine.name}`} initial={machine} onSave={save} />)}
-      />
-    );
+    const again: Step = { title: "Try Again", icon: Icon.ArrowClockwise, run: restart };
+    const others: Step = { title: "Show Machines", icon: Icon.HardDrive, run: () => openCommand("machines") };
+    const remote = machine && machine !== LOCAL ? machine : undefined;
+    const fix = remote && fixStep(remote, status);
+    const edit: Step | undefined = remote && {
+      title: "Edit Machine…",
+      icon: Icon.Pencil,
+      shortcut: Keyboard.Shortcut.Common.Edit,
+      run: () => push(<MachineForm title={`Edit ${remote.name}`} initial={remote} onSave={save} />),
+    };
     // Trying again cannot help while the name or the username is wrong.
     const wrong = /^(resolve|auth|username)$/.test(failed?.kind ?? "");
     return (
-      <List isLoading={!failed && !asks} searchBarAccessory={dropdown}>
-        <List.EmptyView
-          icon={emptyIcon(failed ? "problem" : asks ? "approval" : "waiting")}
-          title={
-            asks
-              ? `${name} needs your approval`
-              : (failed?.title ?? `Reading ${name === "This Mac" ? "this Mac" : name}`)
-          }
-          description={asks ? "Tailscale asks you to confirm this connection in your browser." : failed?.advice}
-          actions={
-            <ActionPanel>
-              {fix}
-              {wrong && edit}
-              <Action title="Try Again" icon={Icon.ArrowClockwise} onAction={restart} />
-              <Action title="Show Machines" icon={Icon.HardDrive} onAction={() => openCommand("machines")} />
-              {!wrong && edit}
-            </ActionPanel>
-          }
-        />
-      </List>
+      <BlockedScreen
+        kind={failed ? "problem" : asks ? "approval" : "waiting"}
+        title={
+          asks ? `${name} needs your approval` : (failed?.title ?? `Reading ${name === "This Mac" ? "this Mac" : name}`)
+        }
+        advice={asks ? APPROVAL_ADVICE : failed?.advice}
+        steps={[fix, wrong && edit, again, others, !wrong && edit].filter((s) => !!s)}
+        isLoading={!failed && !asks}
+        dropdown={dropdown}
+      />
     );
   }
 
@@ -213,7 +204,7 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
                     />
                   )}
                   {/* Tinycast rebuilds every row for each chart frame, so only the selected one carries all its actions. */}
-                  {shown && machine && <MoreActions machine={machine} live={live} />}
+                  {shown && machine && <MoreActions machine={machine} live={live} offered={!!offer} />}
                 </ActionPanel>
               }
               keywords={i === 0 ? ["status", "problems"] : undefined}

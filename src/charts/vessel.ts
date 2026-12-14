@@ -53,7 +53,7 @@ export function vessel(t: ChartTheme, x: number, y: number, w: number, h: number
       : `<line x1="${f(ix)}" y1="${f(LY(frac))}" x2="${f(ix + iw)}" y2="${f(LY(frac))}" stroke="${dark ? "#000" : "#fff"}" stroke-width="3" stroke-opacity="0.55"/><line x1="${f(ix)}" y1="${f(LY(frac))}" x2="${f(ix + iw)}" y2="${f(LY(frac))}" stroke="${color}" stroke-width="1.5" stroke-dasharray="4 3"/>`;
   return `<defs><clipPath id="${o.id}"><path d="${body(ix, iw, itop - 1, ibot, Math.max(2, r - inset))}Z"/></clipPath>
 <linearGradient id="${o.id}-lit" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="${dark ? 0.16 : 0.3}"/><stop offset="0.45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="${dark ? 0.22 : 0.12}"/></linearGradient></defs>
-<ellipse cx="${f(x + w / 2)}" cy="${f(y + h + 6)}" rx="${f(w * 0.55)}" ry="5" fill="#000" opacity="${dark ? 0.35 : 0.1}" filter="url(#soft)"/>
+<ellipse cx="${f(x + w / 2)}" cy="${f(y + h + 6)}" rx="${f(w * 0.75)}" ry="7" fill="url(#soft)" opacity="${dark ? 0.5 : 0.2}"/>
 <path d="${body(x, w, y, y + h, r)}Z" fill="url(#glass)"/>
 <g clip-path="url(#${o.id})">
 ${

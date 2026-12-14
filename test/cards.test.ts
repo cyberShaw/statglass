@@ -4,7 +4,7 @@ import { Scale, roundTop } from "../src/charts/scale";
 import { base64Decode, utf8Decode } from "../src/core/encoding";
 import { derive } from "../src/core/derive";
 import { type History, record } from "../src/core/history";
-import { helperCard } from "../src/charts/notice";
+import { blockedCard, helperCard } from "../src/charts/notice";
 import { chartTheme } from "../src/charts/theme";
 import {
   PANES,
@@ -147,5 +147,39 @@ describe("chart scale", () => {
     expect(s.top).toBe(1000);
     s.update(90, 3000);
     expect(s.top).toBe(100);
+  });
+});
+
+describe("drawing for Tinycast", () => {
+  // Its renderer draws an rgba() gradient stop solid and skips filters, which once turned every dark card white.
+  it("uses nothing its renderer gets wrong", () => {
+    for (const appearance of ["light", "dark"] as const) {
+      const view = { ...realView(), appearance };
+      const t = chartTheme(appearance);
+      const cards = [
+        ...PANES.flatMap((pane) => {
+          const c = paneCard(pane, view);
+          return [c.ok ? c.value : undefined, paneList(pane, view)];
+        }),
+        helperCard(t, { machine: "build-mac", update: false }),
+        blockedCard(t, { kind: "problem", title: "Machine name not found", advice: "Check the name." }),
+      ];
+      for (const card of cards) {
+        const svg = card?.svg(view.snapshot.receivedAt) ?? "";
+        expect(svg).not.toMatch(/stop-color="rgba|<filter|filter=/);
+        // Only the first name counts there.
+        expect(svg).not.toMatch(/font-family="(?!'\.AppleSystemUIFont'|'SF Mono')/);
+      }
+    }
+  });
+});
+
+describe("rows in each list", () => {
+  it("follows the setting", () => {
+    const named = (rows?: number) =>
+      paneDetails("memory", { ...realView(), rows }).filter((d) => !("heading" in d)).length;
+    expect(named()).toBe(5);
+    expect(named(3)).toBe(3);
+    expect(named(8)).toBe(8);
   });
 });

@@ -24,9 +24,10 @@ export type ChartTheme = {
   faint: string;
   track: string;
   hairline: string;
-  glassTop: string;
-  glassBottom: string;
-  specular: string;
+  /** How much white the glass holds at its top and bottom edge, and in its highlight. 0 to 1. */
+  glassTop: number;
+  glassBottom: number;
+  specular: number;
   ok: string;
   warn: string;
   /** Amber for large fills: the text-safe `warn` turns brown on light glass. */
@@ -47,9 +48,9 @@ export function chartTheme(appearance: Appearance, metric: Metric = "cpu"): Char
     faint: dark ? "rgba(255,255,255,0.38)" : "rgba(20,23,31,0.38)",
     track: dark ? "rgba(255,255,255,0.10)" : "rgba(20,23,31,0.08)",
     hairline: dark ? "rgba(255,255,255,0.16)" : "rgba(20,23,31,0.10)",
-    glassTop: dark ? "rgba(255,255,255,0.09)" : "rgba(255,255,255,0.75)",
-    glassBottom: dark ? "rgba(255,255,255,0.02)" : "rgba(255,255,255,0.30)",
-    specular: dark ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.9)",
+    glassTop: dark ? 0.09 : 0.75,
+    glassBottom: dark ? 0.02 : 0.4,
+    specular: dark ? 0.22 : 0.9,
     ok: dark ? "#4ADE80" : "#16A34A",
     warn: dark ? "#FBBF24" : "#A16207",
     warnFill: dark ? "#FBBF24" : "#E0A200",

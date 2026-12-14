@@ -42,6 +42,24 @@ export function useSavedMachines(): SavedMachines {
   return { machines, save, remove };
 }
 
+const systemKey = (id: string) => `system:${id}`;
+/** Kept apart from the saved machines, because several machines can answer at the same moment. */
+export const rememberSystem = (id: string, system: string) =>
+  LocalStorage.setItem(systemKey(id), system).catch(() => undefined);
+
+/** The IDs of the machines that are Macs, as far as they have ever answered. */
+export function useMacs(machines: Target[] | undefined): Set<string> {
+  const [macs, setMacs] = useState(() => new Set<string>());
+  useEffect(() => {
+    if (!machines?.length) return;
+    Promise.all(machines.map((m) => LocalStorage.getItem<string>(systemKey(m.id)))).then(
+      (systems) => setMacs(new Set(machines.filter((_, i) => systems[i] === "Darwin").map((m) => m.id))),
+      () => undefined,
+    );
+  }, [machines]);
+  return macs;
+}
+
 const read = (path: string) => {
   try {
     return readFileSync(path, "utf8");

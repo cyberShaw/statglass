@@ -6,6 +6,7 @@ import { HELPER_FOLDER, type HelperResult } from "../remote/helper.sh";
 import { type Target, sshUrl } from "../remote/target";
 import type { Status } from "../sources/live";
 import { installHelper, removeHelper } from "../sources/ssh";
+import { type Step, approveStep } from "./blocked";
 import { HELPER } from "./helper";
 
 const SAY: Record<HelperResult, string> = {
@@ -18,7 +19,7 @@ const SAY: Record<HelperResult, string> = {
   unknown: "The machine gave no clear answer",
 };
 
-async function install(target: Target, update: boolean, onDone: () => void) {
+export async function install(target: Target, update: boolean, onDone: () => void) {
   const verb = update ? "Update" : "Install";
   const ok = await confirmAlert({
     title: `${verb} the helper on ${target.name}?`,
@@ -80,25 +81,32 @@ export function HelperAction({ target, hello, onDone }: { target: Target; hello?
 }
 
 /** Opens the app the user chose for ssh links, normally Terminal. */
-export function TerminalAction({ target, title = "Open in Terminal" }: { target: Target; title?: string }) {
-  return (
-    <Action
-      title={title}
-      icon={Icon.Terminal}
-      onAction={async () => {
-        const r = await run("/usr/bin/open", [sshUrl(target)], 10_000);
-        if (r.code !== 0) await showToast({ style: Toast.Style.Failure, title: "No app opens SSH links on this Mac" });
-      }}
-    />
-  );
+async function openTerminal(target: Target) {
+  const r = await run("/usr/bin/open", [sshUrl(target)], 10_000);
+  if (r.code !== 0) await showToast({ style: Toast.Style.Failure, title: "No app opens SSH links on this Mac" });
 }
 
+export const TerminalAction = ({ target }: { target: Target }) => (
+  <Action
+    title="Open in Terminal"
+    icon={Icon.Terminal}
+    shortcut={{ modifiers: ["cmd", "shift"], key: "t" }}
+    onAction={() => openTerminal(target)}
+  />
+);
+
 /** The one thing that gets a stuck connection going again, or nothing when waiting is all there is to do. */
+export function fixStep(target: Target, status: Status): Step | undefined {
+  if (status.kind === "approval") return approveStep(status.url);
+  if (status.kind === "failed" && status.problem.kind === "host-key")
+    return { title: "Open in Terminal to Trust", icon: Icon.Terminal, run: () => openTerminal(target) };
+  return undefined;
+}
+
 export function FixAction({ target, status, onEdit }: { target: Target; status: Status; onEdit?: () => void }) {
-  if (status.kind === "approval") return <Action.OpenInBrowser title="Approve in Tailscale" url={status.url} />;
-  if (status.kind !== "failed") return null;
-  if (status.problem.kind === "host-key") return <TerminalAction target={target} title="Open in Terminal to Trust" />;
-  if (onEdit && /^(auth|username)$/.test(status.problem.kind))
+  const step = fixStep(target, status);
+  if (step) return <Action title={step.title} icon={step.icon} onAction={() => void step.run()} />;
+  if (onEdit && status.kind === "failed" && /^(auth|username)$/.test(status.problem.kind))
     return <Action title="Edit Machine…" icon={Icon.Pencil} onAction={onEdit} />;
   return null;
 }
