@@ -33,7 +33,11 @@ for (const [name, [weight, chars, kern]] of Object.entries(WEIGHTS)) {
       continue;
     }
     // getPath(x, y, size): y is the baseline, coordinates are y-down. Size = upm keeps font units.
-    const d = g.getPath(0, 0, upm).toPathData(0);
+    // The font repeats the first point of every contour, which draws nothing.
+    const d = g
+      .getPath(0, 0, upm)
+      .toPathData(0)
+      .replace(/M(-?\d+[ -]-?\d+)L\1(?=[A-Z])/g, "M$1");
     glyphs[ch] = { w: Math.round(g.advanceWidth), d };
     found.push([ch, g]);
   }

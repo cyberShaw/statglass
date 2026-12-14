@@ -150,6 +150,42 @@ describe("chart scale", () => {
   });
 });
 
+describe("cost per chart frame", () => {
+  const view = realView();
+  const now = view.snapshot.receivedAt + 2000;
+  /** A full minute of readings, when lines are longest. */
+  const history = Object.fromEntries(
+    Object.entries(view.history).map(([key, points]) => [
+      key,
+      Array.from({ length: 62 }, (_, i) => ({ at: now - (61 - i) * 1000, value: points![i % points!.length].value })),
+    ]),
+  ) as History;
+
+  it("keeps the text Tinycast scans for every frame short", () => {
+    for (const pane of PANES) {
+      const card = paneCard(pane, { ...view, history });
+      const list = paneList(pane, { ...view, history })?.image(0, "unnamed") ?? "";
+      expect((card.ok ? card.value.image(now, "unnamed") : "").length + list.length, pane).toBeLessThan(40_000);
+    }
+  });
+  it("starts with something that differs, and holds plain characters only", () => {
+    const card = paneCard("sensors", view);
+    if (!card.ok) throw new Error(card.reason);
+    const [a, b] = [card.value.image(now, "unnamed"), card.value.image(now + 33, "unnamed")];
+    expect(a.slice(0, 8)).not.toBe(b.slice(0, 8));
+    expect(a).toMatch(/^!\[\d+\]\([\x21-\x7e]+\)$/);
+  });
+  it("lets the line glide by itself at the same speed", () => {
+    const card = paneCard("cpu", view);
+    if (!card.ok) throw new Error(card.reason);
+    const svg = decode(card.value.image(now, "glides"));
+    const [, from, to] = /from="(-?[\d.]+) 0" to="(-?[\d.]+) 0" dur="60000ms"/.exec(svg)!.map(Number);
+    const x = (at: number) => Number(/translate\((-?[\d.]+) 0\)/.exec(decode(card.value.image(at)))![1]);
+    expect((from - to) / 60).toBeCloseTo(x(now) - x(now + 1000), 1);
+    expect(card.value.image(now, "glides")).toContain("![CPU");
+  });
+});
+
 describe("drawing for Tinycast", () => {
   // Its renderer draws an rgba() gradient stop solid and skips filters, which once turned every dark card white.
   it("uses nothing its renderer gets wrong", () => {
@@ -164,11 +200,11 @@ describe("drawing for Tinycast", () => {
         helperCard(t, { machine: "build-mac", update: false }),
         blockedCard(t, { kind: "problem", title: "Machine name not found", advice: "Check the name." }),
       ];
-      for (const card of cards) {
-        const svg = card?.svg(view.snapshot.receivedAt) ?? "";
+      for (const card of cards.filter((c) => !!c)) {
+        const svg = card.svg(view.snapshot.receivedAt);
         expect(svg).not.toMatch(/stop-color="rgba|<filter|filter=/);
         // Only the first name counts there.
-        expect(svg).not.toMatch(/font-family="(?!'\.AppleSystemUIFont'|'SF Mono')/);
+        expect(svg).toMatch(/^<svg [^>]*font-family="'\.AppleSystemUIFont'/);
       }
     }
   });

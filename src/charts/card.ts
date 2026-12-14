@@ -16,8 +16,20 @@ export type Card = {
   alt: string;
   svg: (now: number) => string;
   /** A Markdown image for a detail pane. */
-  image: (now: number) => string;
+  image: (now: number, mode?: ImageMode) => string;
+  /** False while more than the position of the line is changing, so it has to be drawn again. */
+  settled: (now: number) => boolean;
 };
+
+/**
+ * - `glides`: the line keeps moving by itself after `now`. Raycast shows pictures in a web page, which can do that.
+ * - `unnamed`: leaves out the words, for Tinycast. It ignores them, and compares this text with the last one on every frame,
+ *   so it starts with something that differs.
+ */
+export type ImageMode = "glides" | "unnamed";
+
+/** Longer than any wait for the next reading. */
+const GLIDE_MS = 60_000;
 
 const SPLIT = "<!--live-->";
 /** Base64 works in groups of three bytes, so parts of that length can be encoded on their own and joined. */
@@ -41,13 +53,27 @@ export type Glide = {
 };
 
 /**
- * Builds a card. Charts redraw up to 125 times a second, so as little as possible is done per frame: a gliding line only
- * moves, so it is drawn and encoded once and then shifted.
+ * Builds a card. A gliding line only moves, so it is drawn and encoded once and then shifted.
+ *
+ * Keep the SVG small. For every frame, Tinycast goes through the whole Markdown letter by letter on the thread that also
+ * scrolls: about 0.2 ms per 1000 characters (measured 2026-12-15).
  */
 export function card(t: ChartTheme, height: number, still: string, alt: string, glide?: Glide): Card {
-  const whole = doc(t, CARD_W, height, `${glassPanel(t, 0.5, 0.5, CARD_W - 1, height - 1, 16)}${still}${SPLIT}`);
+  const whole = doc(
+    t,
+    CARD_W,
+    height,
+    `${glassPanel(t, 0.5, 0.5, CARD_W - 1, height - 1, 16)}${still}${SPLIT}`,
+    glide ? ["accentFade"] : [],
+  );
   const [head, tail] = whole.split(SPLIT);
-  const shift = (g: Glide, from: number, now: number) => `<g transform="translate(${f((from - now) * g.pxPerMs)} 0)">`;
+  const shift = (g: Glide, from: number, now: number, glides = false) => {
+    const x = (from - now) * g.pxPerMs;
+    const move = glides
+      ? `<animateTransform attributeName="transform" type="translate" from="${x.toFixed(3)} 0" to="${(x - GLIDE_MS * g.pxPerMs).toFixed(3)} 0" dur="${GLIDE_MS}ms" fill="freeze"/>`
+      : "";
+    return `<g transform="translate(${f(x)} 0)">${move}`;
+  };
   const draw = (g: Glide, at: number) => ({
     open: `${g.fixed(at)}<g clip-path="url(#${g.clip})">`,
     lines: `${g.lines(at)}</g></g>`,
@@ -56,22 +82,26 @@ export function card(t: ChartTheme, height: number, still: string, alt: string, 
   let drawn: { at: number; open: string; lines: string } | undefined;
   return {
     alt,
+    settled: (now) => !glide || glide.settled(now),
     svg: (now) => {
       if (!glide) return head + tail;
       const d = draw(glide, now);
       return head + d.open + shift(glide, now, now) + d.lines + tail;
     },
-    image: (now) => {
+    image: (now, mode) => {
       if (!parts) {
-        const [before, after] = mdImage("", alt, CARD_W).split("base64,");
+        const [before, after] = mdImage("", mode === "unnamed" ? "" : alt, CARD_W).split("base64,");
         parts = { before: `${before}base64,${encodePart(head)}`, after: encodePart(tail) + after };
       }
+      const before = mode === "unnamed" ? `![${Math.floor(now) % 1e5}${parts.before.slice(2)}` : parts.before;
       if (!glide) return parts.before + parts.after;
       if (!drawn || !glide.settled(drawn.at)) {
         const d = draw(glide, now);
         drawn = { at: now, open: encodePart(d.open), lines: encodePart(d.lines) };
       }
-      return parts.before + drawn.open + encodePart(shift(glide, drawn.at, now)) + drawn.lines + parts.after;
+      return (
+        before + drawn.open + encodePart(shift(glide, drawn.at, now, mode === "glides")) + drawn.lines + parts.after
+      );
     },
   };
 }
