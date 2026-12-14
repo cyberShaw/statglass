@@ -42,7 +42,7 @@ final class TemperatureReader {
   }
 
   /// Battery and storage sensors only. The chip's own sensors come from the SMC, which names them; here they are only
-  /// numbered, so they are used just when the SMC has none (see `SMC.temperatures`).
+  /// numbered, so they are used just when the SMC has none (see `hottestDie`).
   func read() -> [Temperature] {
     readAll().compactMap { name, value in
       let lower = name.lowercased()

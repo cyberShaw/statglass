@@ -3,23 +3,36 @@ import Foundation
 import IOKit
 
 func readVolumes() -> [Volume] {
-  let keys: Set<URLResourceKey> = [
-    .volumeNameKey, .volumeTotalCapacityKey, .volumeAvailableCapacityKey, .volumeAvailableCapacityForImportantUsageKey,
-    .volumeLocalizedFormatDescriptionKey,
-  ]
-  let urls = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: Array(keys), options: .skipHiddenVolumes)
-  return (urls ?? []).compactMap { url in
-    guard let v = try? url.resourceValues(forKeys: keys), let total = v.volumeTotalCapacity, total > 0 else { return nil }
-    // Counts space macOS can free on its own, as Finder does. Some formats report zero here, so fall back.
-    let important = v.volumeAvailableCapacityForImportantUsage ?? 0
-    let available = important > 0 ? important : Int64(v.volumeAvailableCapacity ?? 0)
-    var fs = statfs()
-    let device = statfs(url.path, &fs) == 0
-      ? withUnsafeBytes(of: &fs.f_mntfromname) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) } : nil
+  // MNT_NOWAIT returns what the system already knows, so a network share whose server is gone cannot hang us.
+  var mounts: UnsafeMutablePointer<statfs>?
+  let count = getmntinfo_r_np(&mounts, MNT_NOWAIT)
+  guard count > 0, let mounts else { return [] }
+  defer { free(mounts) }
+  return (0..<Int(count)).compactMap { i in
+    let fs = mounts[i]
+    let mount = cString(fs.f_mntonname)
+    guard mount == "/" || fs.f_flags & UInt32(MNT_DONTBROWSE) == 0, fs.f_blocks > 0 else { return nil }
+    let block = Int64(fs.f_bsize)
+    let total = Int64(fs.f_blocks) * block
+    var available = Int64(fs.f_bavail) * block
+    var name = mount == "/" ? "Macintosh HD" : (mount as NSString).lastPathComponent
+    let isLocal = fs.f_flags & UInt32(MNT_LOCAL) != 0
+    if isLocal {
+      let url = URL(fileURLWithPath: mount)
+      let v = try? url.resourceValues(forKeys: [.volumeNameKey, .volumeAvailableCapacityForImportantUsageKey])
+      name = v?.volumeName ?? name
+      // Counts space macOS can free on its own, as Finder does. Some formats report zero here, so keep the plain figure.
+      if let important = v?.volumeAvailableCapacityForImportantUsage, important > 0 { available = important }
+    }
+    // A share's address can contain an account name, so it is left out.
     return Volume(
-      mount: url.path, name: v.volumeName ?? url.lastPathComponent, format: v.volumeLocalizedFormatDescription,
-      device: device, total: Int64(total), available: min(Int64(total), available))
+      mount: mount, name: name, format: cString(fs.f_fstypename), device: isLocal ? cString(fs.f_mntfromname) : nil,
+      total: total, available: min(total, available), network: !isLocal)
   }
+}
+
+private func cString<T>(_ tuple: T) -> String {
+  withUnsafeBytes(of: tuple) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
 }
 
 func readDisks() -> [Disk] {
