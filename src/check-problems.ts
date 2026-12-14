@@ -8,15 +8,24 @@ import {
   updateCommandMetadata,
 } from "@raycast/api";
 import { problems } from "./alerts/problems";
-import { type Alert, type Topic, type WatchState, watch } from "./alerts/watch";
+import { type Alert, CONFIRM, type Topic, watch } from "./alerts/watch";
 import { when } from "./charts/history";
 import { record } from "./core/history";
 import { logRow } from "./core/log";
 import { notify, run } from "./core/proc";
 import { type Target, parseMachines } from "./remote/target";
-import { readJson, writeJson } from "./store/files";
+import { writeJson } from "./store/files";
 import { type PastAlert, addAlerts, addToLog } from "./store/log-files";
-import { type Outcome, latest, readLocal, readRemote, saveLatest, steady } from "./store/readings";
+import {
+  type Outcome,
+  latest,
+  readLocal,
+  readRemote,
+  saveLatest,
+  steady,
+  WATCH_FILE,
+  watchStates,
+} from "./store/readings";
 import { readPrefs } from "./ui/prefs";
 
 const TOPICS: Topic[] = ["cpu", "memory", "disk", "temperature", "battery", "machine"];
@@ -26,7 +35,6 @@ type CommandPrefs = { [K in `alert-${Topic}`]?: boolean } & { remote?: boolean; 
 const AWAY_MS = 5 * 60_000;
 /** The last run may be up to this old for an average since then. */
 const MAX_GAP_MS = 150_000;
-const STATE = "watch.json";
 
 const isOnline = async () => (await run("/sbin/route", ["-n", "get", "default"], 3000)).stdout.includes("interface:");
 
@@ -35,7 +43,7 @@ export default async function CheckProblems() {
   const prefs = readPrefs();
   const own = getPreferenceValues<CommandPrefs>();
   const topics = new Set(TOPICS.filter((t) => own[`alert-${t}`] !== false));
-  const states = readJson<Record<string, WatchState>>(STATE) ?? {};
+  const states = watchStates();
   const saved = parseMachines(await LocalStorage.getItem<string>("machines"));
   const remotes = own.remote === false ? [] : saved;
   const told: PastAlert[] = [];
@@ -67,18 +75,17 @@ export default async function CheckProblems() {
     readLocal("check", 40, MAX_GAP_MS),
     ...asked.map((t) => readRemote(t).then((outcome) => ({ t, outcome }))),
   ]);
-  // A minute's average that is high twice is load. A remote reading covers only a second, so it takes three.
-  judge("local", "this Mac", here, 2);
+  judge("local", "this Mac", here, CONFIRM.local);
   const failed = there.some(({ outcome }) => "failure" in outcome);
   const online = !failed || (await isOnline());
   for (const { t, outcome } of there) {
     // Without a network nothing can be said about the others.
     if (!online && "failure" in outcome) continue;
-    judge(t.id, t.name, outcome, 3);
+    judge(t.id, t.name, outcome, CONFIRM.remote);
   }
 
   const known = new Set(["local", ...saved.map((m) => m.id)]);
-  writeJson(STATE, Object.fromEntries(Object.entries(states).filter(([id]) => known.has(id))));
+  writeJson(WATCH_FILE, Object.fromEntries(Object.entries(states).filter(([id]) => known.has(id))));
   addAlerts(told);
   const sound = own.sound ? "Glass" : undefined;
   const urgent = [...told].sort((a, b) => Number(b.level === "critical") - Number(a.level === "critical"));

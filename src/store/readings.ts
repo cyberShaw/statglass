@@ -1,4 +1,5 @@
 // Single readings for the background check, which runs for a moment and then ends.
+import type { WatchState } from "../alerts/watch";
 import { derive } from "../core/derive";
 import { type History, record } from "../core/history";
 import { run } from "../core/proc";
@@ -17,6 +18,10 @@ export type Outcome = { snapshot: Snapshot } | { failure: Trouble };
 export type Latest = { at: number; snapshot?: Snapshot; history?: History; failure?: Trouble };
 const latestFile = (id: string) => `latest-${fileName(id)}.json`;
 export const latest = (id: string) => readJson<Latest>(latestFile(id));
+
+/** What the background check has noticed so far, by machine. */
+export const WATCH_FILE = "watch.json";
+export const watchStates = () => readJson<Record<string, WatchState>>(WATCH_FILE) ?? {};
 
 /** Keeps the last good snapshot beside a failure. */
 export function saveLatest(id: string, outcome: Outcome, history?: History): Latest {
