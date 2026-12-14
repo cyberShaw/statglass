@@ -10,15 +10,19 @@ import {
   List,
   launchCommand,
   openExtensionPreferences,
+  useNavigation,
 } from "@raycast/api";
 import { type ReactNode, useMemo, useState } from "react";
+import { emptyIcon } from "./charts/notice";
 import { accentOf, type Level, type Metric } from "./charts/theme";
-import { PANES, PANE_TITLE, type Pane, type View, paneCard, paneDetails, paneValue } from "./core/panes";
+import { PANES, PANE_TITLE, type Pane, type View, needsHelper, paneCard, paneDetails, paneValue } from "./core/panes";
 import type { SortKey } from "./core/process-list";
 import { valueOf } from "./core/snapshot";
 import { PaneDetail } from "./ui/pane-detail";
 import { useAppTraffic } from "./ui/use-app-traffic";
 import { FixAction, HelperAction } from "./ui/machine-actions";
+import { LOCAL, machineChoices } from "./ui/machine-dropdown";
+import { MachineForm } from "./ui/machine-form";
 import { type Machine, type MachineRef, nameOf, statusText, useMachine } from "./ui/use-machine";
 import { useSavedMachines } from "./ui/use-saved-machines";
 
@@ -54,7 +58,7 @@ const paneIcon = (pane: Pane) => {
 /** The pane in words, for pasting into a message. */
 function paneText(pane: Pane, view: View): string {
   const card = paneCard(pane, view);
-  const details = paneDetails(pane, view).flatMap((d) => (d === "line" ? [] : [`${d.title}: ${d.text}`]));
+  const details = paneDetails(pane, view).map((d) => ("heading" in d ? `\n${d.heading}` : `${d.title}: ${d.text}`));
   return [card.ok ? card.value.alt : PANE_TITLE[pane], ...details].join("\n");
 }
 
@@ -92,10 +96,11 @@ function MoreActions({ machine, live }: { machine: MachineRef; live: Machine }) 
   );
 }
 
-const LOCAL = "local";
+type Context = { machine?: string; name?: string };
 
-export default function Dashboard({ launchContext }: LaunchProps<{ launchContext?: { machine?: string } }>) {
-  const { machines } = useSavedMachines();
+export default function Dashboard({ launchContext }: LaunchProps<{ launchContext?: Context }>) {
+  const { machines, save } = useSavedMachines();
+  const { push } = useNavigation();
   const [chosen, setChosen] = useState(launchContext?.machine ?? LOCAL);
   // Waits for the saved list, so opening a remote machine never starts with this Mac.
   const machine: MachineRef | undefined =
@@ -107,29 +112,39 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
   const view = useMemo(() => latest && { ...latest, apps }, [latest, apps]);
   const fix: ReactNode = machine && machine !== LOCAL && <FixAction target={machine} status={status} />;
 
-  const dropdown = machines?.length ? (
-    <List.Dropdown
-      tooltip="Machine"
-      value={machine === undefined || machine === LOCAL ? LOCAL : machine.id}
-      onChange={setChosen}
-    >
-      <List.Dropdown.Item title="This Mac" value={LOCAL} icon={Icon.Desktop} />
-      <List.Dropdown.Section title="Remote">
-        {machines.map((m) => (
-          <List.Dropdown.Item key={m.id} title={m.name} value={m.id} icon={Icon.HardDrive} />
+  const choices = machineChoices(machines, chosen, launchContext?.name);
+  const dropdown =
+    choices.length > 1 ? (
+      <List.Dropdown tooltip="Switch Machine" value={machine === LOCAL ? LOCAL : chosen} onChange={setChosen}>
+        {choices.map((c) => (
+          <List.Dropdown.Item
+            key={c.id}
+            title={c.name}
+            value={c.id}
+            icon={c.id === LOCAL ? Icon.Desktop : Icon.HardDrive}
+          />
         ))}
-      </List.Dropdown.Section>
-    </List.Dropdown>
-  ) : undefined;
+      </List.Dropdown>
+    ) : undefined;
 
   if (!view) {
     const asks = status.kind === "approval";
     const failed = status.kind === "stale" || status.kind === "failed" ? status.problem : undefined;
-    const name = machine ? nameOf(machine) : "";
+    const name = machine ? nameOf(machine) : (launchContext?.name ?? "");
+    const edit = machine && machine !== LOCAL && (
+      <Action
+        title="Edit Machine…"
+        icon={Icon.Pencil}
+        shortcut={Keyboard.Shortcut.Common.Edit}
+        onAction={() => push(<MachineForm title={`Edit ${machine.name}`} initial={machine} onSave={save} />)}
+      />
+    );
+    // Trying again cannot help while the name or the username is wrong.
+    const wrong = /^(resolve|auth|username)$/.test(failed?.kind ?? "");
     return (
       <List isLoading={!failed && !asks} searchBarAccessory={dropdown}>
         <List.EmptyView
-          icon={failed ? Icon.Warning : asks ? Icon.Lock : Icon.Gauge}
+          icon={emptyIcon(failed ? "problem" : asks ? "approval" : "waiting")}
           title={
             asks
               ? `${name} needs your approval`
@@ -139,8 +154,10 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
           actions={
             <ActionPanel>
               {fix}
+              {wrong && edit}
               <Action title="Try Again" icon={Icon.ArrowClockwise} onAction={restart} />
               <Action title="Show Machines" icon={Icon.HardDrive} onAction={() => openCommand("machines")} />
+              {!wrong && edit}
             </ActionPanel>
           }
         />
@@ -161,6 +178,10 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
           const { value, level } = paneValue(pane, view);
           const shown = pane === selected;
           const sort = SORT[pane];
+          const offer =
+            machine && machine !== LOCAL && live.hello?.system === "Darwin" && needsHelper(pane, view.snapshot)
+              ? { machine: machine.name, update: live.hello.helper === "outdated" }
+              : undefined;
           return (
             <List.Item
               key={pane}
@@ -168,18 +189,20 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
               title={PANE_TITLE[pane]}
               icon={paneIcon(pane)}
               accessories={[{ text: { value, color: LEVEL_COLOR[level] } }]}
-              detail={shown ? <PaneDetail pane={pane} view={view} frameMs={frameMs} /> : undefined}
+              detail={shown ? <PaneDetail pane={pane} view={view} frameMs={frameMs} offer={offer} /> : undefined}
               actions={
                 <ActionPanel>
                   {shown && fix}
-                  {shown && pane === "sensors" && machine && machine !== LOCAL && live.hello?.helper !== "current" && (
+                  {shown && offer && machine && machine !== LOCAL && (
                     <HelperAction target={machine} hello={live.hello} onDone={restart} />
                   )}
                   {sort && (
                     <Action
                       title="Show Processes"
                       icon={Icon.List}
-                      onAction={() => openCommand("processes", { sort, machine: chosen })}
+                      onAction={() =>
+                        openCommand("processes", { sort, machine: chosen, name: nameOf(machine ?? LOCAL) })
+                      }
                     />
                   )}
                   {(shown || !sort) && (

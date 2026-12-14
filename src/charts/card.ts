@@ -87,8 +87,8 @@ function factList(t: ChartTheme, right: number, y: number, facts: Fact[]): strin
     .slice(0, 2)
     .map(
       (fact, i) =>
-        glyphs(fact.value, right, y + 13 + i * 40, 15, t.fg, { weight: "medium", anchor: "end" }) +
-        text(right, y + 29 + i * 40, fact.label, { size: 11, fill: t.muted, anchor: "end" }),
+        glyphs(fact.value, right, y + 12 + i * 34, 14, t.fg, { weight: "medium", anchor: "end" }) +
+        text(right, y + 26 + i * 34, fact.label, { size: 11, fill: t.muted, anchor: "end" }),
     )
     .join("");
 }
@@ -108,17 +108,17 @@ export type Headline = {
   limit?: number;
 };
 
-/** Takes up the first 104 px of a card. */
+/** Takes up the first 88 px of a card. */
 export function headline(t: ChartTheme, h: Headline): string {
-  const x = h.fill === undefined ? PAD : PAD + 74;
-  const valueW = glyphWidth(h.value, 52, "bold");
-  const unitW = glyphWidth(h.unit, 26, "bold");
+  const x = h.fill === undefined ? PAD : PAD + 62;
+  const valueW = glyphWidth(h.value, 46, "bold");
+  const unitW = glyphWidth(h.unit, 23, "bold");
   const color = levelColor(t, h.level);
-  return `${h.fill === undefined ? "" : vessel(t, PAD + 2, PAD + 4, 50, 78, { id: "v", level: h.fill, color, highLevel: h.limit })}
-${glyphs(h.value, x, PAD + 46, 52, t.fg)}${glyphs(h.unit, x + valueW + 4, PAD + 46, 26, t.muted)}
-${text(x, PAD + 76, clip(h.note, CARD_W - PAD - x - (h.facts?.length === 2 ? 90 : 0), 13), { size: 13, fill: t.muted })}
-${h.level === "normal" ? "" : statusPill(t, x + valueW + unitW + 14, PAD + 20, h.word ?? LEVEL_WORD[h.level], color)}
-${factList(t, CARD_W - PAD, PAD + 4, h.facts ?? [])}`;
+  return `${h.fill === undefined ? "" : vessel(t, PAD + 2, 18, 42, 62, { id: "v", level: h.fill, color, highLevel: h.limit })}
+${glyphs(h.value, x, 52, 46, t.fg)}${glyphs(h.unit, x + valueW + 4, 52, 23, t.muted)}
+${text(x, 76, clip(h.note, CARD_W - PAD - x - (h.facts?.length === 2 ? 90 : 0), 13), { size: 13, fill: t.muted })}
+${h.level === "normal" ? "" : statusPill(t, x + valueW + unitW + 14, 26, h.word ?? LEVEL_WORD[h.level], color)}
+${factList(t, CARD_W - PAD, 16, h.facts ?? [])}`;
 }
 
 /** Names for the lines in a chart, in a row. A single line needs none. */
@@ -134,13 +134,13 @@ export function legend(t: ChartTheme, x: number, y: number, items: { color: stri
 }
 
 export type MeterRow = { label: string; value: string; fill: number; color: string };
-export const ROW_H = 34;
+export const ROW_H = 28;
 
 /** A name and a value over a thin bar. */
 export function meterRow(t: ChartTheme, y: number, r: MeterRow): string {
   const w = Math.max(r.fill > 0 ? 4 : 0, INNER_W * Math.max(0, Math.min(1, r.fill)));
   return `${text(PAD, y + 11, clip(r.label, INNER_W - r.value.length * 7.4 - 12, 12), { size: 12, fill: t.fg })}${text(CARD_W - PAD, y + 11, r.value, { size: 12, fill: t.muted, anchor: "end" })}
-<rect x="${PAD}" y="${y + 18}" width="${INNER_W}" height="6" rx="3" fill="${t.track}"/>${w ? `<rect x="${PAD}" y="${y + 18}" width="${f(w)}" height="6" rx="3" fill="${r.color}"/>` : ""}`;
+<rect x="${PAD}" y="${y + 16}" width="${INNER_W}" height="5" rx="2.5" fill="${t.track}"/>${w ? `<rect x="${PAD}" y="${y + 16}" width="${f(w)}" height="5" rx="2.5" fill="${r.color}"/>` : ""}`;
 }
 
 export const meterRows = (t: ChartTheme, y: number, rows: MeterRow[]) =>

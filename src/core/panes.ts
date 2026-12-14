@@ -3,6 +3,7 @@
 import { type Problem, levels, mainVolume, problems, volumeLevel } from "../alerts/problems";
 import type { Card, Fact } from "../charts/card";
 import {
+  HOT,
   diskCard,
   gpuCard,
   groupTemperatures,
@@ -13,6 +14,7 @@ import {
   showsPowerParts,
 } from "../charts/cards";
 import { CLUSTER_WORD, cpuCard } from "../charts/cpu";
+import { detailsCard } from "../charts/details";
 import { type OverviewRow, overviewCard } from "../charts/overview";
 import { Scale } from "../charts/scale";
 import { type Appearance, type Level, type Metric, chartTheme } from "../charts/theme";
@@ -20,7 +22,7 @@ import type { AppTraffic } from "../parsers/nettop";
 import { isPhysicalInterface } from "./derive";
 import { clock, duration, memorySize, percent, rate, storageSize, temperature, watts } from "./format";
 import { type History, gpuUsage, hottest } from "./history";
-import { type Cluster, type Container, type Reading, type Snapshot, valueOf } from "./snapshot";
+import { type Cluster, type Container, REASON, type Reading, type Snapshot, valueOf } from "./snapshot";
 
 export const PANES = ["overview", "cpu", "gpu", "memory", "disk", "network", "power", "sensors", "system"] as const;
 export type Pane = (typeof PANES)[number];
@@ -157,7 +159,6 @@ export function paneCard(pane: Pane, v: View): Reading<Card> {
       return card(
         sensorsCard(theme("cpu"), {
           temperatures: s.temperatures.value,
-          fans: valueOf(s.fans) ?? [],
           cpu: h.cpuTemp ?? [],
           gpu: h.gpuTemp ?? [],
           unit,
@@ -168,6 +169,22 @@ export function paneCard(pane: Pane, v: View): Reading<Card> {
     case "system":
       return { ok: false, reason: "" };
   }
+}
+
+/** True when the pane has nothing to show until the helper is installed on that Mac. */
+export function needsHelper(pane: Pane, s: Snapshot): boolean {
+  const lacks = (r: Reading<unknown>) => !r.ok && r.reason === REASON.needsHelper;
+  if (pane === "sensors") return lacks(s.temperatures);
+  if (pane === "gpu") return lacks(s.gpus);
+  return pane === "power" && !s.battery.ok && lacks(s.power);
+}
+
+/** The list under the card, drawn on the same glass. */
+export function paneList(pane: Pane, v: View): Card | undefined {
+  const metric: Partial<Record<Pane, Metric>> = { gpu: "gpu", memory: "memory", disk: "disk", network: "network" };
+  // Temperatures are read in plain ink, so that a warm part never looks like a warning.
+  const theme = chartTheme(v.appearance, pane === "sensors" ? "power" : (metric[pane] ?? "cpu"));
+  return detailsCard(theme, paneDetails(pane, v));
 }
 
 const why = (r: Reading<unknown>) => (r.ok ? "Not reported" : r.reason);
@@ -285,25 +302,28 @@ export function paneValue(pane: Pane, v: View): PaneValue {
   }
 }
 
-export type Detail = { title: string; text: string } | "line";
+/** A row, with a bar when `fill` (0 to 1) is given, or the heading of a new group. */
+export type Detail = { title: string; text: string; fill?: number } | { heading: string };
 
-/** What the launcher shows as plain text under the card. Only facts the card does not already show. */
+/** The list under the card. Only facts the card does not already show. */
 export function paneDetails(pane: Pane, v: View): Detail[] {
   const s = v.snapshot;
   const out: Detail[] = [];
-  const add = (title: string, text: string | undefined) => {
-    if (text) out.push({ title, text });
+  const add = (title: string, text: string | undefined, fill?: number) => {
+    if (text) out.push({ title, text, fill });
   };
+  const group = (heading: string) => out.push({ heading });
   const busiest = (key: "cpu" | "memory" | "gpu", show: (n: number) => string) => {
     const list = [...(valueOf(s.processes) ?? [])].filter((p) => (p[key] ?? 0) > 0);
     list.sort((a, b) => (b[key] ?? 0) - (a[key] ?? 0));
-    for (const p of list.slice(0, 5)) add(p.name, show(p[key] ?? 0));
+    for (const p of list.slice(0, 5)) add(p.name, show(p[key] ?? 0), (p[key] ?? 0) / (list[0][key] || 1));
   };
   const host = valueOf(s.host);
   const cpu = valueOf(s.cpu);
   switch (pane) {
     case "overview":
     case "system":
+      group("About this machine");
       add("Machine", host?.hostname);
       add("System", host?.osName);
       add("Chip", host?.chip);
@@ -315,7 +335,7 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
       add("Cores", cpu?.cores.length ? String(cpu.cores.length) : undefined);
       add("Memory", s.memory.ok ? memorySize(s.memory.value.total) : undefined);
       for (const d of valueOf(s.health) ?? []) {
-        out.push("line");
+        group("Disk health");
         add("Disk", d.model ?? d.device);
         add("Disk life left", percent(d.lifePercent));
         add("Written in total", storageSize(d.written));
@@ -328,8 +348,8 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
         // Stopped ones first: they are the ones worth noticing.
         const up = (c: Container) => c.state === "running";
         if (containers.length) {
-          out.push("line");
-          add("Containers", `${containers.filter(up).length} of ${containers.length} running`);
+          group("Containers");
+          add("Running", `${containers.filter(up).length} of ${containers.length}`);
         }
         for (const c of [...containers]
           .sort((a, b) => Number(up(a)) - Number(up(b)) || a.name.localeCompare(b.name))
@@ -338,8 +358,9 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
       }
       break;
     case "cpu": {
+      group("Using the most CPU");
       busiest("cpu", (n) => `${n.toFixed(1)}%`);
-      if (out.length) out.push("line");
+      group("More readings");
       const load = valueOf(s.load);
       add("Load average", load?.map((l) => l.toFixed(2)).join("  "));
       for (const [cluster, mhz] of Object.entries(cpu?.mhz ?? {}).slice(0, 3))
@@ -349,8 +370,9 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
       break;
     }
     case "gpu": {
+      group("Using the most GPU");
       busiest("gpu", (n) => `${n.toFixed(1)}%`);
-      if (out.length) out.push("line");
+      group("More readings");
       const g = valueOf(s.gpus)?.[0];
       add("Clock speed", g?.mhz ? clock(g.mhz) : undefined);
       add("Power", g?.watts === undefined ? undefined : watts(g.watts));
@@ -360,6 +382,7 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
       break;
     }
     case "memory":
+      group("Using the most memory");
       busiest("memory", memorySize);
       break;
     case "disk": {
@@ -367,10 +390,11 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
         .map((p) => ({ name: p.name, total: (p.diskRead ?? 0) + (p.diskWrite ?? 0) }))
         .filter((p) => p.total >= 1000)
         .sort((a, b) => b.total - a.total);
-      for (const p of list.slice(0, 5)) add(p.name, rate(p.total));
+      group("Reading and writing the most");
+      for (const p of list.slice(0, 5)) add(p.name, rate(p.total), p.total / list[0].total);
       const d = valueOf(s.health)?.[0];
       if (d) {
-        if (out.length) out.push("line");
+        group("Disk health");
         add("Disk life left", percent(d.lifePercent));
         add("Written in total", storageSize(d.written));
         add("Temperature", d.celsius === undefined ? undefined : temperature(d.celsius, v.unit));
@@ -378,8 +402,9 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
       break;
     }
     case "network": {
+      group("Using the network");
       for (const a of (v.apps ?? []).slice(0, 5)) add(a.name, `↓ ${rate(a.rx)}   ↑ ${rate(a.tx)}`);
-      if (out.length) out.push("line");
+      group("Connections");
       const list = [...(valueOf(s.net)?.interfaces ?? [])].filter((n) => n.rx + n.tx > 0);
       list.sort(
         (a, b) =>
@@ -391,6 +416,7 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
     case "power": {
       const b = valueOf(s.battery);
       const p = valueOf(s.power);
+      group("More readings");
       // The card leaves the GPU out when it charts the whole machine.
       if (p?.cpuWatts === undefined) add("GPU", p?.gpuWatts === undefined ? undefined : watts(p.gpuWatts));
       add("Memory", p?.dramWatts === undefined ? undefined : watts(p.dramWatts));
@@ -405,18 +431,25 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
       break;
     }
     case "sensors": {
-      for (const g of groupTemperatures(valueOf(s.temperatures) ?? [])) {
-        if (out.length) out.push("line");
-        for (const t of (valueOf(s.temperatures) ?? []).filter((x) => x.group === g.group))
-          add(t.name, temperature(t.celsius, v.unit));
-      }
-      if (!s.fans.ok) {
-        out.push("line");
-        add("Fans", s.fans.reason);
+      const list = valueOf(s.temperatures) ?? [];
+      const shown = (celsius: number) => temperature(celsius, v.unit);
+      const groups = groupTemperatures(list);
+      group("Hottest by part");
+      for (const g of groups) add(g.name, shown(g.max.celsius), g.max.celsius / HOT);
+      group("Fans");
+      if (!s.fans.ok) add("Not shown", s.fans.reason);
+      for (const fan of valueOf(s.fans) ?? [])
+        add(fan.name, fan.rpm > 0 ? `${Math.round(fan.rpm)} RPM` : "Stopped", fan.max ? fan.rpm / fan.max : undefined);
+      for (const g of groups) {
+        // One sensor alone was already named above.
+        const own = list.filter((x) => x.group === g.group);
+        if (own.length < 2) continue;
+        group(`${g.name} sensors, average ${shown(g.mean)}`);
+        for (const x of own) add(x.name, shown(x.celsius));
       }
       break;
     }
   }
-  while (out.at(-1) === "line") out.pop();
-  return out;
+  // A group nothing was found for has no heading either.
+  return out.filter((d, i) => !("heading" in d) || (out[i + 1] !== undefined && !("heading" in out[i + 1])));
 }

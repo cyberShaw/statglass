@@ -7,13 +7,16 @@ import {
   Icon,
   Keyboard,
   type LaunchProps,
+  LaunchType,
   List,
   Toast,
   confirmAlert,
+  launchCommand,
   showToast,
-  useNavigation,
 } from "@raycast/api";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { emptyIcon } from "./charts/notice";
+import { HOLD_MS, Hold } from "./core/hold";
 import { run } from "./core/proc";
 import {
   SORT_TITLE,
@@ -27,6 +30,7 @@ import {
 import { type Process, valueOf } from "./core/snapshot";
 import { endRemoteProcess } from "./sources/ssh";
 import { FixAction } from "./ui/machine-actions";
+import { LOCAL, machineChoices, parseViewId, viewId, viewTitle } from "./ui/machine-dropdown";
 import { type MachineRef, nameOf, statusText, useMachine } from "./ui/use-machine";
 import { useSavedMachines } from "./ui/use-saved-machines";
 
@@ -68,36 +72,14 @@ async function end(machine: MachineRef, p: Process, force: boolean) {
   else await toast(Toast.Style.Failure, `Could not end ${p.name}`);
 }
 
-/** One row per machine, opened on top of the list. A submenu on every row would cost far more to draw. */
-function PickMachine({ onPick }: { onPick: (id: string) => void }) {
-  const { machines } = useSavedMachines();
-  const { pop } = useNavigation();
-  const row = (id: string, title: string, icon: Icon) => (
-    <List.Item
-      key={id}
-      title={title}
-      icon={{ source: icon, tintColor: Color.SecondaryText }}
-      actions={
-        <ActionPanel>
-          <Action
-            title="Show Processes"
-            icon={Icon.List}
-            onAction={() => {
-              onPick(id);
-              pop();
-            }}
-          />
-        </ActionPanel>
-      }
-    />
-  );
-  return (
-    <List isLoading={!machines} navigationTitle="Switch Machine" searchBarPlaceholder="Search machines">
-      {row("local", "This Mac", Icon.Desktop)}
-      {machines?.map((m) => row(m.id, m.name, Icon.HardDrive))}
-    </List>
-  );
-}
+const MachinesAction = () => (
+  <Action
+    title="Show Machines"
+    icon={Icon.HardDrive}
+    shortcut={{ modifiers: ["cmd", "shift"], key: "m" }}
+    onAction={() => launchCommand({ name: "machines", type: LaunchType.UserInitiated })}
+  />
+);
 
 type RowProps = {
   p: Process;
@@ -105,10 +87,9 @@ type RowProps = {
   machine: MachineRef;
   paused: boolean;
   onPause: () => void;
-  onSwitch?: () => void;
 };
 
-function Row({ p, sort, machine, paused, onPause, onSwitch }: RowProps) {
+function Row({ p, sort, machine, paused, onPause }: RowProps) {
   // Paths on another machine lead nowhere here.
   const here = machine === "local";
   const bundle = here ? appBundle(p.path) : undefined;
@@ -145,14 +126,7 @@ function Row({ p, sort, machine, paused, onPause, onSwitch }: RowProps) {
               shortcut={{ modifiers: ["cmd", "shift"], key: "u" }}
               onAction={onPause}
             />
-            {onSwitch && (
-              <Action
-                title="Switch Machine"
-                icon={Icon.HardDrive}
-                shortcut={{ modifiers: ["cmd", "shift"], key: "m" }}
-                onAction={onSwitch}
-              />
-            )}
+            <MachinesAction />
             <Action.CopyToClipboard
               title="Copy Process ID"
               content={String(p.pid)}
@@ -169,58 +143,93 @@ function Row({ p, sort, machine, paused, onPause, onSwitch }: RowProps) {
   );
 }
 
-type Context = { sort?: string; machine?: string };
+type Context = { sort?: string; machine?: string; name?: string };
 
 export default function Processes({ launchContext }: LaunchProps<{ launchContext?: Context }>) {
   const asked = isSortKey(launchContext?.sort) ? launchContext.sort : undefined;
   const [wanted, setWanted] = useState<SortKey>(asked ?? "cpu");
   const [search, setSearch] = useState("");
   const [paused, setPaused] = useState(false);
+  const hold = useRef(new Hold());
+  const [still, setStill] = useState(false);
+  const wait = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const free = () => {
+    clearTimeout(wait.current);
+    hold.current.release();
+    setStill(false);
+  };
+  useEffect(() => () => clearTimeout(wait.current), []);
   const { machines } = useSavedMachines();
-  const [chosen, setChosen] = useState(launchContext?.machine ?? "local");
+  const [chosen, setChosen] = useState(launchContext?.machine ?? LOCAL);
   const machine: MachineRef | undefined =
     chosen === "local" ? "local" : machines && (machines.find((m) => m.id === chosen) ?? "local");
-  const { view, status, hello, restart } = useMachine(machine, { processLimit: READ_LIMIT, paused });
-  const { push } = useNavigation();
+  const { view, status, hello, restart } = useMachine(machine, {
+    processLimit: READ_LIMIT,
+    held: () => paused || hold.current.active(Date.now()),
+    onShow: () => hold.current.landed(Date.now()),
+  });
 
   // Built-in commands do not report the GPU or disk use of each process.
   const measured = machine === "local" || hello?.helper === "current";
-  const keys = (Object.keys(SORT_TITLE) as SortKey[]).filter((k) => measured || k === "cpu" || k === "memory");
-  const sort = keys.includes(wanted) ? wanted : "cpu";
+  // Kept for as long as the command is open: an item may not leave the dropdown while it is the chosen one.
+  const full = useRef(new Set([LOCAL]));
+  if (measured) full.current.add(chosen);
+  const keysOf = (id: string) =>
+    (Object.keys(SORT_TITLE) as SortKey[]).filter((k) => full.current.has(id) || k === "cpu" || k === "memory");
+  const sort = measured || wanted === "memory" ? wanted : "cpu";
+  const current = machine === LOCAL ? LOCAL : chosen;
+  const choices = machineChoices(machines, chosen, launchContext?.name);
   const all = view && valueOf(view.snapshot.processes);
   const rows = useMemo(() => listProcesses(all ?? [], sort, search, SHOW_LIMIT), [all, sort, search]);
-  const note = paused ? "Paused" : statusText(status);
+  // The key is named here because the list is where it is needed, and the Actions menu is easy to miss.
+  const pace = paused ? "paused, ⇧⌘U to resume" : still ? "still while you choose" : "⇧⌘U to pause";
 
   const asks = !all && status.kind === "approval";
   const failed = !all && (status.kind === "failed" || status.kind === "stale") ? status.problem : undefined;
-  const switchTo = machines?.length
-    ? () =>
-        push(
-          <PickMachine
-            onPick={(id) => {
-              setPaused(false);
-              setChosen(id);
-            }}
-          />,
-        )
-    : undefined;
-
   return (
     <List
       isLoading={!all && !failed && !asks}
       filtering={false}
       onSearchTextChange={setSearch}
+      onSelectionChange={(id) => {
+        const index = rows.findIndex((p) => String(p.pid) === id);
+        if (index < 0 || !hold.current.selected(index, Date.now())) return;
+        setStill(true);
+        clearTimeout(wait.current);
+        wait.current = setTimeout(free, HOLD_MS);
+      }}
       searchBarPlaceholder="Search by name, process ID or user"
       searchBarAccessory={
-        <List.Dropdown tooltip="Sort By" value={sort} onChange={(v) => isSortKey(v) && setWanted(v)}>
-          {keys.map((key) => (
-            <List.Dropdown.Item key={key} title={`Sort by ${SORT_TITLE[key]}`} value={key} />
+        <List.Dropdown
+          tooltip={choices.length > 1 ? "Machine and Sorting" : "Sorting"}
+          value={viewId(current, sort)}
+          onChange={(value) => {
+            const next = parseViewId(value);
+            if (!next) return;
+            free();
+            setWanted(next.sort);
+            if (next.machine === chosen) return;
+            setPaused(false);
+            setChosen(next.machine);
+          }}
+        >
+          {choices.map((c) => (
+            <List.Dropdown.Section key={c.id}>
+              {keysOf(c.id).map((key) => (
+                <List.Dropdown.Item
+                  key={key}
+                  title={viewTitle(choices, c, key)}
+                  value={viewId(c.id, key)}
+                  icon={c.id === LOCAL ? Icon.Desktop : Icon.HardDrive}
+                />
+              ))}
+            </List.Dropdown.Section>
           ))}
         </List.Dropdown>
       }
     >
       <List.EmptyView
-        icon={all ? Icon.MagnifyingGlass : failed ? Icon.Warning : asks ? Icon.Lock : Icon.List}
+        icon={all ? Icon.MagnifyingGlass : emptyIcon(failed ? "problem" : asks ? "approval" : "waiting")}
         title={
           all
             ? "No matching processes"
@@ -233,25 +242,19 @@ export default function Processes({ launchContext }: LaunchProps<{ launchContext
           <ActionPanel>
             {machine && machine !== "local" && <FixAction target={machine} status={status} />}
             {!all && <Action title="Try Again" icon={Icon.ArrowClockwise} onAction={restart} />}
-            {switchTo && <Action title="Switch Machine" icon={Icon.HardDrive} onAction={switchTo} />}
+            <MachinesAction />
           </ActionPanel>
         }
       />
       {machine && (
         <List.Section
           title={nameOf(machine)}
-          subtitle={[all && `${all.length} processes`, note].filter(Boolean).join(", ") || undefined}
+          subtitle={
+            [all && `${all.length} processes`, statusText(status), all && pace].filter(Boolean).join(", ") || undefined
+          }
         >
           {rows.map((p) => (
-            <Row
-              key={p.pid}
-              p={p}
-              sort={sort}
-              machine={machine}
-              paused={paused}
-              onPause={() => setPaused((x) => !x)}
-              onSwitch={switchTo}
-            />
+            <Row key={p.pid} p={p} sort={sort} machine={machine} paused={paused} onPause={() => setPaused((x) => !x)} />
           ))}
         </List.Section>
       )}
