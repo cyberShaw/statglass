@@ -19,6 +19,8 @@ export type Card = {
   image: (now: number, mode?: ImageMode) => string;
   /** False while more than the position of the line is changing, so it has to be drawn again. */
   settled: (now: number) => boolean;
+  /** False when nothing on it moves, so it needs no frames at all. */
+  moves: boolean;
 };
 
 /**
@@ -82,6 +84,7 @@ export function card(t: ChartTheme, height: number, still: string, alt: string, 
   let drawn: { at: number; open: string; lines: string } | undefined;
   return {
     alt,
+    moves: !!glide,
     settled: (now) => !glide || glide.settled(now),
     svg: (now) => {
       if (!glide) return head + tail;

@@ -16,7 +16,17 @@ import {
 } from "@raycast/api";
 import { type ReactNode, useMemo, useState } from "react";
 import { accentOf, type Metric } from "./charts/theme";
-import { PANES, PANE_TITLE, type Pane, type View, needsHelper, paneCard, paneDetails, paneValue } from "./core/panes";
+import {
+  LOCAL_PANES,
+  PANES,
+  PANE_TITLE,
+  type Pane,
+  type View,
+  needsHelper,
+  paneCard,
+  paneDetails,
+  paneValue,
+} from "./core/panes";
 import type { SortKey } from "./core/process-list";
 import { valueOf } from "./core/snapshot";
 import { RANGE } from "./charts/history";
@@ -24,6 +34,7 @@ import { HistoryActions, HistoryDetail, usePast } from "./ui/history-pane";
 import { firstMachine, readPrefs } from "./ui/prefs";
 import { PaneDetail } from "./ui/pane-detail";
 import { useAppTraffic } from "./ui/use-app-traffic";
+import { useBluetooth } from "./ui/use-bluetooth";
 import { APPROVAL_ADVICE, BlockedScreen, type Step } from "./ui/blocked";
 import { IS_TINYCAST, levelText } from "./ui/launcher";
 import { isScrolling, useScrollWatch } from "./ui/scrolling";
@@ -41,6 +52,7 @@ const ICON: Record<Pane, { icon: Icon; metric?: Metric }> = {
   disk: { icon: Icon.HardDrive, metric: "disk" },
   network: { icon: Icon.Network, metric: "network" },
   power: { icon: Icon.Bolt },
+  bluetooth: { icon: Icon.Bluetooth },
   sensors: { icon: Icon.Temperature },
   system: { icon: Icon.Desktop },
 };
@@ -123,10 +135,15 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
   const live = useMachine(machine, { processLimit: 40, held: isScrolling });
   const { view: latest, status, frameMs, restart } = live;
   const asked = [...PANES, "history" as const].find((p) => p === launchContext?.pane);
-  const [selected, setSelected] = useState<Pane | "history">(asked ?? "overview");
+  const [picked, setSelected] = useState<Pane | "history">(asked ?? "overview");
+  const fits = (p: Pane | "history") => machine === LOCAL || p === "history" || !LOCAL_PANES.has(p);
+  // After a switch to a machine that does not have the row.
+  const selected = fits(picked) ? picked : "overview";
   const past = usePast(machine && (machine === LOCAL ? LOCAL : machine.id), selected === "history");
   const apps = useAppTraffic(machine === LOCAL && selected === "network", latest && valueOf(latest.snapshot.processes));
-  const view = useMemo(() => latest && { ...latest, apps }, [latest, apps]);
+  const shows = (p: Pane) => fits(p) && (prefs.panes.has(p) || p === asked);
+  const bluetooth = useBluetooth(shows("bluetooth"), selected === "bluetooth");
+  const view = useMemo(() => latest && { ...latest, apps, bluetooth }, [latest, apps, bluetooth]);
   const fix: ReactNode = machine && machine !== LOCAL && <FixAction target={machine} status={status} />;
 
   const choices = machineChoices(machines, chosen, first?.name);
@@ -183,7 +200,7 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
       searchBarAccessory={dropdown}
     >
       <List.Section title={nameOf(machine ?? LOCAL)} subtitle={statusText(status)}>
-        {PANES.filter((p) => prefs.panes.has(p) || p === asked).map((pane, i) => {
+        {PANES.filter(shows).map((pane, i) => {
           const { value, level } = paneValue(pane, view);
           const shown = pane === selected;
           const sort = SORT[pane];

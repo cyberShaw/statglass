@@ -300,6 +300,14 @@
       "default": true
     },
     {
+      "name": "pane-bluetooth",
+      "type": "checkbox",
+      "required": false,
+      "label": "Bluetooth",
+      "description": "Show the Bluetooth row in the Dashboard.",
+      "default": true
+    },
+    {
       "name": "pane-sensors",
       "type": "checkbox",
       "required": false,
@@ -341,7 +349,8 @@
         "temperature",
         "battery",
         "stats",
-        "ssh"
+        "ssh",
+        "bluetooth"
       ]
     },
     {
