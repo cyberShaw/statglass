@@ -606,6 +606,7 @@ export function parseMacos(frame: Frame, previousFacts?: MacosFacts): { sample: 
   sample.battery = battery;
   sample.power = power;
 
+  sample.health = missing(REASON.needsHelper);
   sample.temperatures = missing(REASON.needsHelper);
   sample.fans = missing(REASON.needsHelper);
   sample.processes = parseProcesses(frame.sections.get("ps"));

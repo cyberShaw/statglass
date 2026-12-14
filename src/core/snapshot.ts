@@ -79,6 +79,26 @@ export type Volume = {
   /** Total minus available, so shared APFS space is counted. */
   used: number;
   available: number;
+  /** A share on another machine. */
+  network?: boolean;
+};
+
+/** What a disk reports about its own wear. */
+export type DiskHealth = {
+  device: string;
+  model?: string;
+  celsius?: number;
+  /** Life left, 100 when new. */
+  lifePercent: number;
+  /** Totals over the life of the disk, in bytes. */
+  read: number;
+  written: number;
+  powerCycles: number;
+  powerOnHours: number;
+  unsafeShutdowns: number;
+  mediaErrors: number;
+  /** The disk itself says something is wrong. */
+  failing: boolean;
 };
 
 /** Running byte totals since boot. */
@@ -102,6 +122,9 @@ export type Gpu = {
   celsius?: number;
   watts?: number;
   mhz?: number;
+  cores?: number;
+  /** Frames drawn on this machine's screens each second. */
+  fps?: number;
 };
 
 export type Battery = {
@@ -139,8 +162,14 @@ export type Process = {
   user?: string;
   /** Percent of one core since the last reading, so it can pass 100. The first reading is an average since it started. */
   cpu: number;
-  /** Resident memory in bytes. */
+  /** Bytes. Resident memory, or the footprint Activity Monitor shows when the helper could read it. */
   memory: number;
+  /** Percent of the GPU's time. */
+  gpu?: number;
+  /** Bytes per second. */
+  diskRead?: number;
+  diskWrite?: number;
+  path?: string;
 };
 
 export type Container = { id: string; name: string; image?: string; state: string; cpu?: number; memory?: number };
@@ -156,6 +185,7 @@ export type Sample = {
   memory: Reading<Memory>;
   volumes: Reading<Volume[]>;
   diskIo: Reading<DiskCounter[]>;
+  health: Reading<DiskHealth[]>;
   net: Reading<NetCounter[]>;
   gpus: Reading<Gpu[]>;
   battery: Reading<Battery>;
@@ -202,6 +232,7 @@ export function emptySample(at: number, reason: string = REASON.notReported): Sa
     memory: none,
     volumes: none,
     diskIo: none,
+    health: none,
     net: none,
     gpus: none,
     battery: none,
