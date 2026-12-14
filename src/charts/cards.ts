@@ -251,6 +251,9 @@ export type PowerCard = Moving & {
   level: Level;
 };
 
+/** CPU and GPU lines, unless the machine gives its total but not the CPU's share: the GPU alone would mislead. */
+export const showsPowerParts = (cpu: Point[] = [], system: Point[] = []) => cpu.length > 0 || system.length === 0;
+
 export function batteryNote(b: Battery): string {
   const left = (minutes: number) => duration(minutes * 60_000);
   if (b.charging) return b.minutesToFull ? `Charging, ${left(b.minutesToFull)} until full` : "Charging";
@@ -267,7 +270,7 @@ export function powerCard(t: ChartTheme, c: PowerCard): Card {
   else if (b?.healthPercent !== undefined) top.push({ label: "Battery health", value: percent(b.healthPercent) });
   const word = b && b.percent <= 20 ? (c.level === "critical" ? "Very low" : "Low") : undefined;
   const note = b ? batteryNote(b) : "Whole machine";
-  const parts = c.cpu.length > 0 || c.gpu.length > 0;
+  const parts = showsPowerParts(c.cpu, c.system);
   const dark = t.appearance;
   const series: Series[] = parts
     ? [

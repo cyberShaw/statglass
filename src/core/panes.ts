@@ -2,7 +2,16 @@
 // every host, test and sample image uses the same logic.
 import { type Problem, levels, mainVolume, problems, volumeLevel } from "../alerts/problems";
 import type { Card, Fact } from "../charts/card";
-import { diskCard, gpuCard, groupTemperatures, memoryCard, networkCard, powerCard, sensorsCard } from "../charts/cards";
+import {
+  diskCard,
+  gpuCard,
+  groupTemperatures,
+  memoryCard,
+  networkCard,
+  powerCard,
+  sensorsCard,
+  showsPowerParts,
+} from "../charts/cards";
 import { CLUSTER_WORD, cpuCard } from "../charts/cpu";
 import { type OverviewRow, overviewCard } from "../charts/overview";
 import { Scale } from "../charts/scale";
@@ -37,7 +46,10 @@ const peak = (...lines: ({ value: number }[] | undefined)[]) =>
 export function updateScales(s: Scales, h: History, now: number): void {
   s.disk.update(peak(h.read, h.write), now);
   s.network.update(peak(h.rx, h.tx), now);
-  s.watts.update(peak(...(h.cpuWatts || h.gpuWatts ? [h.cpuWatts, h.gpuWatts] : [h.systemWatts])), now);
+  s.watts.update(
+    peak(...(showsPowerParts(h.cpuWatts, h.systemWatts) ? [h.cpuWatts, h.gpuWatts] : [h.systemWatts])),
+    now,
+  );
 }
 
 export type View = {
@@ -379,6 +391,8 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
     case "power": {
       const b = valueOf(s.battery);
       const p = valueOf(s.power);
+      // The card leaves the GPU out when it charts the whole machine.
+      if (p?.cpuWatts === undefined) add("GPU", p?.gpuWatts === undefined ? undefined : watts(p.gpuWatts));
       add("Memory", p?.dramWatts === undefined ? undefined : watts(p.dramWatts));
       add("Neural Engine", p?.aneWatts === undefined ? undefined : watts(p.aneWatts));
       if (b) {
