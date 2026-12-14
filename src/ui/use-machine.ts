@@ -1,7 +1,7 @@
-import { environment, getPreferenceValues } from "@raycast/api";
+import { environment } from "@raycast/api";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type History, record } from "../core/history";
-import { DEFAULT_ROWS, type View, newScales, updateScales } from "../core/panes";
+import { type View, newScales, updateScales } from "../core/panes";
 import { run } from "../core/proc";
 import { valueOf } from "../core/snapshot";
 import type { Hello, Pace } from "../remote/collect.sh";
@@ -11,6 +11,7 @@ import { localSource } from "../sources/local";
 import { remoteSource } from "../sources/ssh";
 import { HELPER } from "./helper";
 import { IS_TINYCAST } from "./launcher";
+import { readPrefs } from "./prefs";
 import { rememberSystem } from "./use-saved-machines";
 
 /**
@@ -19,9 +20,6 @@ import { rememberSystem } from "./use-saved-machines";
  * clock runs only while a scale eases.
  */
 const FRAME_MS = IS_TINYCAST ? { smooth: 16, balanced: 33 } : { smooth: 8, balanced: 16 };
-
-type Motion = "smooth" | "balanced" | "off";
-type Prefs = { motion?: Motion; temperatureUnit?: "c" | "f"; listRows?: string };
 
 /** This Mac, or a machine reached over SSH. */
 export type MachineRef = "local" | Target;
@@ -52,7 +50,7 @@ export function useMachine(
   machine: MachineRef | undefined,
   { processLimit, pace, held, onShow }: MachineOptions,
 ): Machine {
-  const prefs = useMemo(() => getPreferenceValues<Prefs>(), []);
+  const prefs = useMemo(readPrefs, []);
   const [latest, setLatest] = useState<{ key: string; view: View }>();
   const [status, setStatus] = useState<Status>({ kind: "connecting" });
   const [answer, setAnswer] = useState<{ key: string; hello: Hello }>();
@@ -85,8 +83,9 @@ export function useMachine(
             history,
             scales,
             appearance: environment.appearance === "light" ? "light" : "dark",
-            unit: prefs.temperatureUnit === "f" ? "f" : "c",
-            rows: Number(prefs.listRows) || DEFAULT_ROWS,
+            unit: prefs.unit,
+            rows: prefs.rows,
+            limits: prefs.limits,
             lagMs: prefs.motion === "off" ? 0 : lagMs,
           },
         });

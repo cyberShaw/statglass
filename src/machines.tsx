@@ -22,6 +22,8 @@ import { percent } from "./core/format";
 import { valueOf } from "./core/snapshot";
 import { type Target, addressText } from "./remote/target";
 import type { Status } from "./sources/live";
+import { forgetMachine } from "./store/log-files";
+import { type First, firstMachine, setFirstMachine } from "./ui/prefs";
 import { levelTag, levelText } from "./ui/launcher";
 import { FixAction, HelperAction, TerminalAction } from "./ui/machine-actions";
 import { MachineForm } from "./ui/machine-form";
@@ -46,11 +48,11 @@ function accessories(view: View | undefined, status: Status): List.Item.Accessor
   // Old figures would pass for current ones in a list this short.
   if (!view || status.kind !== "live") return state;
   const { snapshot: s, history: h } = view;
-  const level = levels(s, h);
-  const worst = problems(s, h, view.unit)[0];
+  const level = levels(s, h, view.limits);
+  const worst = problems(s, h, view.unit, view.limits)[0];
   const cpu = valueOf(s.cpu);
   const memory = valueOf(s.memory);
-  const disk = mainVolume(valueOf(s.volumes));
+  const disk = mainVolume(valueOf(s.volumes), view.limits);
   const figure = (name: string, value: number | undefined, l: Level): List.Item.Accessory[] =>
     value === undefined ? [] : [levelText(`${name} ${percent(value)}`, l)];
   return [
@@ -61,9 +63,16 @@ function accessories(view: View | undefined, status: Status): List.Item.Accessor
   ];
 }
 
-type Edit = { onAdd: () => void; onEdit?: () => void; onRemove?: () => void };
+type Edit = {
+  onAdd: () => void;
+  onEdit?: () => void;
+  onRemove?: () => void;
+  several: boolean;
+  first: boolean;
+  onFirst: () => void;
+};
 
-function MachineRow({ machine, onAdd, onEdit, onRemove }: { machine: MachineRef } & Edit) {
+function MachineRow({ machine, onAdd, onEdit, onRemove, first, several, onFirst }: { machine: MachineRef } & Edit) {
   const { view, status, hello, restart } = useMachine(machine, { processLimit: 40, pace: PACE });
   const remote = machine === "local" ? undefined : machine;
   return (
@@ -72,7 +81,10 @@ function MachineRow({ machine, onAdd, onEdit, onRemove }: { machine: MachineRef 
       title={nameOf(machine)}
       subtitle={remote && addressText(remote) !== remote.name ? addressText(remote) : undefined}
       icon={{ source: remote ? Icon.HardDrive : Icon.Desktop, tintColor: Color.SecondaryText }}
-      accessories={accessories(view, status)}
+      accessories={[
+        ...(first && several ? [{ icon: Icon.Star, tooltip: "Statglass opens with this machine" }] : []),
+        ...accessories(view, status),
+      ]}
       actions={
         <ActionPanel>
           {remote && <FixAction target={remote} status={status} onEdit={onEdit} />}
@@ -88,6 +100,7 @@ function MachineRow({ machine, onAdd, onEdit, onRemove }: { machine: MachineRef 
             onAction={restart}
           />
           <ActionPanel.Section>
+            {!first && <Action title="Open This Machine First" icon={Icon.Star} onAction={onFirst} />}
             <Action title="Add Machine…" icon={Icon.Plus} shortcut={Keyboard.Shortcut.Common.New} onAction={onAdd} />
             {onEdit && (
               <Action
@@ -125,26 +138,43 @@ export default function Machines() {
   const offers = machines && found?.filter((f) => !taken.has(f.id) && !taken.has(f.host));
   const add = (initial?: Target) => push(<MachineForm title="Add Machine" initial={initial} onSave={save} />);
   const plain = ({ id, name, host }: Found): Target => ({ id, name, host });
+  const [first, setFirst] = useState(firstMachine);
+  const openFirst = (next: First | undefined) => {
+    setFirstMachine(next);
+    setFirst(next);
+  };
   const confirmRemove = async (m: Target) => {
     const ok = await confirmAlert({
       title: `Remove ${m.name} from Statglass?`,
-      message: "Nothing changes on the machine itself. If you installed the helper there, remove that first.",
+      message:
+        "Its history here is deleted. Nothing changes on the machine itself. If you installed the helper there, remove that first.",
       icon: Icon.Trash,
       primaryAction: { title: "Remove", style: Alert.ActionStyle.Destructive },
     });
     if (!ok) return;
     await remove(m.id);
+    forgetMachine(m.id);
+    if (first?.id === m.id) openFirst(undefined);
     await showToast({ style: Toast.Style.Success, title: `Removed ${m.name}` });
   };
 
   return (
     <List isLoading={!machines || !found} searchBarPlaceholder="Search machines">
       <List.Section title="Your Machines">
-        <MachineRow machine="local" onAdd={() => add()} />
+        <MachineRow
+          machine="local"
+          onAdd={() => add()}
+          several={!!machines?.length}
+          first={!!machines && !machines.some((m) => m.id === first?.id)}
+          onFirst={() => openFirst(undefined)}
+        />
         {machines?.map((m) => (
           <MachineRow
             key={m.id}
             machine={m}
+            several
+            first={first?.id === m.id}
+            onFirst={() => openFirst({ id: m.id, name: m.name })}
             onAdd={() => add()}
             onEdit={() => push(<MachineForm title={`Edit ${m.name}`} initial={m} onSave={save} />)}
             onRemove={() => confirmRemove(m)}

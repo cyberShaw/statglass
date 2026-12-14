@@ -83,6 +83,245 @@
           "value": "20"
         }
       ]
+    },
+    {
+      "name": "firstSort",
+      "type": "dropdown",
+      "required": false,
+      "title": "Processes Start Sorted By",
+      "description": "The sorting Processes opens with.",
+      "default": "cpu",
+      "data": [
+        {
+          "title": "CPU",
+          "value": "cpu"
+        },
+        {
+          "title": "Memory",
+          "value": "memory"
+        },
+        {
+          "title": "GPU",
+          "value": "gpu"
+        },
+        {
+          "title": "Disk",
+          "value": "disk"
+        }
+      ]
+    },
+    {
+      "name": "cpuHigh",
+      "type": "dropdown",
+      "required": false,
+      "title": "CPU Is High At",
+      "description": "Over 30 seconds or more. Short bursts never count.",
+      "default": "85",
+      "data": [
+        {
+          "title": "60%",
+          "value": "60"
+        },
+        {
+          "title": "70%",
+          "value": "70"
+        },
+        {
+          "title": "80%",
+          "value": "80"
+        },
+        {
+          "title": "85%",
+          "value": "85"
+        },
+        {
+          "title": "90%",
+          "value": "90"
+        },
+        {
+          "title": "95%",
+          "value": "95"
+        }
+      ]
+    },
+    {
+      "name": "memoryHigh",
+      "type": "dropdown",
+      "required": false,
+      "title": "Memory Is High At",
+      "description": "Macs report memory pressure themselves, which is more reliable than a percentage. Linux machines use 90%.",
+      "default": "auto",
+      "data": [
+        {
+          "title": "When the Mac Says So",
+          "value": "auto"
+        },
+        {
+          "title": "70%",
+          "value": "70"
+        },
+        {
+          "title": "75%",
+          "value": "75"
+        },
+        {
+          "title": "80%",
+          "value": "80"
+        },
+        {
+          "title": "85%",
+          "value": "85"
+        },
+        {
+          "title": "90%",
+          "value": "90"
+        },
+        {
+          "title": "95%",
+          "value": "95"
+        }
+      ]
+    },
+    {
+      "name": "diskHigh",
+      "type": "dropdown",
+      "required": false,
+      "title": "Disk Is High At",
+      "description": "Disks with more than 100 GB free count as less urgent.",
+      "default": "90",
+      "data": [
+        {
+          "title": "70%",
+          "value": "70"
+        },
+        {
+          "title": "75%",
+          "value": "75"
+        },
+        {
+          "title": "80%",
+          "value": "80"
+        },
+        {
+          "title": "85%",
+          "value": "85"
+        },
+        {
+          "title": "90%",
+          "value": "90"
+        },
+        {
+          "title": "95%",
+          "value": "95"
+        }
+      ]
+    },
+    {
+      "name": "temperatureHigh",
+      "type": "dropdown",
+      "required": false,
+      "title": "Temperature Is High At",
+      "description": "The hottest CPU sensor, over 30 seconds or more.",
+      "default": "95",
+      "data": [
+        {
+          "title": "75 °C (167 °F)",
+          "value": "75"
+        },
+        {
+          "title": "80 °C (176 °F)",
+          "value": "80"
+        },
+        {
+          "title": "85 °C (185 °F)",
+          "value": "85"
+        },
+        {
+          "title": "90 °C (194 °F)",
+          "value": "90"
+        },
+        {
+          "title": "95 °C (203 °F)",
+          "value": "95"
+        },
+        {
+          "title": "100 °C (212 °F)",
+          "value": "100"
+        }
+      ]
+    },
+    {
+      "name": "pane-cpu",
+      "type": "checkbox",
+      "required": false,
+      "label": "CPU",
+      "description": "Show the CPU row in the Dashboard.",
+      "default": true,
+      "title": "Dashboard Rows"
+    },
+    {
+      "name": "pane-gpu",
+      "type": "checkbox",
+      "required": false,
+      "label": "GPU",
+      "description": "Show the GPU row in the Dashboard.",
+      "default": true
+    },
+    {
+      "name": "pane-memory",
+      "type": "checkbox",
+      "required": false,
+      "label": "Memory",
+      "description": "Show the Memory row in the Dashboard.",
+      "default": true
+    },
+    {
+      "name": "pane-disk",
+      "type": "checkbox",
+      "required": false,
+      "label": "Disk",
+      "description": "Show the Disk row in the Dashboard.",
+      "default": true
+    },
+    {
+      "name": "pane-network",
+      "type": "checkbox",
+      "required": false,
+      "label": "Network",
+      "description": "Show the Network row in the Dashboard.",
+      "default": true
+    },
+    {
+      "name": "pane-power",
+      "type": "checkbox",
+      "required": false,
+      "label": "Power",
+      "description": "Show the Power row in the Dashboard.",
+      "default": true
+    },
+    {
+      "name": "pane-sensors",
+      "type": "checkbox",
+      "required": false,
+      "label": "Sensors",
+      "description": "Show the Sensors row in the Dashboard.",
+      "default": true
+    },
+    {
+      "name": "pane-system",
+      "type": "checkbox",
+      "required": false,
+      "label": "System",
+      "description": "Show the System row in the Dashboard.",
+      "default": true
+    },
+    {
+      "name": "pane-history",
+      "type": "checkbox",
+      "required": false,
+      "label": "History",
+      "description": "Show the History row in the Dashboard.",
+      "default": true
     }
   ],
   "commands": [
@@ -133,6 +372,289 @@
         "task",
         "cpu",
         "memory"
+      ]
+    },
+    {
+      "name": "menu-bar",
+      "title": "Menu Bar",
+      "subtitle": "Statglass",
+      "description": "This Mac's most important figures in the menu bar, with your other machines in its menu.",
+      "mode": "menu-bar",
+      "interval": "10s",
+      "keywords": [
+        "cpu",
+        "memory",
+        "stats"
+      ],
+      "preferences": [
+        {
+          "name": "first",
+          "type": "dropdown",
+          "required": false,
+          "title": "First Figure",
+          "description": "Shown beside the glass, which fills with it.",
+          "default": "cpu",
+          "data": [
+            {
+              "title": "None",
+              "value": "none"
+            },
+            {
+              "title": "CPU",
+              "value": "cpu"
+            },
+            {
+              "title": "GPU",
+              "value": "gpu"
+            },
+            {
+              "title": "Memory",
+              "value": "memory"
+            },
+            {
+              "title": "Disk Used",
+              "value": "disk"
+            },
+            {
+              "title": "Disk Free",
+              "value": "diskFree"
+            },
+            {
+              "title": "Temperature",
+              "value": "temperature"
+            },
+            {
+              "title": "Network",
+              "value": "network"
+            },
+            {
+              "title": "Power",
+              "value": "power"
+            },
+            {
+              "title": "Battery",
+              "value": "battery"
+            }
+          ]
+        },
+        {
+          "name": "second",
+          "type": "dropdown",
+          "required": false,
+          "title": "Second Figure",
+          "description": "Shown after the first one.",
+          "default": "none",
+          "data": [
+            {
+              "title": "None",
+              "value": "none"
+            },
+            {
+              "title": "CPU",
+              "value": "cpu"
+            },
+            {
+              "title": "GPU",
+              "value": "gpu"
+            },
+            {
+              "title": "Memory",
+              "value": "memory"
+            },
+            {
+              "title": "Disk Used",
+              "value": "disk"
+            },
+            {
+              "title": "Disk Free",
+              "value": "diskFree"
+            },
+            {
+              "title": "Temperature",
+              "value": "temperature"
+            },
+            {
+              "title": "Network",
+              "value": "network"
+            },
+            {
+              "title": "Power",
+              "value": "power"
+            },
+            {
+              "title": "Battery",
+              "value": "battery"
+            }
+          ]
+        },
+        {
+          "name": "third",
+          "type": "dropdown",
+          "required": false,
+          "title": "Third Figure",
+          "description": "Shown after the second one.",
+          "default": "none",
+          "data": [
+            {
+              "title": "None",
+              "value": "none"
+            },
+            {
+              "title": "CPU",
+              "value": "cpu"
+            },
+            {
+              "title": "GPU",
+              "value": "gpu"
+            },
+            {
+              "title": "Memory",
+              "value": "memory"
+            },
+            {
+              "title": "Disk Used",
+              "value": "disk"
+            },
+            {
+              "title": "Disk Free",
+              "value": "diskFree"
+            },
+            {
+              "title": "Temperature",
+              "value": "temperature"
+            },
+            {
+              "title": "Network",
+              "value": "network"
+            },
+            {
+              "title": "Power",
+              "value": "power"
+            },
+            {
+              "title": "Battery",
+              "value": "battery"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "menu-cpu",
+      "title": "CPU in Menu Bar",
+      "subtitle": "Statglass",
+      "description": "A menu bar item of its own for CPU use.",
+      "mode": "menu-bar",
+      "interval": "10s",
+      "disabledByDefault": true
+    },
+    {
+      "name": "menu-memory",
+      "title": "Memory in Menu Bar",
+      "subtitle": "Statglass",
+      "description": "A menu bar item of its own for memory use.",
+      "mode": "menu-bar",
+      "interval": "10s",
+      "disabledByDefault": true
+    },
+    {
+      "name": "menu-network",
+      "title": "Network in Menu Bar",
+      "subtitle": "Statglass",
+      "description": "A menu bar item of its own for download and upload speed.",
+      "mode": "menu-bar",
+      "interval": "10s",
+      "disabledByDefault": true
+    },
+    {
+      "name": "menu-machines",
+      "title": "Machines in Menu Bar",
+      "subtitle": "Statglass",
+      "description": "A menu bar item for your remote machines. It shows how many need attention.",
+      "mode": "menu-bar",
+      "interval": "1m",
+      "disabledByDefault": true
+    },
+    {
+      "name": "check-problems",
+      "title": "Check for Problems",
+      "subtitle": "Statglass",
+      "description": "Checks every minute in the background, records the history, and notifies you when something stays wrong. Run it once to turn it on.",
+      "mode": "no-view",
+      "interval": "1m",
+      "keywords": [
+        "alerts",
+        "history",
+        "notifications"
+      ],
+      "preferences": [
+        {
+          "name": "alert-cpu",
+          "type": "checkbox",
+          "required": false,
+          "label": "CPU stays busy",
+          "description": "Send a notification for this.",
+          "default": true,
+          "title": "Tell Me When"
+        },
+        {
+          "name": "alert-memory",
+          "type": "checkbox",
+          "required": false,
+          "label": "Memory is short",
+          "description": "Send a notification for this.",
+          "default": true
+        },
+        {
+          "name": "alert-disk",
+          "type": "checkbox",
+          "required": false,
+          "label": "A disk is almost full or failing",
+          "description": "Send a notification for this.",
+          "default": true
+        },
+        {
+          "name": "alert-temperature",
+          "type": "checkbox",
+          "required": false,
+          "label": "It runs hot",
+          "description": "Send a notification for this.",
+          "default": true
+        },
+        {
+          "name": "alert-battery",
+          "type": "checkbox",
+          "required": false,
+          "label": "The battery is low",
+          "description": "Send a notification for this.",
+          "default": true
+        },
+        {
+          "name": "alert-machine",
+          "type": "checkbox",
+          "required": false,
+          "label": "A machine cannot be read",
+          "description": "Send a notification for this.",
+          "default": true
+        },
+        {
+          "name": "remote",
+          "title": "Remote Machines",
+          "type": "checkbox",
+          "required": false,
+          "label": "Check them too",
+          "description": "Connects to each added machine once a minute over SSH.",
+          "default": true
+        },
+        {
+          "name": "sound",
+          "title": "Sound",
+          "type": "checkbox",
+          "required": false,
+          "label": "Play a sound with each alert",
+          "description": "Off by default.",
+          "default": false
+        }
       ]
     }
   ],

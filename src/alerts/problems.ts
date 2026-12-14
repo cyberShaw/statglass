@@ -3,6 +3,7 @@ import { duration, memorySize, percent, storageSize, temperature } from "../core
 import { type History, sustained } from "../core/history";
 import { type Process, type Snapshot, type Volume, valueOf } from "../core/snapshot";
 import { type Level, levelOf } from "../charts/theme";
+import { DEFAULT_LIMITS, type Limits, MEMORY_SHARE } from "./limits";
 
 export type Subject = "cpu" | "gpu" | "memory" | "disk" | "temperature" | "battery";
 export type Problem = {
@@ -16,53 +17,49 @@ export type Problem = {
 
 /** Short bursts are normal, so load has to last this long before it counts. */
 export const SUSTAINED_MS = 30_000;
-const LIMITS = {
-  cpu: { high: 85, critical: 97 },
-  memory: { high: 90, critical: 96 },
-  disk: { high: 90, critical: 95 },
-  temperature: { high: 95, critical: 105 },
-};
 /** A large disk at 95% can still have plenty of room, so a lot of free space lowers the level. */
 const ROOMY_BYTES = 100e9;
 
 const top = (list: Process[] | undefined, key: (p: Process) => number) =>
   list?.length ? list.reduce((a, b) => (key(b) > key(a) ? b : a)) : undefined;
 
-export function volumeLevel(v: Volume): Level {
+export function volumeLevel(v: Volume, limits: Limits = DEFAULT_LIMITS): Level {
   // Disk images and read-only disks are always full, and nothing can be done about a share from here.
   if (v.network || v.image || v.available === 0) return "normal";
-  const level = levelOf((v.used / v.total) * 100, LIMITS.disk);
+  const level = levelOf((v.used / v.total) * 100, limits.disk);
   return v.available > ROOMY_BYTES && level !== "normal" ? (level === "critical" ? "high" : "normal") : level;
 }
 
 /** The volume to lead with: the fullest one in trouble, otherwise the one the system runs from. */
-export function mainVolume(volumes: Volume[] | undefined): Volume | undefined {
+export function mainVolume(volumes: Volume[] | undefined, limits: Limits = DEFAULT_LIMITS): Volume | undefined {
   if (!volumes?.length) return undefined;
   const root = volumes.find((v) => v.mount === "/") ?? volumes[0];
   const rank = { normal: 0, high: 1, critical: 2 };
-  return volumes.reduce((a, b) => (rank[volumeLevel(b)] > rank[volumeLevel(a)] ? b : a), root);
+  return volumes.reduce((a, b) => (rank[volumeLevel(b, limits)] > rank[volumeLevel(a, limits)] ? b : a), root);
 }
 
-export function levels(s: Snapshot, h: History): Record<Subject, Level> {
+export function levels(s: Snapshot, h: History, limits: Limits = DEFAULT_LIMITS): Record<Subject, Level> {
   const cpu = sustained(h.cpu, SUSTAINED_MS);
   const memory = valueOf(s.memory);
   const heat = sustained(h.cpuTemp, SUSTAINED_MS);
   const battery = valueOf(s.battery);
-  const volume = mainVolume(valueOf(s.volumes));
+  const volume = mainVolume(valueOf(s.volumes), limits);
   const failing = valueOf(s.health)?.some((d) => d.failing || d.lifePercent <= 5);
   const memoryUse = sustained(h.memory, SUSTAINED_MS);
   return {
-    cpu: cpu === undefined ? "normal" : levelOf(cpu, LIMITS.cpu),
+    cpu: cpu === undefined ? "normal" : levelOf(cpu, limits.cpu),
     // A busy GPU is doing what it was asked to, and slows nothing else down.
     gpu: "normal",
-    // macOS fills memory on purpose, so its own pressure figure decides. Elsewhere the share in use does.
-    memory: memory?.pressure
-      ? ({ normal: "normal", warning: "high", critical: "critical" } as const)[memory.pressure]
-      : memoryUse === undefined
-        ? "normal"
-        : levelOf(memoryUse, LIMITS.memory),
-    disk: failing ? "critical" : volume ? volumeLevel(volume) : "normal",
-    temperature: heat === undefined ? "normal" : levelOf(heat, LIMITS.temperature),
+    // macOS fills memory on purpose, so its own pressure figure decides, unless the user set a limit. Elsewhere the
+    // share in use does.
+    memory:
+      memory?.pressure && !limits.memory
+        ? ({ normal: "normal", warning: "high", critical: "critical" } as const)[memory.pressure]
+        : memoryUse === undefined
+          ? "normal"
+          : levelOf(memoryUse, limits.memory ?? MEMORY_SHARE),
+    disk: failing ? "critical" : volume ? volumeLevel(volume, limits) : "normal",
+    temperature: heat === undefined ? "normal" : levelOf(heat, limits.temperature),
     battery:
       !battery || battery.onAc
         ? "normal"
@@ -74,8 +71,8 @@ export function levels(s: Snapshot, h: History): Record<Subject, Level> {
   };
 }
 
-export function problems(s: Snapshot, h: History, unit: "c" | "f" = "c"): Problem[] {
-  const level = levels(s, h);
+export function problems(s: Snapshot, h: History, unit: "c" | "f" = "c", limits: Limits = DEFAULT_LIMITS): Problem[] {
+  const level = levels(s, h, limits);
   const out: Problem[] = [];
   const add = (subject: Subject, title: string, detail: string) => {
     const l = level[subject];
@@ -83,7 +80,7 @@ export function problems(s: Snapshot, h: History, unit: "c" | "f" = "c"): Proble
   };
   const list = valueOf(s.processes);
 
-  const volume = mainVolume(valueOf(s.volumes));
+  const volume = mainVolume(valueOf(s.volumes), limits);
   const bad = valueOf(s.health)?.find((d) => d.failing || d.lifePercent <= 5);
   if (bad) add("disk", "Disk is failing", `${bad.model ?? bad.device} reports a problem. Back up now`);
   else if (volume) add("disk", "Disk almost full", `${volume.name} has ${storageSize(volume.available)} free`);

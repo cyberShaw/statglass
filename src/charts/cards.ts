@@ -140,6 +140,8 @@ export type DiskCard = Moving & {
   /** The one to lead with. */
   main: Volume;
   levelOf: (v: Volume) => Level;
+  /** Where "High" starts, 0 to 1. */
+  limit: number;
   level: Level;
   io?: { read: number; write: number };
   read: Point[];
@@ -183,7 +185,7 @@ export function diskCard(t: ChartTheme, c: DiskCard): Card {
       word,
       facts: top,
       fill: used / 100,
-      limit: 0.9,
+      limit: c.limit,
     }) +
       legend(t, PAD, PARTS_Y, pair(t, "Read", "Write")) +
       meterRows(t, y, rows),
@@ -308,6 +310,8 @@ export type SensorsCard = Moving & {
   cpu: Point[];
   gpu: Point[];
   unit: "c" | "f";
+  /** Where "Hot" starts, in degrees Celsius. */
+  limit: number;
   level: Level;
 };
 
@@ -362,7 +366,7 @@ export function sensorsCard(t: ChartTheme, c: SensorsCard): Card {
       level: c.level,
       word: c.level === "normal" ? undefined : "Hot",
       fill: hottest.max.celsius / HOT,
-      limit: 95 / HOT,
+      limit: c.limit / HOT,
     }) + legend(t, PAD, PARTS_Y, [...series].reverse()),
     `Temperature ${shown(hottest.max.celsius)}${spoken(c.level, "hot")}. ${note}.`,
     minute(t, series, { lagMs: c.lagMs, max: HOT, marks }),
