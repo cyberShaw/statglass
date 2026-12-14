@@ -33,6 +33,7 @@ import { APPROVAL_ADVICE, BlockedScreen, type Step } from "./ui/blocked";
 import { fixStep, install } from "./ui/machine-actions";
 import { LOCAL, machineChoices, parseViewId, viewId, viewTitle } from "./ui/machine-dropdown";
 import { type MachineRef, nameOf, statusText, useMachine } from "./ui/use-machine";
+import { firstMachine, readPrefs } from "./ui/prefs";
 import { useScrollWatch } from "./ui/scrolling";
 import { useMacs, useSavedMachines } from "./ui/use-saved-machines";
 
@@ -150,7 +151,7 @@ type Context = { sort?: string; machine?: string; name?: string };
 
 export default function Processes({ launchContext }: LaunchProps<{ launchContext?: Context }>) {
   const asked = isSortKey(launchContext?.sort) ? launchContext.sort : undefined;
-  const [wanted, setWanted] = useState<SortKey>(asked ?? "cpu");
+  const [wanted, setWanted] = useState<SortKey>(() => asked ?? readPrefs().firstSort);
   const [search, setSearch] = useState("");
   const [paused, setPaused] = useState(false);
   const hold = useRef(new Hold());
@@ -174,7 +175,8 @@ export default function Processes({ launchContext }: LaunchProps<{ launchContext
     if (!scrolling) holdForAWhile();
   });
   const { machines } = useSavedMachines();
-  const [chosen, setChosen] = useState(launchContext?.machine ?? LOCAL);
+  const [first] = useState(() => launchContext ?? firstMachine());
+  const [chosen, setChosen] = useState(launchContext?.machine ?? firstMachine()?.id ?? LOCAL);
   const machine: MachineRef | undefined =
     chosen === "local" ? "local" : machines && (machines.find((m) => m.id === chosen) ?? "local");
   const { view, status, hello, restart } = useMachine(machine, {
@@ -193,7 +195,7 @@ export default function Processes({ launchContext }: LaunchProps<{ launchContext
     (Object.keys(SORT_TITLE) as SortKey[]).filter((k) => full.current.has(id) || k === "cpu" || k === "memory");
   const sort = wanted === "memory" || full.current.has(chosen) ? wanted : "cpu";
   const current = machine === LOCAL ? LOCAL : chosen;
-  const choices = machineChoices(machines, chosen, launchContext?.name);
+  const choices = machineChoices(machines, chosen, first?.name);
   const all = view && valueOf(view.snapshot.processes);
   const rows = useMemo(() => listProcesses(all ?? [], sort, search, SHOW_LIMIT), [all, sort, search]);
   // The key is named here because the list is where it is needed, and the Actions menu is easy to miss.

@@ -115,10 +115,11 @@ export function isPhysicalDisk(device: string): boolean {
   return !/^(loop|ram|zram|dm-|md|sr|fd|nbd)/.test(device);
 }
 
-export function derive(prev: Sample | undefined, next: Sample, receivedAt: number): Snapshot {
+/** `maxGapMs`: the background check compares with its own last run, a minute ago, for an average over that minute. */
+export function derive(prev: Sample | undefined, next: Sample, receivedAt: number, maxGapMs = MAX_GAP_MS): Snapshot {
   const { at, diskIo, net, ...rest } = next;
   const gap = prev ? at - prev.at : 0;
-  const usable = prev && gap >= MIN_GAP_MS && gap <= MAX_GAP_MS ? prev : undefined;
+  const usable = prev && gap >= MIN_GAP_MS && gap <= maxGapMs ? prev : undefined;
   const seconds = gap / 1000;
 
   let diskOut: Snapshot["diskIo"];

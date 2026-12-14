@@ -1,6 +1,7 @@
 // What each dashboard pane shows for a machine: its card, the short value in the list, and the details as text. Pure, so
 // every host, test and sample image uses the same logic.
 import { type Problem, levels, mainVolume, problems, volumeLevel } from "../alerts/problems";
+import { DEFAULT_LIMITS, type Limits } from "../alerts/limits";
 import type { Card, Fact } from "../charts/card";
 import {
   HOT,
@@ -63,6 +64,8 @@ export type View = {
   lagMs: number;
   /** Traffic per app, only while the Network pane is open. */
   apps?: AppTraffic[];
+  /** When a value counts as high. */
+  limits?: Limits;
   /** The longest a list of apps or processes may get. */
   rows?: number;
 };
@@ -86,13 +89,15 @@ function tempFact(s: Snapshot, group: "cpu" | "gpu", unit: "c" | "f"): Fact[] {
 
 /** The card, or why there is none. */
 export function paneCard(pane: Pane, v: View): Reading<Card> {
-  const { snapshot: s, history: h, scales, unit, lagMs } = v;
-  const level = levels(s, h);
+  const { snapshot: s, history: h, scales, unit, lagMs, limits = DEFAULT_LIMITS } = v;
+  const level = levels(s, h, limits);
   const theme = (m: Metric) => chartTheme(v.appearance, m);
   const card = (value: Card): Reading<Card> => ({ ok: true, value });
   switch (pane) {
     case "overview":
-      return card(overviewCard(theme("cpu"), { problems: problems(s, h, unit), rows: overviewRows(v, level), lagMs }));
+      return card(
+        overviewCard(theme("cpu"), { problems: problems(s, h, unit, limits), rows: overviewRows(v, level), lagMs }),
+      );
     case "cpu": {
       if (!s.cpu.ok) return s.cpu;
       const speed = topSpeed(s);
@@ -114,13 +119,14 @@ export function paneCard(pane: Pane, v: View): Reading<Card> {
       );
     case "disk": {
       if (!s.volumes.ok) return s.volumes;
-      const main = mainVolume(s.volumes.value);
+      const main = mainVolume(s.volumes.value, limits);
       if (!main) return { ok: false, reason: "No disks found" };
       return card(
         diskCard(theme("disk"), {
           volumes: s.volumes.value,
           main,
-          levelOf: volumeLevel,
+          levelOf: (volume) => volumeLevel(volume, limits),
+          limit: limits.disk.high / 100,
           level: level.disk,
           io: valueOf(s.diskIo),
           read: h.read ?? [],
@@ -167,6 +173,7 @@ export function paneCard(pane: Pane, v: View): Reading<Card> {
           gpu: h.gpuTemp ?? [],
           unit,
           level: level.temperature,
+          limit: limits.temperature.high,
           lagMs,
         }),
       );
@@ -220,7 +227,7 @@ function overviewRows(v: View, level: ReturnType<typeof levels>): OverviewRow[] 
     history: h.memory,
     max: 100,
   });
-  const disk = mainVolume(valueOf(s.volumes));
+  const disk = mainVolume(valueOf(s.volumes), v.limits);
   rows.push({
     metric: "disk",
     label: "Disk",
@@ -266,11 +273,11 @@ export type PaneValue = { value: string; level: Level };
 /** The short value beside a pane's name in the list. */
 export function paneValue(pane: Pane, v: View): PaneValue {
   const s = v.snapshot;
-  const level = levels(s, v.history);
+  const level = levels(s, v.history, v.limits);
   const say = (value: string | undefined, l: Level = "normal"): PaneValue => ({ value: value ?? "–", level: l });
   switch (pane) {
     case "overview": {
-      const list: Problem[] = problems(s, v.history, v.unit);
+      const list: Problem[] = problems(s, v.history, v.unit, v.limits);
       return list.length ? say(list[0].title, list[0].level) : say("All clear");
     }
     case "cpu":
@@ -282,7 +289,7 @@ export function paneValue(pane: Pane, v: View): PaneValue {
     case "memory":
       return say(s.memory.ok ? percent((s.memory.value.used / s.memory.value.total) * 100) : undefined, level.memory);
     case "disk": {
-      const d = mainVolume(valueOf(s.volumes));
+      const d = mainVolume(valueOf(s.volumes), v.limits);
       return say(d && percent((d.used / d.total) * 100), level.disk);
     }
     case "network":

@@ -19,6 +19,9 @@ import { accentOf, type Metric } from "./charts/theme";
 import { PANES, PANE_TITLE, type Pane, type View, needsHelper, paneCard, paneDetails, paneValue } from "./core/panes";
 import type { SortKey } from "./core/process-list";
 import { valueOf } from "./core/snapshot";
+import { RANGE } from "./charts/history";
+import { HistoryActions, HistoryDetail, usePast } from "./ui/history-pane";
+import { firstMachine, readPrefs } from "./ui/prefs";
 import { PaneDetail } from "./ui/pane-detail";
 import { useAppTraffic } from "./ui/use-app-traffic";
 import { APPROVAL_ADVICE, BlockedScreen, type Step } from "./ui/blocked";
@@ -104,12 +107,14 @@ function MoreActions({ machine, live, offered }: { machine: MachineRef; live: Ma
   );
 }
 
-type Context = { machine?: string; name?: string };
+type Context = { machine?: string; name?: string; pane?: string };
 
 export default function Dashboard({ launchContext }: LaunchProps<{ launchContext?: Context }>) {
   const { machines, save } = useSavedMachines();
   const { push } = useNavigation();
-  const [chosen, setChosen] = useState(launchContext?.machine ?? LOCAL);
+  const [prefs] = useState(readPrefs);
+  const [first] = useState(() => launchContext ?? firstMachine());
+  const [chosen, setChosen] = useState(launchContext?.machine ?? firstMachine()?.id ?? LOCAL);
   // Waits for the saved list, so opening a remote machine never starts with this Mac.
   const machine: MachineRef | undefined =
     chosen === LOCAL ? LOCAL : machines && (machines.find((m) => m.id === chosen) ?? LOCAL);
@@ -117,12 +122,14 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
   useScrollWatch(IS_TINYCAST);
   const live = useMachine(machine, { processLimit: 40, held: isScrolling });
   const { view: latest, status, frameMs, restart } = live;
-  const [selected, setSelected] = useState<Pane>("overview");
+  const asked = [...PANES, "history" as const].find((p) => p === launchContext?.pane);
+  const [selected, setSelected] = useState<Pane | "history">(asked ?? "overview");
+  const past = usePast(machine && (machine === LOCAL ? LOCAL : machine.id), selected === "history");
   const apps = useAppTraffic(machine === LOCAL && selected === "network", latest && valueOf(latest.snapshot.processes));
   const view = useMemo(() => latest && { ...latest, apps }, [latest, apps]);
   const fix: ReactNode = machine && machine !== LOCAL && <FixAction target={machine} status={status} />;
 
-  const choices = machineChoices(machines, chosen, launchContext?.name);
+  const choices = machineChoices(machines, chosen, first?.name);
   const dropdown =
     choices.length > 1 ? (
       <List.Dropdown tooltip="Switch Machine" value={machine === LOCAL ? LOCAL : chosen} onChange={setChosen}>
@@ -140,7 +147,7 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
   if (!view) {
     const asks = status.kind === "approval";
     const failed = status.kind === "stale" || status.kind === "failed" ? status.problem : undefined;
-    const name = machine ? nameOf(machine) : (launchContext?.name ?? "");
+    const name = machine ? nameOf(machine) : (first?.name ?? "");
     const again: Step = { title: "Try Again", icon: Icon.ArrowClockwise, run: restart };
     const others: Step = { title: "Show Machines", icon: Icon.HardDrive, run: () => openCommand("machines") };
     const remote = machine && machine !== LOCAL ? machine : undefined;
@@ -171,12 +178,12 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
     <List
       isShowingDetail
       selectedItemId={selected}
-      onSelectionChange={(id) => id && setSelected(id as Pane)}
+      onSelectionChange={(id) => id && setSelected(id as Pane | "history")}
       searchBarPlaceholder="Search metrics"
       searchBarAccessory={dropdown}
     >
       <List.Section title={nameOf(machine ?? LOCAL)} subtitle={statusText(status)}>
-        {PANES.map((pane, i) => {
+        {PANES.filter((p) => prefs.panes.has(p) || p === asked).map((pane, i) => {
           const { value, level } = paneValue(pane, view);
           const shown = pane === selected;
           const sort = SORT[pane];
@@ -223,6 +230,31 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
             />
           );
         })}
+        {(prefs.history || asked === "history") && (
+          <List.Item
+            id="history"
+            title="History"
+            icon={{ source: Icon.LineChart, tintColor: Color.SecondaryText }}
+            accessories={[{ text: RANGE[past.range].short }]}
+            keywords={["alerts", "past", "week", "day", "hour"]}
+            detail={
+              selected === "history" ? (
+                <HistoryDetail
+                  past={past}
+                  name={nameOf(machine ?? LOCAL)}
+                  appearance={view.appearance}
+                  unit={view.unit}
+                />
+              ) : undefined
+            }
+            actions={
+              <ActionPanel>
+                <HistoryActions past={past} />
+                {selected === "history" && machine && <MoreActions machine={machine} live={live} offered={false} />}
+              </ActionPanel>
+            }
+          />
+        )}
       </List.Section>
     </List>
   );
