@@ -1,0 +1,91 @@
+import Darwin
+import Foundation
+import RaycastSwiftMacros
+
+/// One frame, for hosts where streaming does not work.
+@raycast func sampleOnce(processLimit: Int) -> String {
+  let collector = Collector(processLimit: processLimit)
+  usleep(400_000)
+  return encode(collector.next())
+}
+
+/// Prints one JSON line per tick, then exits. The tick limit means a forgotten stream always ends by itself.
+@raycast func streamSamples(intervalMs: Int, ticks: Int, processLimit: Int) -> String {
+  let collector = Collector(processLimit: processLimit)
+  let parent = getppid()
+  let interval = Double(max(250, intervalMs)) / 1000
+  // Rates need something to compare with, so the first frame waits a moment instead of reporting nothing.
+  usleep(250_000)
+  let start = Date().timeIntervalSince1970
+  for tick in 0..<max(1, min(ticks, 600)) {
+    // The launcher quit, so nobody is reading.
+    if getppid() != parent { break }
+    autoreleasepool { writeLine(encode(collector.next())) }
+    let wait = start + Double(tick + 1) * interval - Date().timeIntervalSince1970
+    if wait > 0 && tick + 1 < ticks { usleep(UInt32(wait * 1_000_000)) }
+  }
+  return "done"
+}
+
+/// Reads every source once per tick, and the slow ones less often.
+final class Collector {
+  private let processLimit: Int
+  private let temperatures = TemperatureReader()
+  private let smc = SMC()
+  private let report = EnergyReport()
+  private let processes = ProcessReader()
+  private var tick = 0
+
+  init(processLimit: Int) {
+    self.processLimit = max(0, min(processLimit, 2000))
+    if self.processLimit > 0 { _ = processes.read(limit: self.processLimit) }
+    _ = report.read()
+  }
+
+  func next() -> Frame {
+    defer { tick += 1 }
+    let slow = tick % 10 == 0
+    var frame = Frame(time: Date().timeIntervalSince1970 * 1000)
+    if slow {
+      frame.host = readHost()
+      frame.volumes = readVolumes()
+      frame.health = readDiskHealth()
+    }
+    frame.cores = readCores()
+    frame.load = readLoad()
+    frame.memory = readMemory()
+    frame.disks = readDisks()
+    frame.network = readNetwork()
+    frame.battery = readBattery()
+
+    let energy = report.read()
+    frame.mhz = energy.mhz
+    frame.watts = energy.watts
+    frame.watts.system = smc.value("PSTR") ?? frame.battery?.systemWatts
+    frame.gpus = readGpus(mhz: energy.gpuMhz, framesPerSecond: energy.framesPerSecond)
+
+    frame.temperatures = smc.temperatures() + temperatures.read()
+    frame.fans = smc.fans()
+    // Listing every process costs more than everything else together, so it runs every other tick.
+    if processLimit > 0 && tick % 2 == 0 { frame.processes = processes.read(limit: processLimit) }
+    return frame
+  }
+}
+
+func encode(_ frame: Frame) -> String {
+  let encoder = JSONEncoder()
+  encoder.nonConformingFloatEncodingStrategy = .convertToString(positiveInfinity: "", negativeInfinity: "", nan: "")
+  guard let data = try? encoder.encode(frame) else { return "{}" }
+  return String(decoding: data, as: UTF8.self)
+}
+
+/// `print` buffers when stdout is a pipe, so write straight to the descriptor. A closed pipe ends the process (SIGPIPE).
+private func writeLine(_ line: String) {
+  let bytes = Array((line + "\n").utf8)
+  var sent = 0
+  while sent < bytes.count {
+    let n = bytes[sent...].withUnsafeBytes { write(STDOUT_FILENO, $0.baseAddress, $0.count) }
+    if n <= 0 { exit(0) }
+    sent += n
+  }
+}
