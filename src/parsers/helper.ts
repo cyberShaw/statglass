@@ -72,6 +72,7 @@ function volume(r: Raw): Volume[] {
       used: Math.max(0, total - available),
       available,
       network: r.network === true ? true : undefined,
+      image: r.image === true ? true : undefined,
     }),
   ];
 }

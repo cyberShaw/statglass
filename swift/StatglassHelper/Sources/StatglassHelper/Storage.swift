@@ -1,4 +1,5 @@
 import Darwin
+import DiskArbitration
 import Foundation
 import IOKit
 
@@ -27,8 +28,18 @@ func readVolumes() -> [Volume] {
     // A share's address can contain an account name, so it is left out.
     return Volume(
       mount: mount, name: name, format: cString(fs.f_fstypename), device: isLocal ? cString(fs.f_mntfromname) : nil,
-      total: total, available: min(total, available), network: !isLocal)
+      total: total, available: min(total, available), network: !isLocal,
+      image: isLocal && isDiskImage(cString(fs.f_mntfromname)))
   }
+}
+
+/// A mounted .dmg or similar. Those are often full by design.
+private func isDiskImage(_ device: String) -> Bool {
+  guard device.hasPrefix("/dev/"), let session = DASessionCreate(kCFAllocatorDefault),
+    let disk = DADiskCreateFromBSDName(kCFAllocatorDefault, session, device),
+    let info = DADiskCopyDescription(disk) as? [CFString: Any]
+  else { return false }
+  return info[kDADiskDescriptionDeviceProtocolKey] as? String == "Virtual Interface"
 }
 
 private func cString<T>(_ tuple: T) -> String {

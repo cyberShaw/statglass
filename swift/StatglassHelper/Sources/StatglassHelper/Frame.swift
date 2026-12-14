@@ -59,6 +59,7 @@ struct Volume: Encodable {
   let total: Int64
   let available: Int64
   let network: Bool
+  let image: Bool
 }
 
 struct Disk: Encodable {

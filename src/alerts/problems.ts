@@ -29,8 +29,8 @@ const top = (list: Process[] | undefined, key: (p: Process) => number) =>
   list?.length ? list.reduce((a, b) => (key(b) > key(a) ? b : a)) : undefined;
 
 export function volumeLevel(v: Volume): Level {
-  // Read-only images and installers are always full, and nothing can be done about a share from here.
-  if (v.network || v.available === 0) return "normal";
+  // Disk images and read-only disks are always full, and nothing can be done about a share from here.
+  if (v.network || v.image || v.available === 0) return "normal";
   const level = levelOf((v.used / v.total) * 100, LIMITS.disk);
   return v.available > ROOMY_BYTES && level !== "normal" ? (level === "critical" ? "high" : "normal") : level;
 }
