@@ -13,6 +13,48 @@
     "System",
     "Developer Tools"
   ],
+  "preferences": [
+    {
+      "name": "motion",
+      "type": "dropdown",
+      "required": false,
+      "title": "Chart Motion",
+      "description": "Smooth uses the most CPU. On battery, Smooth switches to Balanced.",
+      "default": "smooth",
+      "data": [
+        {
+          "title": "Smooth",
+          "value": "smooth"
+        },
+        {
+          "title": "Balanced",
+          "value": "balanced"
+        },
+        {
+          "title": "Off",
+          "value": "off"
+        }
+      ]
+    },
+    {
+      "name": "temperatureUnit",
+      "type": "dropdown",
+      "required": false,
+      "title": "Temperature Unit",
+      "description": "How temperatures are shown.",
+      "default": "c",
+      "data": [
+        {
+          "title": "Celsius",
+          "value": "c"
+        },
+        {
+          "title": "Fahrenheit",
+          "value": "f"
+        }
+      ]
+    }
+  ],
   "commands": [
     {
       "name": "dashboard",
@@ -31,6 +73,21 @@
         "battery",
         "stats",
         "ssh"
+      ]
+    },
+    {
+      "name": "processes",
+      "title": "Processes",
+      "subtitle": "Statglass",
+      "description": "Search and sort running processes by CPU, memory, GPU or disk use, and end them.",
+      "mode": "view",
+      "keywords": [
+        "kill",
+        "quit",
+        "activity",
+        "task",
+        "cpu",
+        "memory"
       ]
     }
   ],

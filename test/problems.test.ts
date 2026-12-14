@@ -46,6 +46,7 @@ describe("problems", () => {
     expect(mainVolume([root, big, full])?.name).toBe("Full");
     expect(mainVolume([volume(10e9, 100e9, { mount: "/x" }), root])?.mount).toBe("/");
     expect(mainVolume([root, { ...full, network: true }])?.mount).toBe("/");
+    expect(mainVolume([root, { ...full, image: true }])?.mount).toBe("/");
   });
 
   it("puts the critical problem first and names the cause", () => {

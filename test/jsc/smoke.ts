@@ -6,7 +6,7 @@ import laptop from "../fixtures/linux-handmade-laptop.txt";
 import workstation from "../fixtures/linux-handmade-workstation.txt";
 import discharging from "../fixtures/macos-handmade-discharging.txt";
 import m5 from "../fixtures/macos-m5-real.txt";
-import { cpuImage } from "../../src/charts/cpu";
+import { cpuCard } from "../../src/charts/cpu";
 import { chartTheme } from "../../src/charts/theme";
 import { derive } from "../../src/core/derive";
 import { type Frame, readFrames } from "../../src/core/frames";
@@ -61,7 +61,7 @@ const cpu = play(workstation, parseLinux)?.cpu;
 if (cpu?.ok) {
   const history = Array.from({ length: 60 }, (_, i) => ({ at: i * 1000, value: 50 + 40 * Math.sin(i / 5) }));
   for (const appearance of ["light", "dark"] as const) {
-    const md = cpuImage(chartTheme(appearance), { cpu: cpu.value, history, now: 60_000, lagMs: 1200, level: "normal" });
+    const md = cpuCard(chartTheme(appearance), { cpu: cpu.value, history, lagMs: 1200, level: "normal" }).image(60_000);
     check(
       `card ${appearance}`,
       md.startsWith("![CPU ") && md.includes("](data:image/svg+xml;base64,") && !md.includes("NaN"),

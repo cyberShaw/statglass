@@ -116,7 +116,7 @@ export function isPhysicalDisk(device: string): boolean {
 }
 
 export function derive(prev: Sample | undefined, next: Sample, receivedAt: number): Snapshot {
-  const { at, cpu: _cpu, diskIo, net, ...rest } = next;
+  const { at, diskIo, net, ...rest } = next;
   const gap = prev ? at - prev.at : 0;
   const usable = prev && gap >= MIN_GAP_MS && gap <= MAX_GAP_MS ? prev : undefined;
   const seconds = gap / 1000;

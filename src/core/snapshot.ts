@@ -81,6 +81,8 @@ export type Volume = {
   available: number;
   /** A share on another machine. */
   network?: boolean;
+  /** A mounted disk image, often full by design. */
+  image?: boolean;
 };
 
 /** What a disk reports about its own wear. */

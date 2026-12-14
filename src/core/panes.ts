@@ -1,0 +1,395 @@
+// What each dashboard pane shows for a machine: its card, the short value in the list, and the details as text. Pure, so
+// every host, test and sample image uses the same logic.
+import { type Problem, levels, mainVolume, problems, volumeLevel } from "../alerts/problems";
+import type { Card, Fact } from "../charts/card";
+import { diskCard, gpuCard, groupTemperatures, memoryCard, networkCard, powerCard, sensorsCard } from "../charts/cards";
+import { CLUSTER_WORD, cpuCard } from "../charts/cpu";
+import { type OverviewRow, overviewCard } from "../charts/overview";
+import { Scale } from "../charts/scale";
+import { type Appearance, type Level, type Metric, chartTheme } from "../charts/theme";
+import type { AppTraffic } from "../parsers/nettop";
+import { isPhysicalInterface } from "./derive";
+import { clock, duration, memorySize, percent, rate, storageSize, temperature, watts } from "./format";
+import { type History, gpuUsage, hottest } from "./history";
+import { type Cluster, type Reading, type Snapshot, valueOf } from "./snapshot";
+
+export const PANES = ["overview", "cpu", "gpu", "memory", "disk", "network", "power", "sensors", "system"] as const;
+export type Pane = (typeof PANES)[number];
+export const PANE_TITLE: Record<Pane, string> = {
+  overview: "Overview",
+  cpu: "CPU",
+  gpu: "GPU",
+  memory: "Memory",
+  disk: "Disk",
+  network: "Network",
+  power: "Power",
+  sensors: "Sensors",
+  system: "System",
+};
+
+/** Chart tops that follow the data. Kept between readings, so they can glide. */
+export type Scales = { disk: Scale; network: Scale; watts: Scale };
+export const newScales = (): Scales => ({ disk: new Scale(1e6), network: new Scale(1e5), watts: new Scale(5) });
+
+const peak = (...lines: ({ value: number }[] | undefined)[]) =>
+  Math.max(0, ...lines.flatMap((l) => (l ?? []).map((p) => p.value)));
+
+export function updateScales(s: Scales, h: History, now: number): void {
+  s.disk.update(peak(h.read, h.write), now);
+  s.network.update(peak(h.rx, h.tx), now);
+  s.watts.update(peak(...(h.cpuWatts || h.gpuWatts ? [h.cpuWatts, h.gpuWatts] : [h.systemWatts])), now);
+}
+
+export type View = {
+  snapshot: Snapshot;
+  history: History;
+  scales: Scales;
+  appearance: Appearance;
+  unit: "c" | "f";
+  lagMs: number;
+  /** Traffic per app, only while the Network pane is open. */
+  apps?: AppTraffic[];
+};
+
+/** The fastest core type this machine has, with its speed. */
+function topSpeed(s: Snapshot): Fact | undefined {
+  const cpu = valueOf(s.cpu);
+  for (const cluster of ["super", "performance", "efficiency"] as Cluster[]) {
+    const mhz = cpu?.mhz?.[cluster];
+    if (mhz) return { label: `${CLUSTER_WORD[cluster]} cores`, value: clock(mhz) };
+  }
+  return cpu?.averageMhz ? { label: "Clock speed", value: clock(cpu.averageMhz) } : undefined;
+}
+
+function tempFact(s: Snapshot, group: "cpu" | "gpu", unit: "c" | "f"): Fact[] {
+  const t = hottest(s, group);
+  return t === undefined ? [] : [{ label: "Temperature", value: temperature(t, unit) }];
+}
+
+/** The card, or why there is none. */
+export function paneCard(pane: Pane, v: View): Reading<Card> {
+  const { snapshot: s, history: h, scales, unit, lagMs } = v;
+  const level = levels(s, h);
+  const theme = (m: Metric) => chartTheme(v.appearance, m);
+  const card = (value: Card): Reading<Card> => ({ ok: true, value });
+  switch (pane) {
+    case "overview":
+      return card(overviewCard(theme("cpu"), { problems: problems(s, h, unit), rows: overviewRows(v, level), lagMs }));
+    case "cpu": {
+      if (!s.cpu.ok) return s.cpu;
+      const speed = topSpeed(s);
+      const facts = [...tempFact(s, "cpu", unit), ...(speed ? [speed] : [])];
+      return card(cpuCard(theme("cpu"), { cpu: s.cpu.value, history: h.cpu ?? [], lagMs, level: level.cpu, facts }));
+    }
+    case "gpu": {
+      if (!s.gpus.ok) return s.gpus;
+      const g = s.gpus.value[0];
+      const facts = tempFact(s, "gpu", unit);
+      if (g.fps !== undefined) facts.push({ label: "Frames a second", value: String(Math.round(g.fps)) });
+      else if (g.watts !== undefined) facts.push({ label: "Power", value: watts(g.watts) });
+      return card(gpuCard(theme("gpu"), { gpus: s.gpus.value, history: h.gpu ?? [], facts, level: level.gpu, lagMs }));
+    }
+    case "memory":
+      if (!s.memory.ok) return s.memory;
+      return card(
+        memoryCard(theme("memory"), { memory: s.memory.value, history: h.memory ?? [], level: level.memory, lagMs }),
+      );
+    case "disk": {
+      if (!s.volumes.ok) return s.volumes;
+      const main = mainVolume(s.volumes.value);
+      if (!main) return { ok: false, reason: "No disks found" };
+      return card(
+        diskCard(theme("disk"), {
+          volumes: s.volumes.value,
+          main,
+          levelOf: volumeLevel,
+          level: level.disk,
+          io: valueOf(s.diskIo),
+          read: h.read ?? [],
+          write: h.write ?? [],
+          scale: scales.disk,
+          health: valueOf(s.health)?.find((d) => d.failing),
+          lagMs,
+        }),
+      );
+    }
+    case "network":
+      if (!s.net.ok) return s.net;
+      return card(
+        networkCard(theme("network"), {
+          rx: s.net.value.rx,
+          tx: s.net.value.tx,
+          down: h.rx ?? [],
+          up: h.tx ?? [],
+          scale: scales.network,
+          lagMs,
+        }),
+      );
+    case "power":
+      if (!s.battery.ok && !s.power.ok) return s.power;
+      return card(
+        powerCard(theme("power"), {
+          battery: valueOf(s.battery),
+          power: valueOf(s.power),
+          cpu: h.cpuWatts ?? [],
+          gpu: h.gpuWatts ?? [],
+          system: h.systemWatts ?? [],
+          scale: scales.watts,
+          level: level.battery,
+          lagMs,
+        }),
+      );
+    case "sensors":
+      if (!s.temperatures.ok) return s.temperatures;
+      if (!s.temperatures.value.length) return { ok: false, reason: "No temperature sensors found" };
+      return card(
+        sensorsCard(theme("cpu"), {
+          temperatures: s.temperatures.value,
+          fans: valueOf(s.fans) ?? [],
+          cpu: h.cpuTemp ?? [],
+          gpu: h.gpuTemp ?? [],
+          unit,
+          level: level.temperature,
+          lagMs,
+        }),
+      );
+    case "system":
+      return { ok: false, reason: "" };
+  }
+}
+
+const why = (r: Reading<unknown>) => (r.ok ? "Not reported" : r.reason);
+
+function overviewRows(v: View, level: ReturnType<typeof levels>): OverviewRow[] {
+  const { snapshot: s, history: h } = v;
+  const rows: OverviewRow[] = [];
+  const cpu = valueOf(s.cpu);
+  rows.push({
+    metric: "cpu",
+    label: "CPU",
+    level: level.cpu,
+    value: cpu ? percent(cpu.usage) : "",
+    missing: cpu ? undefined : why(s.cpu),
+    history: h.cpu,
+    max: 100,
+  });
+  const gpu = gpuUsage(s);
+  // Most servers have no GPU, so a row saying so would only be in the way.
+  if (gpu !== undefined)
+    rows.push({ metric: "gpu", label: "GPU", level: level.gpu, value: percent(gpu), history: h.gpu, max: 100 });
+  const m = valueOf(s.memory);
+  rows.push({
+    metric: "memory",
+    label: "Memory",
+    level: level.memory,
+    value: m ? percent((m.used / m.total) * 100) : "",
+    missing: m ? undefined : why(s.memory),
+    history: h.memory,
+    max: 100,
+  });
+  const disk = mainVolume(valueOf(s.volumes));
+  rows.push({
+    metric: "disk",
+    label: "Disk",
+    level: level.disk,
+    value: disk ? `${storageSize(disk.available)} free` : "",
+    missing: disk ? undefined : why(s.volumes),
+    fill: disk && disk.used / disk.total,
+  });
+  const net = valueOf(s.net);
+  rows.push({
+    metric: "network",
+    label: "Network",
+    level: "normal",
+    value: net ? `↓ ${rate(net.rx)}` : "",
+    missing: net ? undefined : why(s.net),
+    history: h.rx,
+    max: v.scales.network.top,
+  });
+  const temp = hottest(s, "cpu");
+  if (temp !== undefined)
+    rows.push({
+      metric: "temperature",
+      label: "Temperature",
+      level: level.temperature,
+      value: temperature(temp, v.unit),
+      history: h.cpuTemp,
+      max: 110,
+    });
+  const battery = valueOf(s.battery);
+  if (battery)
+    rows.push({
+      metric: "power",
+      label: "Battery",
+      level: level.battery,
+      value: percent(battery.percent),
+      fill: battery.percent / 100,
+    });
+  return rows;
+}
+
+export type PaneValue = { value: string; level: Level };
+
+/** The short value beside a pane's name in the list. */
+export function paneValue(pane: Pane, v: View): PaneValue {
+  const s = v.snapshot;
+  const level = levels(s, v.history);
+  const say = (value: string | undefined, l: Level = "normal"): PaneValue => ({ value: value ?? "–", level: l });
+  switch (pane) {
+    case "overview": {
+      const list: Problem[] = problems(s, v.history, v.unit);
+      return list.length ? say(list[0].title, list[0].level) : say("All clear");
+    }
+    case "cpu":
+      return say(s.cpu.ok ? percent(s.cpu.value.usage) : undefined, level.cpu);
+    case "gpu": {
+      const g = gpuUsage(s);
+      return say(g === undefined ? undefined : percent(g), level.gpu);
+    }
+    case "memory":
+      return say(s.memory.ok ? percent((s.memory.value.used / s.memory.value.total) * 100) : undefined, level.memory);
+    case "disk": {
+      const d = mainVolume(valueOf(s.volumes));
+      return say(d && percent((d.used / d.total) * 100), level.disk);
+    }
+    case "network":
+      return say(s.net.ok ? `↓ ${rate(s.net.value.rx)}` : undefined);
+    case "power": {
+      const w = valueOf(s.power)?.systemWatts;
+      const b = valueOf(s.battery);
+      return say(b ? percent(b.percent) : w === undefined ? undefined : watts(w), level.battery);
+    }
+    case "sensors": {
+      const list = valueOf(s.temperatures);
+      return say(
+        list?.length ? temperature(Math.max(...list.map((t) => t.celsius)), v.unit) : undefined,
+        level.temperature,
+      );
+    }
+    case "system": {
+      const boot = valueOf(s.host)?.bootAt;
+      return say(boot === undefined ? undefined : `Up ${duration(s.receivedAt - boot)}`);
+    }
+  }
+}
+
+export type Detail = { title: string; text: string } | "line";
+
+/** What the launcher shows as plain text under the card. Only facts the card does not already show. */
+export function paneDetails(pane: Pane, v: View): Detail[] {
+  const s = v.snapshot;
+  const out: Detail[] = [];
+  const add = (title: string, text: string | undefined) => {
+    if (text) out.push({ title, text });
+  };
+  const busiest = (key: "cpu" | "memory" | "gpu", show: (n: number) => string) => {
+    const list = [...(valueOf(s.processes) ?? [])].filter((p) => (p[key] ?? 0) > 0);
+    list.sort((a, b) => (b[key] ?? 0) - (a[key] ?? 0));
+    for (const p of list.slice(0, 5)) add(p.name, show(p[key] ?? 0));
+  };
+  const host = valueOf(s.host);
+  const cpu = valueOf(s.cpu);
+  switch (pane) {
+    case "overview":
+    case "system":
+      add("Machine", host?.hostname);
+      add("System", host?.osName);
+      add("Chip", host?.chip);
+      add("Up for", host?.bootAt === undefined ? undefined : duration(s.receivedAt - host.bootAt));
+      if (pane === "overview") break;
+      add("Model", host?.model);
+      add("Kernel", host?.kernel);
+      add("Architecture", host?.arch);
+      add("Cores", cpu?.cores.length ? String(cpu.cores.length) : undefined);
+      add("Memory", s.memory.ok ? memorySize(s.memory.value.total) : undefined);
+      for (const d of valueOf(s.health) ?? []) {
+        out.push("line");
+        add("Disk", d.model ?? d.device);
+        add("Disk life left", percent(d.lifePercent));
+        add("Written in total", storageSize(d.written));
+        add("Powered on", `${Math.round(d.powerOnHours).toLocaleString("en-US")} hours`);
+        add("Unsafe shutdowns", String(d.unsafeShutdowns));
+        if (d.mediaErrors) add("Media errors", String(d.mediaErrors));
+      }
+      break;
+    case "cpu": {
+      busiest("cpu", (n) => `${n.toFixed(1)}%`);
+      if (out.length) out.push("line");
+      const load = valueOf(s.load);
+      add("Load average", load?.map((l) => l.toFixed(2)).join("  "));
+      for (const [cluster, mhz] of Object.entries(cpu?.mhz ?? {}).slice(0, 3))
+        add(`${CLUSTER_WORD[cluster as Cluster]} speed`, clock(mhz));
+      const w = valueOf(s.power)?.cpuWatts;
+      add("Power", w === undefined ? undefined : watts(w));
+      break;
+    }
+    case "gpu": {
+      busiest("gpu", (n) => `${n.toFixed(1)}%`);
+      if (out.length) out.push("line");
+      const g = valueOf(s.gpus)?.[0];
+      add("Clock speed", g?.mhz ? clock(g.mhz) : undefined);
+      add("Power", g?.watts === undefined ? undefined : watts(g.watts));
+      add("Memory in use", g?.memoryUsed === undefined ? undefined : memorySize(g.memoryUsed));
+      const ane = valueOf(s.power)?.aneWatts;
+      add("Neural Engine", ane === undefined ? undefined : watts(ane));
+      break;
+    }
+    case "memory":
+      busiest("memory", memorySize);
+      break;
+    case "disk": {
+      const list = (valueOf(s.processes) ?? [])
+        .map((p) => ({ name: p.name, total: (p.diskRead ?? 0) + (p.diskWrite ?? 0) }))
+        .filter((p) => p.total >= 1000)
+        .sort((a, b) => b.total - a.total);
+      for (const p of list.slice(0, 5)) add(p.name, rate(p.total));
+      const d = valueOf(s.health)?.[0];
+      if (d) {
+        if (out.length) out.push("line");
+        add("Disk life left", percent(d.lifePercent));
+        add("Written in total", storageSize(d.written));
+        add("Temperature", d.celsius === undefined ? undefined : temperature(d.celsius, v.unit));
+      }
+      break;
+    }
+    case "network": {
+      for (const a of (v.apps ?? []).slice(0, 5)) add(a.name, `↓ ${rate(a.rx)}   ↑ ${rate(a.tx)}`);
+      if (out.length) out.push("line");
+      const list = [...(valueOf(s.net)?.interfaces ?? [])].filter((n) => n.rx + n.tx > 0);
+      list.sort(
+        (a, b) =>
+          Number(isPhysicalInterface(b.iface)) - Number(isPhysicalInterface(a.iface)) || b.rx + b.tx - a.rx - a.tx,
+      );
+      for (const n of list.slice(0, 6)) add(n.iface, `↓ ${rate(n.rx)}   ↑ ${rate(n.tx)}`);
+      break;
+    }
+    case "power": {
+      const b = valueOf(s.battery);
+      const p = valueOf(s.power);
+      add("Memory", p?.dramWatts === undefined ? undefined : watts(p.dramWatts));
+      add("Neural Engine", p?.aneWatts === undefined ? undefined : watts(p.aneWatts));
+      if (b) {
+        if (b.watts !== undefined && Math.abs(b.watts) >= 0.05)
+          add(b.watts > 0 ? "Charging at" : "Draining at", watts(Math.abs(b.watts)));
+        add("Battery health", b.healthPercent === undefined ? undefined : percent(b.healthPercent));
+        add("Charge cycles", b.cycles === undefined ? undefined : String(b.cycles));
+        add("Battery temperature", b.celsius === undefined ? undefined : temperature(b.celsius, v.unit));
+      }
+      break;
+    }
+    case "sensors": {
+      for (const g of groupTemperatures(valueOf(s.temperatures) ?? [])) {
+        if (out.length) out.push("line");
+        for (const t of (valueOf(s.temperatures) ?? []).filter((x) => x.group === g.group))
+          add(t.name, temperature(t.celsius, v.unit));
+      }
+      if (!s.fans.ok) {
+        out.push("line");
+        add("Fans", s.fans.reason);
+      }
+      break;
+    }
+  }
+  while (out.at(-1) === "line") out.pop();
+  return out;
+}

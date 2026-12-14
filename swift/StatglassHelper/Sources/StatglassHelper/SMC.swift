@@ -101,7 +101,7 @@ private typealias Sensor = (key: String, name: String, group: String)
 /// The same key means different cores on different chips, so the list depends on the chip.
 private func knownSensors() -> [Sensor] {
   func numbered(_ keys: String, _ name: String, _ group: String) -> [Sensor] {
-    keys.split(separator: " ").enumerated().map { (String($1), "\(name) \($0 + 1)", group) }
+    keys.split(separator: " ").enumerated().map { (String($1), "\(name) sensor \($0 + 1)", group) }
   }
   func cores(_ e: String = "", _ m: String = "", _ p: String = "") -> [Sensor] {
     numbered(p, hasSuperCores ? "Super core" : "Performance core", "cpu")

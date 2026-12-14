@@ -1,0 +1,85 @@
+import { readFileSync } from "fs";
+import { describe, expect, it } from "vitest";
+import { Scale, roundTop } from "../src/charts/scale";
+import { base64Decode, utf8Decode } from "../src/core/encoding";
+import { derive } from "../src/core/derive";
+import { type History, record } from "../src/core/history";
+import { PANES, type View, newScales, paneCard, paneDetails, paneValue, updateScales } from "../src/core/panes";
+import { type Sample, emptySample } from "../src/core/snapshot";
+import { type HelperFacts, parseHelper } from "../src/parsers/helper";
+
+function realView(): View {
+  let facts: HelperFacts | undefined;
+  let previous: Sample | undefined;
+  let history: History = {};
+  let snapshot = derive(undefined, emptySample(0), 0);
+  for (const line of readFileSync(`${__dirname}/fixtures/helper-m5.txt`, "utf8").split("\n")) {
+    const r = parseHelper(line, facts);
+    if (!r) continue;
+    facts = r.facts;
+    snapshot = derive(previous, r.sample, r.sample.at);
+    history = record(history, snapshot);
+    previous = r.sample;
+  }
+  const scales = newScales();
+  updateScales(scales, history, 0);
+  return { snapshot, history, scales, appearance: "dark", unit: "c", lagMs: 1200 };
+}
+const decode = (markdown: string) => utf8Decode(base64Decode(/base64,([^?)]+)/.exec(markdown)![1]));
+
+describe("cards", () => {
+  const view = realView();
+  const now = view.snapshot.receivedAt;
+
+  for (const pane of PANES.filter((p) => p !== "system"))
+    it(`${pane} draws the same whole or in encoded parts`, () => {
+      const card = paneCard(pane, view);
+      if (!card.ok) throw new Error(card.reason);
+      const squash = (s: string) => s.replace(/\s+/g, "");
+      const whole = card.value.svg(now + 2000);
+      expect(whole).not.toMatch(/NaN|undefined|Infinity/);
+      expect(squash(decode(card.value.image(now + 2000)))).toBe(squash(whole));
+    });
+
+  it("only shifts the line between readings", () => {
+    const card = paneCard("cpu", view);
+    if (!card.ok) throw new Error(card.reason);
+    const paths = (s: string) => s.match(/data-series="0" d="[^"]+"/)![0];
+    const first = decode(card.value.image(now + 1000));
+    const later = decode(card.value.image(now + 1500));
+    expect(paths(later)).toBe(paths(first));
+    const at = (s: string) => Number(/translate\((-?[\d.]+) 0\)/.exec(s)![1]);
+    // The plot is about 370 px wide for 60 s.
+    expect(at(first) - at(later)).toBeGreaterThan(2.5);
+    expect(at(first) - at(later)).toBeLessThan(3.5);
+  });
+
+  it("copes with a machine that reports nothing", () => {
+    const empty: View = { ...view, snapshot: derive(undefined, emptySample(0), 0), history: {} };
+    for (const pane of PANES) {
+      const card = paneCard(pane, empty);
+      if (card.ok) expect(card.value.svg(0)).not.toMatch(/NaN|undefined/);
+      else expect(typeof card.reason).toBe("string");
+      expect(paneValue(pane, empty).value).toBeTruthy();
+      expect(Array.isArray(paneDetails(pane, empty))).toBe(true);
+    }
+  });
+});
+
+describe("chart scale", () => {
+  it("uses round tops", () => {
+    expect([3, 12, 51, 100, 0].map((v) => roundTop(v, 1))).toEqual([5, 20, 100, 100, 1]);
+  });
+  it("glides up and holds on before shrinking", () => {
+    const s = new Scale(100);
+    s.update(900, 1000);
+    expect(s.top).toBe(1000);
+    expect(s.at(1000)).toBe(100);
+    expect(s.settled(1200)).toBe(false);
+    expect(s.at(1500)).toBe(1000);
+    s.update(450, 2000);
+    expect(s.top).toBe(1000);
+    s.update(90, 3000);
+    expect(s.top).toBe(100);
+  });
+});
