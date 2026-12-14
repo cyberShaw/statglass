@@ -210,11 +210,7 @@ export function StatMenu({ figures, machines }: { figures: Figure[]; machines?: 
           shortcut={{ modifiers: ["cmd"], key: "m" }}
           onAction={() => open("machines")}
         />
-        <MenuBarExtra.Item
-          title="Change What Is Shown…"
-          icon={Icon.Gear}
-          onAction={openCommandPreferences}
-        />
+        <MenuBarExtra.Item title="Change What Is Shown…" icon={Icon.Gear} onAction={openCommandPreferences} />
       </MenuBarExtra.Section>
     </MenuBarExtra>
   );
