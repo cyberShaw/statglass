@@ -1,0 +1,6 @@
+src/charts/glyph-data.ts
+build-tinycast
+dist
+spike
+docs
+test/fixtures
