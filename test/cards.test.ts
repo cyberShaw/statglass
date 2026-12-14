@@ -54,6 +54,20 @@ describe("cards", () => {
     expect(at(first) - at(later)).toBeLessThan(3.5);
   });
 
+  it("charts the whole machine when the CPU's share of the power is unknown", () => {
+    const power = view.snapshot.power;
+    if (!power.ok) throw new Error(power.reason);
+    const snapshot = { ...view.snapshot, power: { ok: true as const, value: { systemWatts: 11, gpuWatts: 0.03 } } };
+    const history = { ...view.history, cpuWatts: undefined, systemWatts: [{ at: now - 1000, value: 11 }] };
+    const partial: View = { ...view, snapshot, history, scales: newScales() };
+    updateScales(partial.scales, history, now);
+    const card = paneCard("power", partial);
+    if (!card.ok) throw new Error(card.reason);
+    expect(card.value.svg(now)).toContain("Whole machine");
+    expect(card.value.svg(now)).not.toContain("GPU 0.0 W");
+    expect(paneDetails("power", partial)).toContainEqual(expect.objectContaining({ text: "0.0 W" }));
+  });
+
   it("copes with a machine that reports nothing", () => {
     const empty: View = { ...view, snapshot: derive(undefined, emptySample(0), 0), history: {} };
     for (const pane of PANES) {

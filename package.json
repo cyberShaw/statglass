@@ -19,8 +19,8 @@
       "type": "dropdown",
       "required": false,
       "title": "Chart Motion",
-      "description": "Smooth uses the most CPU. On battery, Smooth switches to Balanced.",
-      "default": "smooth",
+      "description": "Smooth uses almost twice as much CPU as Balanced. On battery, Smooth switches to Balanced.",
+      "default": "balanced",
       "data": [
         {
           "title": "Smooth",

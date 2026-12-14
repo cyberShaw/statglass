@@ -102,7 +102,7 @@ export function useMachine(
   const view = latest?.key === key ? latest?.view : undefined;
   const battery = machine === "local" ? view && valueOf(view.snapshot.battery) : undefined;
   const draining = machine === "local" ? battery && !battery.onAc : onBattery;
-  const frameMs = prefs.motion === "off" ? undefined : prefs.motion === "balanced" || draining ? 16 : 8;
+  const frameMs = prefs.motion === "off" ? undefined : prefs.motion === "smooth" && !draining ? 8 : 16;
   const restart = useCallback(() => source.current?.restart(), []);
   return { view, status, hello, frameMs, restart };
 }
