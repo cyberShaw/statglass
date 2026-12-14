@@ -1,5 +1,18 @@
 # Feature Ideas for Statglass
 
+**Decided by the user on 2026-12-15:** build these five next, before the launcher check of Phase 5. Every other idea here stays
+undecided until they are built.
+
+| Idea | State |
+|---|---|
+| Wi-Fi signal, local IP & DNS | Chosen, next |
+| Battery power hogs & charger | Chosen, next |
+| Listening ports & owners | Chosen, next |
+| Systemd & launchd services | Chosen, next |
+| Tailscale path & key expiry | Chosen, next |
+| Everything else in the tables below, including container stats (ranked first) and the three follow-ups at the end | Undecided |
+
+
 This research identifies high-value monitoring and diagnostic features for Mac users watching this Mac alongside remote
 Linux and Mac machines, without root access, cloud accounts, or remote agents. The top three recommendations are live
 Docker and Podman container stats with container actions, Wi-Fi link and local network details, and battery power-hog
@@ -10,12 +23,12 @@ existing Swift helper capabilities, and respects Tinycast's lack of widgets, AI 
 
 | Idea | User problem | Who has it (cited) | Raycast | Tinycast | Remote Linux | Remote Mac | Effort (S, M, L) | Recommendation (Build, Later, Skip) |
 |---|---|---|---|---|---|---|---|---|
-| Container stats & control | Container list lacks CPU/RAM/net, logs, and restart | [Beszel][bz], [ServerCat][sc], [Glances][gl], [Netdata][nd] | Yes | Yes | Yes | Yes | M | Build |
-| Wi-Fi signal, local IP & DNS | Network omits local IP, gateway, DNS, rate, and RSSI | [Stats][st-net], [iStat][is], [Beszel][bz-w], [Glances][gl-w] | Yes | Yes | Yes | Yes | S | Build |
-| Battery power hogs & charger | Power omits draining apps, adapter watts, hold reason | [Stats][st-bat], [Stats #3805][s3805], [iStat][is] | Yes | Yes | Partial | Yes | S | Build |
-| Listening ports & owners | Cannot spot port conflicts or exposed TCP/UDP binds | [Glances][gl-p], [Netdata][nd], [Port Mgr][pm] | Yes | Yes | Yes | Yes | S | Build |
-| Systemd & launchd services | Crashed services hide when host CPU and RAM look fine | [Netdata][nd], [Beszel][bz-sd], [Launchd][lm] | Yes | Yes | Yes | Yes | M | Build |
-| Tailscale path & key expiry | Cannot see DERP relays vs direct links or key expiry | [Tailscale CLI][ts-cli], [Tailscale ext][ts-ext] | Yes | Yes | Yes | Yes | S | Build |
+| Container stats & control | Container list lacks CPU/RAM/net, logs, and restart | [Beszel][bz], [ServerCat][sc], [Glances][gl], [Netdata][nd] | Yes | Yes | Yes | Yes | M | Build, undecided |
+| Wi-Fi signal, local IP & DNS | Network omits local IP, gateway, DNS, rate, and RSSI | [Stats][st-net], [iStat][is], [Beszel][bz-w], [Glances][gl-w] | Yes | Yes | Yes | Yes | S | **Chosen** |
+| Battery power hogs & charger | Power omits draining apps, adapter watts, hold reason | [Stats][st-bat], [Stats #3805][s3805], [iStat][is] | Yes | Yes | Partial | Yes | S | **Chosen** |
+| Listening ports & owners | Cannot spot port conflicts or exposed TCP/UDP binds | [Glances][gl-p], [Netdata][nd], [Port Mgr][pm] | Yes | Yes | Yes | Yes | S | **Chosen** |
+| Systemd & launchd services | Crashed services hide when host CPU and RAM look fine | [Netdata][nd], [Beszel][bz-sd], [Launchd][lm] | Yes | Yes | Yes | Yes | M | **Chosen** |
+| Tailscale path & key expiry | Cannot see DERP relays vs direct links or key expiry | [Tailscale CLI][ts-cli], [Tailscale ext][ts-ext] | Yes | Yes | Yes | Yes | S | **Chosen** |
 | Low Power & thermal throttle | Machines lag below peak CPU when throttled or low-power | [Stats][st-th], [Power Mgmt][pw-ext] | Yes | Yes | Yes | Yes | S | Later |
 | Daily & monthly net totals | Metered links and VPS caps need cumulative RX/TX bytes | [Stats][st-nt], [Stats #3450][s3450], [iStat][is] | Yes | Yes | Yes | Yes | S | Later |
 | HTTP & TLS cert checks | Firewalls drop ICMP ping, or HTTPS certs quietly expire | [Stats #3791][s3791], [Beszel][bz-c], [Netdata][nd] | Yes | Partial | Yes | Yes | S | Later |
