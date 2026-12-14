@@ -28,6 +28,7 @@ const out = await build({
   target: "es2022",
   mainFields: ["module", "main"],
   logLevel: "error",
+  loader: { ".txt": "text" },
   plugins: [
     {
       // Node built-ins don't exist in jsc: any call into one fails the smoke test loudly.
@@ -45,7 +46,7 @@ const out = await build({
     },
   ],
 });
-const dir = mkdtempSync(join(tmpdir(), "limitglass-jsc-"));
+const dir = mkdtempSync(join(tmpdir(), "statglass-jsc-"));
 const file = join(dir, "smoke.js");
 writeFileSync(file, prelude + out.outputFiles[0].text);
 let text = "";

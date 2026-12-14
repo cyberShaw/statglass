@@ -3,6 +3,7 @@ import {
   type Cluster,
   type CoreUsage,
   type Cpu,
+  type CpuSample,
   type CpuTicks,
   type DiskRate,
   type NetRate,
@@ -37,12 +38,17 @@ const sum = (cores: CpuTicks[]): CpuTicks =>
     idle: 0,
   });
 
+const speed = (c: CpuSample) => ({
+  ...(c.mhz && { mhz: c.mhz }),
+  ...(c.averageMhz !== undefined && { averageMhz: c.averageMhz }),
+});
+
 function deriveCpu(prev: Sample | undefined, next: Sample): Reading<Cpu> {
   if (!next.cpu.ok) return next.cpu;
   const now = next.cpu.value;
   if (now.percent) {
     const { user, system } = now.percent;
-    return ok({ usage: Math.min(100, user + system), user, system, cores: [], clusters: {}, mhz: now.mhz });
+    return ok({ usage: Math.min(100, user + system), user, system, cores: [], clusters: {}, ...speed(now) });
   }
   if (!prev?.cpu.ok) return missing(REASON.collecting);
   const before = prev.cpu.value;
@@ -72,7 +78,7 @@ function deriveCpu(prev: Sample | undefined, next: Sample): Reading<Cpu> {
     const s = share(sum(g.before), sum(g.now));
     if (s) clusters[name] = s.usage;
   }
-  return ok({ ...whole, cores, clusters, mhz: now.mhz });
+  return ok({ ...whole, cores, clusters, ...speed(now) });
 }
 
 /** Per-second rates for counters matched by key. Devices that are new, gone or reset are left out of this round. */
@@ -119,6 +125,7 @@ export function derive(prev: Sample | undefined, next: Sample, receivedAt: numbe
   if (!diskIo.ok) diskOut = diskIo;
   else if (!usable?.diskIo.ok) diskOut = missing(REASON.collecting);
   else {
+    const virtual = new Set(diskIo.value.filter((d) => d.virtual || !isPhysicalDisk(d.device)).map((d) => d.device));
     const devices: DiskRate[] = rates(
       usable.diskIo.value,
       diskIo.value,
@@ -126,8 +133,8 @@ export function derive(prev: Sample | undefined, next: Sample, receivedAt: numbe
       (d) => d.device,
       (d) => d.read,
       (d) => d.write,
-    ).map((r) => ({ device: r.key, read: r.a, write: r.b }));
-    const physical = devices.filter((d) => isPhysicalDisk(d.device));
+    ).map((r) => ({ device: r.key, read: r.a, write: r.b, ...(virtual.has(r.key) && { virtual: true }) }));
+    const physical = devices.filter((d) => !d.virtual);
     diskOut = ok({
       read: physical.reduce((t, d) => t + d.read, 0),
       write: physical.reduce((t, d) => t + d.write, 0),

@@ -1,0 +1,72 @@
+# Hand-made test fixture: MacBook on battery discharging with 64-bit unsigned negative Amperage (-1650 mA)
+@@frame 0
+@clock
+1765700020000
+@os
+ProductName:		macOS
+ProductVersion:		27.2
+BuildVersion:		26C100
+kern.boottime: { sec = 1765600000, usec = 0 } Fri Dec 13 00:00:00 2026
+machdep.cpu.brand_string: Apple M1 Pro
+hw.model: MacBookPro18,3
+hw.memsize: 17179869184
+hw.ncpu: 10
+hw.nperflevels: 2
+hw.perflevel0.name: Performance
+hw.perflevel0.logicalcpu: 8
+hw.perflevel1.name: Efficiency
+hw.perflevel1.logicalcpu: 2
+27.2.0 arm64
+m1-pro.local
+@load
+{ 2.10 1.85 1.70 }
+@mem
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages wired down:                             131072.
+Pages purgeable:                                8192.
+File-backed pages:                            262144.
+Anonymous pages:                              393216.
+Pages occupied by compressor:                 131072.
+hw.memsize: 17179869184
+kern.memorystatus_vm_pressure_level: 1
+kern.memorystatus_level: 64
+vm.swapusage: total = 0.00M  used = 0.00M  free = 0.00M
+@df
+Filesystem 1024-blocks Used Available Capacity Mounted on
+/dev/disk3s1s1 482746452 13000000 200000000 7% /
+/dev/disk3s5 482746452 250000000 200000000 56% /System/Volumes/Data
+@disk
++-o IOBlockStorageDriver  <class IOBlockStorageDriver, id 0x100000700, registered, matched, active, busy 0 (10 ms), retain 8>
+  |   "Statistics" = {"Bytes (Read)"=12000000000,"Bytes (Write)"=8000000000}
+  +-o APPLE SSD AP0512Q Media  <class IOMedia, id 0x100000701, registered, matched, active, busy 0 (10 ms), retain 13>
+        "BSD Name" = "disk0"
+@net
+en0 1500 <Link#11> 02:00:00:00:00:30 12345 0 98765432 6789 0 12345678 0
+@gpu
++-o AGXAcceleratorG13X  <class AGXAcceleratorG13X, id 0x100000800, registered, matched, active, busy 0 (5 ms), retain 20>
+      "PerformanceStatistics" = {"Device Utilization %"=9,"Renderer Utilization %"=8,"Tiler Utilization %"=3,"In use system memory"=268435456}
+      "model" = "Apple M1 Pro"
+      "gpu-core-count" = 16
+@battery
++-o AppleSmartBattery  <class AppleSmartBattery, id 0x100000900, registered, matched, active, busy 0 (2 ms), retain 10>
+      "BatteryInstalled" = Yes
+      "ExternalConnected" = No
+      "IsCharging" = No
+      "FullyCharged" = No
+      "CurrentCapacity" = 68
+      "MaxCapacity" = 100
+      "NominalChargeCapacity" = 5120
+      "DesignCapacity" = 6068
+      "CycleCount" = 195
+      "Temperature" = 3145
+      "Voltage" = 11400
+      "Amperage" = 18446744073709549966
+      "AvgTimeToEmpty" = 245
+      "AvgTimeToFull" = 65535
+      "PowerTelemetryData" = {"SystemLoad"=18420}
+@ps
+  PID  PPID  %CPU    RSS USER             COMM
+  250     1  15.0  65536 alex             Finder
+@cpu
+ 14  4 82  2.10 1.85 1.70
+@@end
