@@ -1,0 +1,56 @@
+# Hand-made test fixture: Desktop Mac Studio without a battery (pressure=critical, no AppleSmartBattery)
+@@frame 0
+@clock
+1765700010000
+@os
+ProductName:		macOS
+ProductVersion:		27.0
+BuildVersion:		26A428
+kern.boottime: { sec = 1765500000, usec = 0 } Thu Dec 12 00:00:00 2026
+machdep.cpu.brand_string: Apple M4 Max
+hw.model: Mac16,9
+hw.memsize: 68719476736
+hw.ncpu: 16
+hw.nperflevels: 2
+hw.perflevel0.name: Performance
+hw.perflevel0.logicalcpu: 12
+hw.perflevel1.name: Efficiency
+hw.perflevel1.logicalcpu: 4
+27.0.0 arm64
+studio.local
+@load
+{ 8.12 6.40 4.25 }
+@mem
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages wired down:                             524288.
+Pages purgeable:                               32768.
+File-backed pages:                            655360.
+Anonymous pages:                             2621440.
+Pages occupied by compressor:                 786432.
+hw.memsize: 68719476736
+kern.memorystatus_vm_pressure_level: 4
+kern.memorystatus_level: 12
+vm.swapusage: total = 8192.00M  used = 6144.00M  free = 2048.00M  (encrypted)
+@df
+Filesystem 1024-blocks Used Available Capacity Mounted on
+/dev/disk3s1s1 1953525168 15000000 900000000 2% /
+/dev/disk3s5 1953525168 1000000000 900000000 53% /System/Volumes/Data
+@disk
++-o IOBlockStorageDriver  <class IOBlockStorageDriver, id 0x100000900, registered, matched, active, busy 0 (10 ms), retain 8>
+  |   "Statistics" = {"Bytes (Read)"=100000000000,"Bytes (Write)"=40000000000}
+  +-o APPLE SSD AP2048Z Media  <class IOMedia, id 0x100000901, registered, matched, active, busy 0 (10 ms), retain 13>
+        "BSD Name" = "disk0"
+@net
+en0 1500 <Link#4> 02:00:00:00:00:20 500000 0 900000000 400000 0 300000000 0
+@gpu
++-o AGXAcceleratorG16C  <class AGXAcceleratorG16C, id 0x100000a00, registered, matched, active, busy 0 (5 ms), retain 20>
+      "PerformanceStatistics" = {"Device Utilization %"=78,"Renderer Utilization %"=74,"Tiler Utilization %"=22,"In use system memory"=17179869184}
+      "model" = "Apple M4 Max"
+      "gpu-core-count" = 40
+@battery
+@ps
+  PID  PPID  %CPU    RSS USER             COMM
+  412     1 310.2 4194304 alex             mlx-runner
+@cpu
+ 55  8 37  8.12 6.40 4.25
+@@end

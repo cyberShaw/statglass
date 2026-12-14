@@ -1,0 +1,322 @@
+@@frame 0
+@clock
+1797219038168
+@os
+ProductName:		macOS
+ProductVersion:		27.0
+BuildVersion:		26A428
+kern.boottime: { sec = 1796383442, usec = 976867 } Fri Dec  4 16:54:02 2026
+machdep.cpu.brand_string: Apple M5
+hw.model: Mac17,3
+hw.memsize: 25769803776
+hw.ncpu: 10
+hw.nperflevels: 2
+hw.perflevel0.name: Super
+hw.perflevel0.logicalcpu: 4
+hw.perflevel1.name: Efficiency
+hw.perflevel1.logicalcpu: 6
+27.0.0 arm64
+m5-workstation.local
+@load
+{ 1.72 2.74 2.94 }
+@mem
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages wired down:                             226357.
+Pages purgeable:                                5376.
+File-backed pages:                            294111.
+Anonymous pages:                              546446.
+Pages stored in compressor:                   881495.
+Pages occupied by compressor:                 441681.
+Pages tag-storage non-tag wired:                  80.
+hw.memsize: 25769803776
+kern.memorystatus_vm_pressure_level: 1
+kern.memorystatus_level: 56
+vm.swapusage: total = 2048.00M  used = 506.38M  free = 1541.62M  (encrypted)
+@df
+Filesystem 1024-blocks Used Available Capacity Mounted on
+/dev/disk3s1s1 482746452 13340004 72859196 16% /
+devfs 218 218 0 100% /dev
+/dev/disk3s6 482746452 2097184 72859196 3% /System/Volumes/VM
+/dev/disk3s2 482746452 11965296 72859196 15% /System/Volumes/Preboot
+/dev/disk3s4 482746452 53772 72859196 1% /System/Volumes/Update
+/dev/disk1s2 563200 6164 540844 2% /System/Volumes/xarts
+/dev/disk1s1 563200 6044 540844 2% /System/Volumes/iSCPreboot
+/dev/disk1s3 563200 5244 540844 1% /System/Volumes/Hardware
+/dev/disk3s5 482746452 378351388 72859196 84% /System/Volumes/Data
+map auto_home 0 0 0 100% /System/Volumes/Data/home
+/dev/disk5s1 3221504 3098920 109136 97% /private/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.aBcDeF
+/dev/disk7s1 17659904 17159516 455144 98% /Library/Developer/CoreSimulator/Volumes/iOS_23F77
+devices -- file:///Users/alex/Library/Containers/com.apple.CoreDevice.CoreDeviceService/Data/ 1073741824 0 1073741824 0% /Users/alex/Library/Developer/CoreDevice/DeviceFS
+/dev/disk9s1 83886080 80808176 2958264 97% /Volumes/External Drive
+@disk
++-o IOBlockStorageDriver  <class IOBlockStorageDriver, id 0x100000946, registered, matched, active, busy 0 (138 ms), retain 8>
+  |   "Statistics" = {"Operations (Write)"=44659527,"Latency Time (Write)"=0,"Bytes (Read)"=2816228335616,"Errors (Write)"=0,"Total Time (Read)"=14187806122409,"Latency Time (Read)"=0,"Retries (Read)"=0,"Errors (Read)"=0,"Total Time (Write)"=2002381325347,"Bytes (Write)"=1076446433280,"Operations (Read)"=103479285,"Retries (Write)"=0}
+  +-o APPLE SSD AP0512Z Media  <class IOMedia, id 0x100000947, registered, matched, active, busy 0 (139 ms), retain 13>
+        "BSD Name" = "disk0"
++-o IOBlockStorageDriver  <class IOBlockStorageDriver, id 0x100001628, registered, matched, active, busy 0 (21 ms), retain 8>
+  |   "Statistics" = {"Operations (Write)"=0,"Latency Time (Write)"=0,"Bytes (Read)"=1137388544,"Errors (Write)"=0,"Total Time (Read)"=39959546364,"Latency Time (Read)"=0,"Retries (Read)"=0,"Errors (Read)"=0,"Total Time (Write)"=0,"Bytes (Write)"=0,"Operations (Read)"=276508,"Retries (Write)"=0}
+  +-o Apple Disk Image Media  <class IOMedia, id 0x100001629, registered, matched, active, busy 0 (21 ms), retain 12>
+        "BSD Name" = "disk6"
++-o IOBlockStorageDriver  <class IOBlockStorageDriver, id 0x10003aedf, registered, matched, active, busy 0 (21 ms), retain 8>
+  |   "Statistics" = {"Operations (Write)"=3114,"Latency Time (Write)"=0,"Bytes (Read)"=3356424192,"Errors (Write)"=0,"Total Time (Read)"=6745615588,"Latency Time (Read)"=0,"Retries (Read)"=0,"Errors (Read)"=0,"Total Time (Write)"=2170134051,"Bytes (Write)"=2291687424,"Operations (Read)"=9127,"Retries (Write)"=0}
+  +-o Apple Disk Image Media  <class IOMedia, id 0x10003aee0, registered, matched, active, busy 0 (21 ms), retain 12>
+        "BSD Name" = "disk8"
++-o IOBlockStorageDriver  <class IOBlockStorageDriver, id 0x10000160d, registered, matched, active, busy 0 (19 ms), retain 8>
+  |   "Statistics" = {"Operations (Write)"=0,"Latency Time (Write)"=0,"Bytes (Read)"=133512192,"Errors (Write)"=0,"Total Time (Read)"=4416286216,"Latency Time (Read)"=0,"Retries (Read)"=0,"Errors (Read)"=0,"Total Time (Write)"=0,"Bytes (Write)"=0,"Operations (Read)"=4299,"Retries (Write)"=0}
+  +-o Apple disk image Media  <class IOMedia, id 0x10000160e, registered, matched, active, busy 0 (19 ms), retain 12>
+        "BSD Name" = "disk4"
+@net
+lo0 16384 <Link#1> 1218356 0 1539713009 1218356 0 1539713009 0
+gif0* 1280 <Link#2> 0 0 0 0 0 0 0
+stf0* 1280 <Link#3> 0 0 0 0 0 0 0
+anpi1 1500 <Link#4> 02:00:00:00:00:00 0 0 0 0 0 0 0
+anpi0 1500 <Link#5> 02:00:00:00:00:00 0 0 0 0 0 0 0
+en2 1500 <Link#6> 02:00:00:00:00:00 0 0 0 0 0 0 0
+en3 1500 <Link#7> 02:00:00:00:00:00 0 0 0 0 0 0 0
+en1 1500 <Link#8> 02:00:00:00:00:00 0 0 0 0 0 0 0
+en4 1500 <Link#9> 02:00:00:00:00:00 0 0 0 0 0 0 0
+bridge0 1500 <Link#11> 02:00:00:00:00:00 0 0 0 0 0 0 0
+ap1 1500 <Link#12> 02:00:00:00:00:00 0 0 0 0 0 0 0
+en0 1500 <Link#13> 02:00:00:00:00:00 157135037 0 165932939736 143956913 0 168482370227 0
+utun1 1380 <Link#17> 0 0 0 12 0 1526 0
+awdl0 1500 <Link#14> 02:00:00:00:00:00 66659 0 26494781 84627 0 65684774 0
+llw0 1500 <Link#15> 02:00:00:00:00:00 0 0 0 0 0 0 0
+utun2 1500 <Link#18> 0 0 0 1 0 80 0
+utun3 2000 <Link#19> 0 0 0 12 0 1526 0
+utun4 1000 <Link#20> 0 0 0 12 0 1526 0
+nan0* 1500 <Link#21> 02:00:00:00:00:00 0 0 0 56 0 8749 0
+utun6 1380 <Link#23> 114 0 15378 59 0 11032 0
+utun7 1380 <Link#24> 258 0 56398 137 0 48051 0
+utun8 1380 <Link#25> 0 0 0 12 0 1526 0
+utun9 1380 <Link#26> 0 0 0 12 0 1526 0
+utun14 1380 <Link#31> 370 0 93440 191 0 59473 0
+utun15 1380 <Link#32> 0 0 0 13 0 1586 0
+utun5 1500 <Link#37> 0 0 0 0 0 0 0
+utun10 1500 <Link#38> 0 0 0 0 0 0 0
+utun11 1500 <Link#39> 0 0 0 0 0 0 0
+utun12 1500 <Link#40> 0 0 0 0 0 0 0
+utun0 1280 <Link#44> 3732943 0 2316628880 1055399 0 139300566 0
+en5 1500 <Link#10> 02:00:00:00:00:00 0 0 0 7 0 706 0
+utun13* 1280 <Link#45> 0 0 0 0 0 0 0
+@gpu
++-o AGXAcceleratorG17G  <class AGXAcceleratorG17G, id 0x100000413, registered, matched, active, busy 0 (3467 ms), retain 91>
+      "PerformanceStatistics" = {"In use system memory (driver)"=0,"Alloc system memory"=5159649280,"Tiler Utilization %"=2,"recoveryCount"=0,"lastRecoveryTime"=0,"Renderer Utilization %"=4,"TiledSceneBytes"=1802240,"Device Utilization %"=4,"SplitSceneCount"=0,"Allocated PB Size"=197132288,"In use system memory"=1017954304}
+      "model" = "Apple M5"
+      "gpu-core-count" = 10
+@battery
++-o AppleSmartBattery  <class AppleSmartBattery, id 0x10000098b, registered, matched, active, busy 0 (2 ms), retain 10>
+      "TimeRemaining" = 65535
+      "ExternalConnected" = Yes
+      "AvgTimeToEmpty" = 65535
+      "AdapterDetails" = {"IsWireless"=No,"AdapterID"=0,"AdapterVoltage"=20000,"FamilyCode"=18446744073172697098,"AdapterPowerTier"=2,"Watts"=90,"UsbHvcHvcIndex"=3,"Current"=4500,"PMUConfiguration"=3600,"UsbHvcMenu"=({"Index"=0,"MaxCurrent"=3000,"MaxVoltage"=5000},{"Index"=1,"MaxCurrent"=3000,"MaxVoltage"=9000},{"Index"=2,"MaxCurrent"=3000,"MaxVoltage"=15000},{"Index"=3,"MaxCurrent"=4500,"MaxVoltage"=20000}),"Description"="pd charger"}
+      "Voltage" = 13294
+      "PowerTelemetryData" = {"AccumulatedWallEnergyEstimate"=1104023268,"SystemEnergyConsumed"=1171,"SystemPowerInAccumulatorCount"=410882,"AdapterEfficiencyLoss"=18446744073709551509,"SystemLoad"=4217,"AccumulatedSystemLoad"=3808188271,"AccumulatedSystemEnergyConsumed"=840978999901,"SystemCurrentIn"=210,"WallEnergyEstimate"=1064,"AccumSystemEffectiveTotalLoadCount"=0,"SystemLoadAccumulatorCount"=835552,"AdapterEfficiencyLossAccumulatorCount"=409371,"AccumSystemEffectiveTotalLoad"=0,"SystemVoltageIn"=20025,"SystemPowerIn"=4217,"AccumulatedBatteryPower"=1089338857,"PowerTelemetryErrorCount"=0,"AccumulatedAdapterEfficiencyLoss"=1092437846229326,"SystemEffectiveTotalLoad"=0,"BatteryPowerAccumulatorCount"=82474,"AccumulatedSystemPowerIn"=3027525046412,"BatteryPower"=0,"AccumulatedBatteryDischarge"=18446744072680094516,"BatteryDischargeAccumulatorCount"=240624}
+      "MaxCapacity" = 100
+      "CurrentCapacity" = 100
+      "BatteryInstalled" = Yes
+      "CycleCount" = 86
+      "ChargerData" = {"NotChargingReason"=4194305,"SlowChargingReason"=0,"PMUConfigured"=3488,"PMUConfiguration"=3600,"TimeChargingThermallyLimited"=0,"IsCharging"=0}
+      "BatteryData" = {"FullChargeCapacity"=4623,"NominalChargeCapacity"=4750,"FullyCharged"=1,"AvgTimeToEmpty"=65535,"RemainingCapacity"=4623,"AbsoluteCapacity"=0,"MaxCapacity"=100,"DesignCapacity"=4629,"CurrentCapacity"=100,"BatteryPower"=0,"TrueRemainingCapacity"=0}
+      "AvgTimeToFull" = 65535
+      "InstantAmperage" = 0
+      "FullyCharged" = Yes
+      "Amperage" = 0
+      "IsCharging" = No
+@ps
+  PID  PPID  %CPU    RSS USER             COMM
+  783     1  57.7 158688 alex             mediaanalysisd
+ 1264     1  32.5  55552 alex             spotlightknowledged.importer
+  426     1  13.1 135808 _windowserver    WindowServer
+54984 54983   5.4 312528 alex             editor
+  705     1   5.4  66608 alex             ControlCenter
+38797     1   3.7 445904 alex             App
+48038     1   3.1  75120 alex             Monitor
+56787 54984   3.0   2848 alex             zsh
+14690 14686   2.7 317424 alex             assistant
+18864 18461   2.4 206064 alex             assistant
+ 1922 38797   2.0 150960 alex             App Helper
+  538     1   1.9  20448 root             searchpartyd
+53784 23701   1.8 532416 alex             Browser Helper (Renderer)
+56357     1   1.8  25072 alex             mdworker_shared
+45878 38797   1.2 103936 alex             App Helper (Renderer)
+  638     1   1.2  47376 _driverkit       AppleCentauriAlpha
+23701     1   1.0 377088 alex             Browser
+  419     1   0.8  19856 root             bluetoothd
+  384     1   0.8  29440 root             mds
+  477     1   0.7   2384 root             clocksyncd
+39097 38797   0.7 465392 alex             App Helper (Renderer)
+11043     1   0.6  73760 alex             App Agents
+51920 51904   0.6 172336 alex             com.docker.backend
+52595     1   0.5 922304 alex             com.apple.Virtualization.VirtualMachine
+39252 38797   0.4  95648 alex             App Helper
+51022 51006   0.4  69008 alex             Assistant Helper
+53778 23701   0.4 157248 alex             Browser Helper (Renderer)
+55972     1   0.4  23904 alex             mdworker_shared
+  713     1   0.4  13920 root             wifip2pd
+51006     1   0.4 319664 alex             Assistant
+  396     1   0.3  12208 root             opendirectoryd
+  547     1   0.3  81072 _mds_stores      mds_stores
+52577 51921   0.3 151872 alex             Docker Desktop
+  403     1   0.3  24080 _locationd       locationd
+  354     1   0.3  26528 root             logd
+  420     1   0.2   4880 root             notifyd
+  359     1   0.2   6800 root             fseventsd
+    1     0   0.2  22544 root             launchd
+62857     1   0.1 141328 alex             Launcher
+  936     1   0.1  49824 alex             DisplayHelper
+@cpu
+ 12  4 84  1.72 2.74 2.94
+@@end
+@@frame 1
+@clock
+1797219039193
+@load
+{ 1.72 2.74 2.94 }
+@mem
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages wired down:                             217162.
+Pages purgeable:                                6689.
+File-backed pages:                            294126.
+Anonymous pages:                              554497.
+Pages stored in compressor:                   881228.
+Pages occupied by compressor:                 441641.
+Pages tag-storage non-tag wired:                  78.
+hw.memsize: 25769803776
+kern.memorystatus_vm_pressure_level: 1
+kern.memorystatus_level: 56
+vm.swapusage: total = 2048.00M  used = 506.38M  free = 1541.62M  (encrypted)
+@df
+Filesystem 1024-blocks Used Available Capacity Mounted on
+/dev/disk3s1s1 482746452 13340004 72859396 16% /
+devfs 218 218 0 100% /dev
+/dev/disk3s6 482746452 2097184 72859396 3% /System/Volumes/VM
+/dev/disk3s2 482746452 11965296 72859396 15% /System/Volumes/Preboot
+/dev/disk3s4 482746452 53772 72859396 1% /System/Volumes/Update
+/dev/disk1s2 563200 6164 540844 2% /System/Volumes/xarts
+/dev/disk1s1 563200 6044 540844 2% /System/Volumes/iSCPreboot
+/dev/disk1s3 563200 5244 540844 1% /System/Volumes/Hardware
+/dev/disk3s5 482746452 378351188 72859396 84% /System/Volumes/Data
+map auto_home 0 0 0 100% /System/Volumes/Data/home
+/dev/disk5s1 3221504 3098920 109136 97% /private/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.2.47.0.aBcDeF
+/dev/disk7s1 17659904 17159516 455144 98% /Library/Developer/CoreSimulator/Volumes/iOS_23F77
+devices -- file:///Users/alex/Library/Containers/com.apple.CoreDevice.CoreDeviceService/Data/ 1073741824 0 1073741824 0% /Users/alex/Library/Developer/CoreDevice/DeviceFS
+/dev/disk9s1 83886080 80808176 2958264 97% /Volumes/External Drive
+@disk
++-o IOBlockStorageDriver  <class IOBlockStorageDriver, id 0x100000946, registered, matched, active, busy 0 (138 ms), retain 8>
+  |   "Statistics" = {"Operations (Write)"=44659694,"Latency Time (Write)"=0,"Bytes (Read)"=2816228335616,"Errors (Write)"=0,"Total Time (Read)"=14187806122409,"Latency Time (Read)"=0,"Retries (Read)"=0,"Errors (Read)"=0,"Total Time (Write)"=2002387797753,"Bytes (Write)"=1076447289344,"Operations (Read)"=103479285,"Retries (Write)"=0}
+  +-o APPLE SSD AP0512Z Media  <class IOMedia, id 0x100000947, registered, matched, active, busy 0 (139 ms), retain 13>
+        "BSD Name" = "disk0"
++-o IOBlockStorageDriver  <class IOBlockStorageDriver, id 0x100001628, registered, matched, active, busy 0 (21 ms), retain 8>
+  |   "Statistics" = {"Operations (Write)"=0,"Latency Time (Write)"=0,"Bytes (Read)"=1137388544,"Errors (Write)"=0,"Total Time (Read)"=39959546364,"Latency Time (Read)"=0,"Retries (Read)"=0,"Errors (Read)"=0,"Total Time (Write)"=0,"Bytes (Write)"=0,"Operations (Read)"=276508,"Retries (Write)"=0}
+  +-o Apple Disk Image Media  <class IOMedia, id 0x100001629, registered, matched, active, busy 0 (21 ms), retain 12>
+        "BSD Name" = "disk6"
++-o IOBlockStorageDriver  <class IOBlockStorageDriver, id 0x10003aedf, registered, matched, active, busy 0 (21 ms), retain 8>
+  |   "Statistics" = {"Operations (Write)"=3114,"Latency Time (Write)"=0,"Bytes (Read)"=3356424192,"Errors (Write)"=0,"Total Time (Read)"=6745615588,"Latency Time (Read)"=0,"Retries (Read)"=0,"Errors (Read)"=0,"Total Time (Write)"=2170134051,"Bytes (Write)"=2291687424,"Operations (Read)"=9127,"Retries (Write)"=0}
+  +-o Apple Disk Image Media  <class IOMedia, id 0x10003aee0, registered, matched, active, busy 0 (21 ms), retain 12>
+        "BSD Name" = "disk8"
++-o IOBlockStorageDriver  <class IOBlockStorageDriver, id 0x10000160d, registered, matched, active, busy 0 (19 ms), retain 8>
+  |   "Statistics" = {"Operations (Write)"=0,"Latency Time (Write)"=0,"Bytes (Read)"=133512192,"Errors (Write)"=0,"Total Time (Read)"=4416286216,"Latency Time (Read)"=0,"Retries (Read)"=0,"Errors (Read)"=0,"Total Time (Write)"=0,"Bytes (Write)"=0,"Operations (Read)"=4299,"Retries (Write)"=0}
+  +-o Apple disk image Media  <class IOMedia, id 0x10000160e, registered, matched, active, busy 0 (19 ms), retain 12>
+        "BSD Name" = "disk4"
+@net
+lo0 16384 <Link#1> 1218356 0 1539713009 1218356 0 1539713009 0
+gif0* 1280 <Link#2> 0 0 0 0 0 0 0
+stf0* 1280 <Link#3> 0 0 0 0 0 0 0
+anpi1 1500 <Link#4> 02:00:00:00:00:00 0 0 0 0 0 0 0
+anpi0 1500 <Link#5> 02:00:00:00:00:00 0 0 0 0 0 0 0
+en2 1500 <Link#6> 02:00:00:00:00:00 0 0 0 0 0 0 0
+en3 1500 <Link#7> 02:00:00:00:00:00 0 0 0 0 0 0 0
+en1 1500 <Link#8> 02:00:00:00:00:00 0 0 0 0 0 0 0
+en4 1500 <Link#9> 02:00:00:00:00:00 0 0 0 0 0 0 0
+bridge0 1500 <Link#11> 02:00:00:00:00:00 0 0 0 0 0 0 0
+ap1 1500 <Link#12> 02:00:00:00:00:00 0 0 0 0 0 0 0
+en0 1500 <Link#13> 02:00:00:00:00:00 157135048 0 165932942251 143956928 0 168482371873 0
+utun1 1380 <Link#17> 0 0 0 12 0 1526 0
+awdl0 1500 <Link#14> 02:00:00:00:00:00 66659 0 26494781 84627 0 65684774 0
+llw0 1500 <Link#15> 02:00:00:00:00:00 0 0 0 0 0 0 0
+utun2 1500 <Link#18> 0 0 0 1 0 80 0
+utun3 2000 <Link#19> 0 0 0 12 0 1526 0
+utun4 1000 <Link#20> 0 0 0 12 0 1526 0
+nan0* 1500 <Link#21> 02:00:00:00:00:00 0 0 0 56 0 8749 0
+utun6 1380 <Link#23> 114 0 15378 59 0 11032 0
+utun7 1380 <Link#24> 258 0 56398 137 0 48051 0
+utun8 1380 <Link#25> 0 0 0 12 0 1526 0
+utun9 1380 <Link#26> 0 0 0 12 0 1526 0
+utun14 1380 <Link#31> 370 0 93440 191 0 59473 0
+utun15 1380 <Link#32> 0 0 0 13 0 1586 0
+utun5 1500 <Link#37> 0 0 0 0 0 0 0
+utun10 1500 <Link#38> 0 0 0 0 0 0 0
+utun11 1500 <Link#39> 0 0 0 0 0 0 0
+utun12 1500 <Link#40> 0 0 0 0 0 0 0
+utun0 1280 <Link#44> 3732943 0 2316628880 1055399 0 139300566 0
+en5 1500 <Link#10> 02:00:00:00:00:00 0 0 0 7 0 706 0
+utun13* 1280 <Link#45> 0 0 0 0 0 0 0
+@gpu
++-o AGXAcceleratorG17G  <class AGXAcceleratorG17G, id 0x100000413, registered, matched, active, busy 0 (3467 ms), retain 91>
+      "PerformanceStatistics" = {"In use system memory (driver)"=0,"Alloc system memory"=5144559616,"Tiler Utilization %"=1,"recoveryCount"=0,"lastRecoveryTime"=0,"Renderer Utilization %"=1,"TiledSceneBytes"=1802240,"Device Utilization %"=1,"SplitSceneCount"=0,"Allocated PB Size"=197132288,"In use system memory"=853491712}
+      "model" = "Apple M5"
+      "gpu-core-count" = 10
+@battery
++-o AppleSmartBattery  <class AppleSmartBattery, id 0x10000098b, registered, matched, active, busy 0 (2 ms), retain 10>
+      "TimeRemaining" = 65535
+      "ExternalConnected" = Yes
+      "AvgTimeToEmpty" = 65535
+      "AdapterDetails" = {"IsWireless"=No,"AdapterID"=0,"AdapterVoltage"=20000,"FamilyCode"=18446744073172697098,"AdapterPowerTier"=2,"Watts"=90,"UsbHvcHvcIndex"=3,"Current"=4500,"PMUConfiguration"=3600,"UsbHvcMenu"=({"Index"=0,"MaxCurrent"=3000,"MaxVoltage"=5000},{"Index"=1,"MaxCurrent"=3000,"MaxVoltage"=9000},{"Index"=2,"MaxCurrent"=3000,"MaxVoltage"=15000},{"Index"=3,"MaxCurrent"=4500,"MaxVoltage"=20000}),"Description"="pd charger"}
+      "Voltage" = 13294
+      "PowerTelemetryData" = {"AccumulatedWallEnergyEstimate"=1104023268,"SystemEnergyConsumed"=1171,"SystemPowerInAccumulatorCount"=410882,"AdapterEfficiencyLoss"=18446744073709551509,"SystemLoad"=4217,"AccumulatedSystemLoad"=3808188271,"AccumulatedSystemEnergyConsumed"=840978999901,"SystemCurrentIn"=210,"WallEnergyEstimate"=1064,"AccumSystemEffectiveTotalLoadCount"=0,"SystemLoadAccumulatorCount"=835552,"AdapterEfficiencyLossAccumulatorCount"=409371,"AccumSystemEffectiveTotalLoad"=0,"SystemVoltageIn"=20025,"SystemPowerIn"=4217,"AccumulatedBatteryPower"=1089338857,"PowerTelemetryErrorCount"=0,"AccumulatedAdapterEfficiencyLoss"=1092437846229326,"SystemEffectiveTotalLoad"=0,"BatteryPowerAccumulatorCount"=82474,"AccumulatedSystemPowerIn"=3027525046412,"BatteryPower"=0,"AccumulatedBatteryDischarge"=18446744072680094516,"BatteryDischargeAccumulatorCount"=240624}
+      "MaxCapacity" = 100
+      "CurrentCapacity" = 100
+      "BatteryInstalled" = Yes
+      "CycleCount" = 86
+      "ChargerData" = {"NotChargingReason"=4194305,"SlowChargingReason"=0,"PMUConfigured"=3488,"PMUConfiguration"=3600,"TimeChargingThermallyLimited"=0,"IsCharging"=0}
+      "BatteryData" = {"FullChargeCapacity"=4623,"NominalChargeCapacity"=4750,"FullyCharged"=1,"AvgTimeToEmpty"=65535,"RemainingCapacity"=4623,"AbsoluteCapacity"=0,"MaxCapacity"=100,"DesignCapacity"=4629,"CurrentCapacity"=100,"BatteryPower"=0,"TrueRemainingCapacity"=0}
+      "AvgTimeToFull" = 65535
+      "InstantAmperage" = 0
+      "FullyCharged" = Yes
+      "Amperage" = 0
+      "IsCharging" = No
+@ps
+  PID  PPID  %CPU    RSS USER             COMM
+  547     1  19.3  81168 _mds_stores      mds_stores
+  783     1  18.5 213408 alex             mediaanalysisd
+  426     1  14.7 135808 _windowserver    WindowServer
+  705     1   6.9  66608 alex             ControlCenter
+48038     1   3.4  75120 alex             Monitor
+14690 14686   3.1 317440 alex             assistant
+18864 18461   2.0 206208 alex             assistant
+  638     1   1.2  47376 _driverkit       AppleCentauriAlpha
+45878 38797   1.1 104000 alex             App Helper (Renderer)
+  477     1   1.0   2384 root             clocksyncd
+59910     1   1.0  62352 root             vpn.network-extension
+53784 23701   0.9 532432 alex             Browser Helper (Renderer)
+39097 38797   0.7 465408 alex             App Helper (Renderer)
+ 1264     1   0.7  53904 alex             spotlightknowledged.importer
+  493     1   0.6  24192 root             airportd
+23701     1   0.4 377040 alex             Browser
+38797     1   0.4 445904 alex             App
+23707 23701   0.3 129536 alex             Browser Helper
+  713     1   0.3  13920 root             wifip2pd
+51920 51904   0.3 172336 alex             com.docker.backend
+56357     1   0.1  25056 alex             mdworker_shared
+  836     1   0.1  15872 alex             WiFiAgent
+    1     0   0.1  22544 root             launchd
+51006     1   0.1 319664 alex             Assistant
+24982     1   0.1  10064 root             configd
+53786 23701   0.0  52256 alex             Browser Helper (Renderer)
+53781 23701   0.0 129472 alex             Browser Helper (Renderer)
+53780 23701   0.0 181696 alex             Browser Helper (Renderer)
+53778 23701   0.0 157248 alex             Browser Helper (Renderer)
+53770 23701   0.0 197712 alex             Browser Helper (Renderer)
+53460     1   0.0   9072 alex             com.apple.iCloudHelper
+53286 23701   0.0 172528 alex             Browser Helper (Renderer)
+53284 23701   0.0 178464 alex             Browser Helper (Renderer)
+53277 23701   0.0  74800 alex             Browser Helper (Renderer)
+53276 23701   0.0 524464 alex             Browser Helper (Renderer)
+53244 23701   0.0  72464 alex             Browser Helper (Renderer)
+53085     1   0.0   4944 alex             biomesyncd
+52721     1   0.0   1024 root             MTLCompilerService
+52640 52577   0.0  99552 alex             Docker Desktop Helper (Renderer)
+52633     1   0.0   4272 alex             SetStoreUpdateService
+@cpu
+  3  3 93  1.72 2.74 2.94
+@@end

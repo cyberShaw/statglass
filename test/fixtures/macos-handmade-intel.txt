@@ -1,0 +1,68 @@
+# Hand-made test fixture: Intel MacBook Pro (4096-byte pages, raw battery mAh, charging, pressure=warning)
+@@frame 0
+@clock
+1765700000000
+@os
+ProductName:		macOS
+ProductVersion:		15.4
+BuildVersion:		24E248
+kern.boottime: { sec = 1765600000, usec = 500000 } Fri Dec 13 00:00:00 2026
+machdep.cpu.brand_string: Intel(R) Core(TM) i9-9980HK CPU @ 2.40GHz
+hw.model: MacBookPro16,1
+hw.memsize: 17179869184
+hw.ncpu: 16
+24.4.0 x86_64
+intel-mbp.local
+@load
+{ 3.45 2.90 2.50 }
+@mem
+Mach Virtual Memory Statistics: (page size of 4096 bytes)
+Pages wired down:                             655360.
+Pages purgeable:                               16384.
+File-backed pages:                           1048576.
+Anonymous pages:                             2097152.
+Pages occupied by compressor:                 524288.
+hw.memsize: 17179869184
+kern.memorystatus_vm_pressure_level: 2
+kern.memorystatus_level: 28
+vm.swapusage: total = 4096.00M  used = 1280.50M  free = 2815.50M  (encrypted)
+@df
+Filesystem 1024-blocks Used Available Capacity Mounted on
+/dev/disk1s1 976762584 20000000 300000000 7% /
+/dev/disk1s5 976762584 650000000 300000000 69% /System/Volumes/Data
+devfs 200 200 0 100% /dev
+@disk
++-o IOBlockStorageDriver  <class IOBlockStorageDriver, id 0x100000400, registered, matched, active, busy 0 (10 ms), retain 8>
+  |   "Statistics" = {"Bytes (Read)"=50000000000,"Bytes (Write)"=25000000000}
+  +-o APPLE SSD AP1024N Media  <class IOMedia, id 0x100000401, registered, matched, active, busy 0 (10 ms), retain 13>
+        "BSD Name" = "disk0"
+@net
+lo0 16384 <Link#1> 1000 0 500000 1000 0 500000 0
+en0 1500 <Link#4> 02:00:00:00:00:10 90000 0 120000000 60000 0 45000000 0
+@gpu
++-o AMDRadeonX6000_AMDRadeonX6000Accelerator  <class AMDRadeonX6000Accelerator, id 0x100000500, registered, matched, active, busy 0 (5 ms), retain 12>
+      "PerformanceStatistics" = {"Device Utilization %"=42,"Renderer Utilization %"=35,"Tiler Utilization %"=10,"In use system memory"=536870912}
+      "model" = "AMD Radeon Pro 5500M"
+@battery
++-o AppleSmartBattery  <class AppleSmartBattery, id 0x100000600, registered, matched, active, busy 0 (2 ms), retain 8>
+      "BatteryInstalled" = Yes
+      "ExternalConnected" = Yes
+      "IsCharging" = Yes
+      "FullyCharged" = No
+      "CurrentCapacity" = 3200
+      "MaxCapacity" = 6400
+      "AppleRawMaxCapacity" = 6400
+      "DesignCapacity" = 8790
+      "CycleCount" = 412
+      "Temperature" = 3350
+      "Voltage" = 12400
+      "Amperage" = 2500
+      "AvgTimeToEmpty" = 65535
+      "AvgTimeToFull" = 45
+      "AdapterDetails" = {"Watts"=96,"Description"="usb-c power adapter"}
+@ps
+  PID  PPID  %CPU    RSS USER             COMM
+  101     1 142.5 524288 alex             clang
+@cpu
+ 28 11 61  3.45 2.90 2.50
+@@end

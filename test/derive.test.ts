@@ -31,7 +31,6 @@ describe("cpu", () => {
           { usage: 10, cluster: "efficiency" },
         ],
         clusters: { super: 80, efficiency: 10 },
-        mhz: undefined,
       },
     });
   });
@@ -72,6 +71,17 @@ describe("disk and network rates", () => {
     expect(s.net.ok && s.net.value.interfaces.map((i) => i.iface)).toEqual(["en0", "utun4"]);
     expect(s.net.ok && s.net.value.rx).toBe(100);
     expect(s.diskIo.ok && s.diskIo.value.read).toBe(100);
+  });
+
+  it("does not count a disk image on top of the disk that stores it", () => {
+    const disks = (n: number) =>
+      ok([
+        { device: "disk0", read: n, write: n },
+        { device: "disk8", read: n, write: n, virtual: true },
+      ]);
+    const s = derive(sample(1000, { diskIo: disks(0) }), sample(2000, { diskIo: disks(500) }), 99);
+    expect(s.diskIo.ok && s.diskIo.value).toMatchObject({ read: 500, write: 500 });
+    expect(s.diskIo.ok && s.diskIo.value.devices[1].virtual).toBe(true);
   });
 
   it("gives no rate across a sleep or a long stall", () => {

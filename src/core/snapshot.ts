@@ -52,6 +52,8 @@ export type CpuSample = {
   percent?: { user: number; system: number };
   /** Average speed per cluster in MHz. */
   mhz?: Partial<Record<Cluster, number>>;
+  /** Average speed of all cores in MHz, for machines without core types. */
+  averageMhz?: number;
 };
 
 /** Bytes throughout. */
@@ -80,7 +82,13 @@ export type Volume = {
 };
 
 /** Running byte totals since boot. */
-export type DiskCounter = { device: string; read: number; write: number };
+export type DiskCounter = {
+  device: string;
+  read: number;
+  write: number;
+  /** A disk image or similar, stored on another disk in the list. Its traffic is already counted there. */
+  virtual?: boolean;
+};
 export type NetCounter = { iface: string; rx: number; tx: number };
 
 export type Gpu = {
@@ -129,7 +137,7 @@ export type Process = {
   ppid?: number;
   name: string;
   user?: string;
-  /** Percent of one core, so it can pass 100. */
+  /** Percent of one core since the last reading, so it can pass 100. The first reading is an average since it started. */
   cpu: number;
   /** Resident memory in bytes. */
   memory: number;
@@ -167,10 +175,11 @@ export type Cpu = {
   cores: CoreUsage[];
   clusters: Partial<Record<Cluster, number>>;
   mhz?: Partial<Record<Cluster, number>>;
+  averageMhz?: number;
 };
 
 /** Bytes per second. */
-export type DiskRate = { device: string; read: number; write: number };
+export type DiskRate = { device: string; read: number; write: number; virtual?: boolean };
 export type NetRate = { iface: string; rx: number; tx: number };
 
 /** What the screens show. */

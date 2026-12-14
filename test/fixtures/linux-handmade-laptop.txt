@@ -1,0 +1,168 @@
+# Hand-made fixture: ARM64 laptop/board with device-tree model, older meminfo without MemAvailable, df -kP + /proc/mounts, thermal fallback, battery, AMD GPU, and BusyBox + /proc/pid/stat processes.
+@@frame 0
+@clock
+1000.00 3500.00
+@os
+NAME="PostmarketOS"
+VERSION_ID="24.06"
+uname=Linux 6.6.32-arm64 aarch64
+host=pine-laptop
+clktck=100
+pagesize=4096
+btime 1797210000
+@cpuinfo
+Hardware	: Rockchip RK3588
+dtmodel=Pinebook Pro Demo
+@cpu
+cpu  10000 500 3000 80000 200 50 100 0 0 0
+cpu0 2500 125 750 20000 50 10 25 0 0 0
+cpu1 2500 125 750 20000 50 10 25 0 0 0
+cpu2 2500 125 750 20000 50 15 25 0 0 0
+cpu3 2500 125 750 20000 50 15 25 0 0 0
+@load
+0.85 0.60 0.40 2/190 412
+@mem
+MemTotal:        8192000 kB
+MemFree:         2000000 kB
+Buffers:          200000 kB
+Cached:          1800000 kB
+SReclaimable:     100000 kB
+SwapTotal:       2097152 kB
+SwapFree:        1048576 kB
+@psi
+some avg10=45.00 avg60=20.00 avg300=5.00 total=90000
+full avg10=12.00 avg60=3.00 avg300=1.00 total=20000
+@df
+Filesystem     1024-blocks    Used Available Capacity Mounted on
+/dev/mmcblk0p2   119537664 40000000  79537664      34% /
+/dev/sda1        244190208 100000000 144190208      41% /media/user/My Drive
+tmpfs              4096000     1000   4095000       1% /tmp
+@mounts
+/dev/mmcblk0p2 / ext4 rw,relatime 0 0
+/dev/sda1 /media/user/My\040Drive exfat rw,relatime 0 0
+tmpfs /tmp tmpfs rw,nosuid,nodev 0 0
+@disk
+ 179       0 mmcblk0 10000 0 800000 500 4000 0 200000 300 0 400 800
+   8       0 sda 2000 0 160000 100 500 0 40000 40 0 80 140
+@net
+Inter-|   Receive                                                |  Transmit
+ face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
+    lo: 1000 10 0 0 0 0 0 0 1000 10 0 0 0 0 0 0
+ wlan0: 10000000 8000 0 0 0 0 0 0 2000000 3000 0 0 0 0 0 0
+@temp
+thermal	thermal_zone0	soc-thermal		51200
+thermal	thermal_zone1	gpu-thermal		48500
+@fan
+@power
+dev=AC
+POWER_SUPPLY_NAME=AC
+POWER_SUPPLY_TYPE=Mains
+POWER_SUPPLY_ONLINE=0
+dev=hidpp_battery_0
+POWER_SUPPLY_NAME=hidpp_battery_0
+POWER_SUPPLY_TYPE=Battery
+POWER_SUPPLY_SCOPE=Device
+POWER_SUPPLY_CAPACITY=90
+POWER_SUPPLY_STATUS=Discharging
+dev=BAT0
+POWER_SUPPLY_NAME=BAT0
+POWER_SUPPLY_TYPE=Battery
+POWER_SUPPLY_PRESENT=1
+POWER_SUPPLY_SCOPE=System
+POWER_SUPPLY_STATUS=Discharging
+POWER_SUPPLY_CAPACITY=72
+POWER_SUPPLY_CYCLE_COUNT=145
+POWER_SUPPLY_ENERGY_NOW=36000000
+POWER_SUPPLY_ENERGY_FULL=48000000
+POWER_SUPPLY_ENERGY_FULL_DESIGN=50000000
+POWER_SUPPLY_POWER_NOW=12000000
+POWER_SUPPLY_TEMP=312
+@freq
+1800000
+1800000
+1400000
+1400000
+@gpu
+drm=/sys/class/drm/card0/device
+name=AMD Radeon Graphics
+gpu_busy_percent=35
+mem_info_vram_used=536870912
+mem_info_vram_total=2147483648
+temp1_input=49000
+power1_average=8500000
+freq1_input=1200000000
+@ps
+1	0	70	-	100	300	root	sh
+210	1	1200	-	1000	4096	demo	sway
+310	210	250	-	5000	2048	demo	worker (bg)
+@@end
+@@frame 1
+@clock
+1002.00 3507.00
+@cpu
+cpu  10150 500 3050 80600 200 50 100 0 0 0
+cpu0 2550 125 765 20135 50 10 25 0 0 0
+cpu1 2550 125 765 20135 50 10 25 0 0 0
+cpu2 2525 125 760 20165 50 15 25 0 0 0
+cpu3 2525 125 760 20165 50 15 25 0 0 0
+@load
+0.90 0.62 0.41 2/190 415
+@mem
+MemTotal:        8192000 kB
+MemFree:         1980000 kB
+Buffers:          200000 kB
+Cached:          1800000 kB
+SReclaimable:     100000 kB
+SwapTotal:       2097152 kB
+SwapFree:        1048576 kB
+@df
+Filesystem     1024-blocks    Used Available Capacity Mounted on
+/dev/mmcblk0p2   119537664 40000000  79537664      34% /
+@mounts
+/dev/mmcblk0p2 / ext4 rw,relatime 0 0
+@disk
+ 179       0 mmcblk0 10020 0 801600 510 4010 0 200800 310 0 410 820
+   8       0 sda 2000 0 160000 100 500 0 40000 40 0 80 140
+@net
+Inter-|   Receive                                                |  Transmit
+ face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
+    lo: 1000 10 0 0 0 0 0 0 1000 10 0 0 0 0 0 0
+ wlan0: 10040000 8030 0 0 0 0 0 0 2010000 3010 0 0 0 0 0 0
+@temp
+thermal	thermal_zone0	soc-thermal		52000
+@fan
+@power
+dev=AC
+POWER_SUPPLY_NAME=AC
+POWER_SUPPLY_TYPE=Mains
+POWER_SUPPLY_ONLINE=1
+POWER_SUPPLY_INPUT_POWER_LIMIT=65000000
+dev=BAT0
+POWER_SUPPLY_NAME=BAT0
+POWER_SUPPLY_TYPE=Battery
+POWER_SUPPLY_PRESENT=1
+POWER_SUPPLY_SCOPE=System
+POWER_SUPPLY_STATUS=Charging
+POWER_SUPPLY_CAPACITY=73
+POWER_SUPPLY_CYCLE_COUNT=145
+POWER_SUPPLY_ENERGY_NOW=36500000
+POWER_SUPPLY_ENERGY_FULL=48000000
+POWER_SUPPLY_ENERGY_FULL_DESIGN=50000000
+POWER_SUPPLY_POWER_NOW=23000000
+POWER_SUPPLY_TEMP=320
+@freq
+2000000
+2000000
+@gpu
+drm=/sys/class/drm/card0/device
+gpu_busy_percent=40
+mem_info_vram_used=600000000
+mem_info_vram_total=2147483648
+temp1_input=50500
+power1_input=9000000
+freq1_input=1350000000
+@ps
+1	0	70	0	100	300	root	sh
+210	1	1350	150	1000	4096	demo	sway
+310	210	250	0	5000	2048	demo	worker (bg)
+@@end

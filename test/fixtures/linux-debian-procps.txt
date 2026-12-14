@@ -1,0 +1,309 @@
+@@frame 0
+@clock
+880.49 8760.78
+@os
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+NAME="Debian GNU/Linux"
+VERSION_ID="13"
+VERSION="13 (trixie)"
+VERSION_CODENAME=trixie
+DEBIAN_VERSION_FULL=13.8
+ID=debian
+HOME_URL="https://www.debian.org/"
+SUPPORT_URL="https://www.debian.org/support"
+BUG_REPORT_URL="https://bugs.debian.org/"
+uname=Linux 6.10.14-linuxkit aarch64
+host=box
+clktck=100
+pagesize=4096
+btime 1797218566
+@cpuinfo
+@cpu
+cpu  2137 0 662 876080 355 0 583 0 0 0
+cpu0 331 0 67 87341 38 0 393 0 0 0
+cpu1 232 0 69 87569 67 0 97 0 0 0
+cpu2 325 0 73 87497 49 0 45 0 0 0
+cpu3 78 0 63 87755 46 0 19 0 0 0
+cpu4 287 0 68 87542 32 0 10 0 0 0
+cpu5 303 0 66 87540 21 0 6 0 0 0
+cpu6 103 0 61 87746 39 0 3 0 0 0
+cpu7 95 0 59 87754 19 0 2 0 0 0
+cpu8 231 0 63 87617 21 0 3 0 0 0
+cpu9 145 0 67 87715 19 0 2 0 0 0
+@load
+0.23 0.22 0.14 2/287 29
+@mem
+MemTotal:        8025424 kB
+MemFree:         7085232 kB
+MemAvailable:    7468240 kB
+Buffers:           31460 kB
+Cached:           486764 kB
+SwapCached:            0 kB
+Active:           506564 kB
+Inactive:         285416 kB
+Active(anon):     274364 kB
+Inactive(anon):        0 kB
+Active(file):     232200 kB
+Inactive(file):   285416 kB
+Unevictable:           0 kB
+Mlocked:               0 kB
+SwapTotal:       1048572 kB
+SwapFree:        1048572 kB
+Zswap:                 0 kB
+Zswapped:              0 kB
+Dirty:               232 kB
+Writeback:             0 kB
+AnonPages:        251060 kB
+Mapped:           156612 kB
+Shmem:               608 kB
+KReclaimable:      23848 kB
+Slab:              66780 kB
+SReclaimable:      23848 kB
+SUnreclaim:        42932 kB
+KernelStack:        4720 kB
+PageTables:         2200 kB
+SecPageTables:         0 kB
+NFS_Unstable:          0 kB
+Bounce:                0 kB
+WritebackTmp:          0 kB
+CommitLimit:     5061284 kB
+Committed_AS:     847352 kB
+VmallocTotal:   135288315904 kB
+VmallocUsed:        5232 kB
+VmallocChunk:          0 kB
+Percpu:             2680 kB
+AnonHugePages:    172032 kB
+ShmemHugePages:        0 kB
+ShmemPmdMapped:        0 kB
+FileHugePages:         0 kB
+FilePmdMapped:         0 kB
+HugePages_Total:       0
+HugePages_Free:        0
+HugePages_Rsvd:        0
+HugePages_Surp:        0
+Hugepagesize:       2048 kB
+Hugetlb:               0 kB
+@psi
+some avg10=0.00 avg60=0.00 avg300=0.00 total=0
+full avg10=0.00 avg60=0.00 avg300=0.00 total=0
+@df
+Filesystem     Type    1024-blocks    Used Available Capacity Mounted on
+overlay        overlay   474044488 1335708 448555132       1% /
+tmpfs          tmpfs         65536       0     65536       0% /dev
+shm            tmpfs         65536       0     65536       0% /dev/shm
+/dev/vda1      ext4      474044488 1335708 448555132       1% /etc/hosts
+tmpfs          tmpfs       4012712       0   4012712       0% /proc/scsi
+tmpfs          tmpfs       4012712       0   4012712       0% /sys/firmware
+@disk
+   1       0 ram0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   1       1 ram1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   1       2 ram2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   1       3 ram3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   1       4 ram4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   1       5 ram5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   1       6 ram6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   1       7 ram7 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   1       8 ram8 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   1       9 ram9 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   1      10 ram10 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   1      11 ram11 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   1      12 ram12 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   1      13 ram13 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   1      14 ram14 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   1      15 ram15 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   7       0 loop0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   7       1 loop1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   7       2 loop2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   7       3 loop3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   7       4 loop4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   7       5 loop5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   7       6 loop6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   7       7 loop7 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43       0 nbd0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43      32 nbd1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43      64 nbd2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43      96 nbd3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43     128 nbd4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43     160 nbd5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43     192 nbd6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43     224 nbd7 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43     256 nbd8 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43     288 nbd9 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43     320 nbd10 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43     352 nbd11 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43     384 nbd12 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43     416 nbd13 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43     448 nbd14 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43     480 nbd15 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+ 254       0 vda 398 252 8650 481 14444 15512 804424 5292 0 2030 7057 5271 0 948464536 709 5111 574
+ 254       1 vda1 327 252 6290 140 14444 15512 804424 5292 0 1781 6142 5271 0 948464536 709 0 0
+ 254      16 vdb 3303 0 477296 2836 0 0 0 0 0 1621 2836 0 0 0 0 0 0
+@net
+Inter-|   Receive                                                |  Transmit
+ face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
+    lo:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+ tunl0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+  gre0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+gretap0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+erspan0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+ip_vti0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+ip6_vti0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+  sit0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+ip6tnl0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+ip6gre0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+  eth0:     388       4    0    0    0     0          0         0       42       1    0    0    0     0       0          0
+@temp
+@fan
+@power
+@freq
+@gpu
+@ps
+1	0	7	-	88040	361	root	sh
+7	1	0	-	88042	290	root	sleep
+@@end
+@@frame 1
+@clock
+881.50 8769.84
+@cpu
+cpu  2238 0 662 876985 355 0 583 0 0 0
+cpu0 332 0 67 87441 38 0 393 0 0 0
+cpu1 232 0 69 87670 67 0 97 0 0 0
+cpu2 325 0 74 87597 49 0 45 0 0 0
+cpu3 78 0 64 87856 46 0 19 0 0 0
+cpu4 388 0 68 87542 32 0 10 0 0 0
+cpu5 303 0 66 87641 21 0 6 0 0 0
+cpu6 103 0 61 87846 39 0 3 0 0 0
+cpu7 95 0 59 87854 19 0 2 0 0 0
+cpu8 231 0 63 87717 21 0 3 0 0 0
+cpu9 145 0 67 87816 19 0 2 0 0 0
+@load
+0.23 0.22 0.14 2/287 55
+@mem
+MemTotal:        8025424 kB
+MemFree:         7094972 kB
+MemAvailable:    7477980 kB
+Buffers:           31460 kB
+Cached:           486764 kB
+SwapCached:            0 kB
+Active:           506672 kB
+Inactive:         285416 kB
+Active(anon):     274472 kB
+Inactive(anon):        0 kB
+Active(file):     232200 kB
+Inactive(file):   285416 kB
+Unevictable:           0 kB
+Mlocked:               0 kB
+SwapTotal:       1048572 kB
+SwapFree:        1048572 kB
+Zswap:                 0 kB
+Zswapped:              0 kB
+Dirty:               232 kB
+Writeback:             0 kB
+AnonPages:        250932 kB
+Mapped:           156568 kB
+Shmem:               608 kB
+KReclaimable:      23848 kB
+Slab:              66840 kB
+SReclaimable:      23848 kB
+SUnreclaim:        42992 kB
+KernelStack:        4656 kB
+PageTables:         2124 kB
+SecPageTables:         0 kB
+NFS_Unstable:          0 kB
+Bounce:                0 kB
+WritebackTmp:          0 kB
+CommitLimit:     5061284 kB
+Committed_AS:     847352 kB
+VmallocTotal:   135288315904 kB
+VmallocUsed:        5232 kB
+VmallocChunk:          0 kB
+Percpu:             2680 kB
+AnonHugePages:    172032 kB
+ShmemHugePages:        0 kB
+ShmemPmdMapped:        0 kB
+FileHugePages:         0 kB
+FilePmdMapped:         0 kB
+HugePages_Total:       0
+HugePages_Free:        0
+HugePages_Rsvd:        0
+HugePages_Surp:        0
+Hugepagesize:       2048 kB
+Hugetlb:               0 kB
+@psi
+some avg10=0.00 avg60=0.00 avg300=0.00 total=0
+full avg10=0.00 avg60=0.00 avg300=0.00 total=0
+@df
+Filesystem     Type    1024-blocks    Used Available Capacity Mounted on
+overlay        overlay   474044488 1335708 448555132       1% /
+tmpfs          tmpfs         65536       0     65536       0% /dev
+shm            tmpfs         65536       0     65536       0% /dev/shm
+/dev/vda1      ext4      474044488 1335708 448555132       1% /etc/hosts
+tmpfs          tmpfs       4012712       0   4012712       0% /proc/scsi
+tmpfs          tmpfs       4012712       0   4012712       0% /sys/firmware
+@disk
+   1       0 ram0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   1       1 ram1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   1       2 ram2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   1       3 ram3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   1       4 ram4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   1       5 ram5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   1       6 ram6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   1       7 ram7 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   1       8 ram8 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   1       9 ram9 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   1      10 ram10 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   1      11 ram11 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   1      12 ram12 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   1      13 ram13 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   1      14 ram14 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   1      15 ram15 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   7       0 loop0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   7       1 loop1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   7       2 loop2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   7       3 loop3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   7       4 loop4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   7       5 loop5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   7       6 loop6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+   7       7 loop7 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43       0 nbd0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43      32 nbd1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43      64 nbd2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43      96 nbd3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43     128 nbd4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43     160 nbd5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43     192 nbd6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43     224 nbd7 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43     256 nbd8 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43     288 nbd9 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43     320 nbd10 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43     352 nbd11 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43     384 nbd12 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43     416 nbd13 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43     448 nbd14 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  43     480 nbd15 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+ 254       0 vda 398 252 8650 481 14447 15512 804432 5292 0 2030 7057 5271 0 948464536 709 5113 574
+ 254       1 vda1 327 252 6290 140 14447 15512 804432 5292 0 1781 6142 5271 0 948464536 709 0 0
+ 254      16 vdb 3303 0 477296 2836 0 0 0 0 0 1621 2836 0 0 0 0 0 0
+@net
+Inter-|   Receive                                                |  Transmit
+ face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
+    lo:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+ tunl0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+  gre0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+gretap0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+erspan0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+ip_vti0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+ip6_vti0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+  sit0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+ip6tnl0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+ip6gre0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+  eth0:     820       8    0    0    0     0          0         0       84       2    0    0    0     0       0          0
+@temp
+@fan
+@power
+@freq
+@gpu
+@ps
+1	0	108	101	88040	361	root	sh
+7	1	0	0	88042	290	root	sleep
+@@end
