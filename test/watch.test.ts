@@ -6,7 +6,6 @@ import { RANGE, historyCard } from "../src/charts/history";
 import { chartTheme } from "../src/charts/theme";
 import { LOG_KEYS, type LogRow, formatRow, logRow, parseRows, summarize } from "../src/core/log";
 import { type Snapshot, emptySample, missing, ok } from "../src/core/snapshot";
-import { figure, titleOf } from "../src/menubar/title";
 
 const ALL = new Set<Topic>(["cpu", "memory", "disk", "temperature", "battery", "machine"]);
 const MIN = 60_000;
@@ -138,19 +137,5 @@ describe("history log", () => {
     expect(card.alt).toContain("CPU 42% on average");
     expect(historyCard(chartTheme("dark"), { ...o, rows: [] })).toBeUndefined();
     expect(RANGE.hour.slots).toBeLessThanOrEqual(60);
-  });
-});
-
-describe("menu bar title", () => {
-  const show = (kind: Parameters<typeof figure>[0]) => ({ kind, shown: figure(kind, snap(), {}, DEFAULT_LIMITS)! });
-  it("names percentages only when there are several", () => {
-    expect(titleOf([show("cpu")])).toBe("42%");
-    expect(titleOf([show("cpu"), show("memory")])).toBe("CPU 42%  MEM 80%");
-    expect(titleOf([show("cpu"), show("network")])).toBe("42%  ↓2.1M ↑0K");
-    expect(titleOf([show("diskFree")])).toBe("75 GB");
-  });
-  it("leaves out what is not reported", () => {
-    expect(figure("gpu", snap(), {}, DEFAULT_LIMITS)).toBeUndefined();
-    expect(figure("battery", snap(), {}, DEFAULT_LIMITS)).toBeUndefined();
   });
 });

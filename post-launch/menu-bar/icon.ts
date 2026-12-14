@@ -1,7 +1,7 @@
 // The menu bar icon: one small glass vessel, as full as the value beside it. Adapted from Limitglass. Pure.
-import { f } from "../charts/svg";
-import type { Level } from "../charts/theme";
-import { svgDataUri } from "../core/encoding";
+import { f } from "../../src/charts/svg";
+import type { Level } from "../../src/charts/theme";
+import { svgDataUri } from "../../src/core/encoding";
 
 type Colors = { ink: string; high: string; critical: string };
 const LIGHT: Colors = { ink: "#1d1d1f", high: "#C77700", critical: "#D70015" };

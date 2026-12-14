@@ -11,18 +11,19 @@ import {
   openCommandPreferences,
 } from "@raycast/api";
 import { useEffect, useState } from "react";
-import { levels, problems } from "../alerts/problems";
-import { when } from "../charts/history";
-import type { Level } from "../charts/theme";
-import { memorySize, percent, rate, storageSize, temperature, watts } from "../core/format";
-import { hottest } from "../core/history";
-import type { Pane } from "../core/panes";
-import { valueOf } from "../core/snapshot";
-import { vesselIcon } from "../menubar/icon";
-import { type Figure, figure, titleOf } from "../menubar/title";
-import { type Target, parseMachines } from "../remote/target";
-import { type Latest, latest, readForMenu, readRemote, saveLatest } from "../store/readings";
-import { type Prefs, readPrefs } from "./prefs";
+import { levels, problems } from "../../src/alerts/problems";
+import { when } from "../../src/charts/history";
+import type { Level } from "../../src/charts/theme";
+import { memorySize, percent, rate, storageSize, temperature, watts } from "../../src/core/format";
+import { hottest } from "../../src/core/history";
+import type { Pane } from "../../src/core/panes";
+import { valueOf } from "../../src/core/snapshot";
+import { vesselIcon } from "./icon";
+import { readForMenu } from "./reading";
+import { type Figure, figure, titleOf } from "./title";
+import { type Target, parseMachines } from "../../src/remote/target";
+import { type Latest, latest, readRemote, saveLatest } from "../../src/store/readings";
+import { type Prefs, readPrefs } from "../../src/ui/prefs";
 
 /** The background check reads remote machines every minute. Only without it does a menu have to ask them itself. */
 const REMOTE_FRESH_MS = 100_000;
@@ -212,7 +213,6 @@ export function StatMenu({ figures, machines }: { figures: Figure[]; machines?: 
         <MenuBarExtra.Item
           title="Change What Is Shown…"
           icon={Icon.Gear}
-          shortcut={{ modifiers: ["cmd"], key: "," }}
           onAction={openCommandPreferences}
         />
       </MenuBarExtra.Section>

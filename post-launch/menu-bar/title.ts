@@ -1,10 +1,10 @@
 // What a menu bar item says beside its icon. Pure.
-import type { Limits } from "../alerts/limits";
-import { levels, mainVolume } from "../alerts/problems";
-import type { Level } from "../charts/theme";
-import { percent, scaled, temperature, watts } from "../core/format";
-import { type History, gpuUsage, hottest } from "../core/history";
-import { type Snapshot, valueOf } from "../core/snapshot";
+import type { Limits } from "../../src/alerts/limits";
+import { levels, mainVolume } from "../../src/alerts/problems";
+import type { Level } from "../../src/charts/theme";
+import { percent, scaled, temperature, watts } from "../../src/core/format";
+import { type History, gpuUsage, hottest } from "../../src/core/history";
+import { type Snapshot, valueOf } from "../../src/core/snapshot";
 
 const FIGURES = ["cpu", "gpu", "memory", "disk", "diskFree", "temperature", "network", "power", "battery"] as const;
 export type Figure = (typeof FIGURES)[number];

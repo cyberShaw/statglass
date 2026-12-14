@@ -12,5 +12,5 @@
     "jsx": "react-jsx",
     "resolveJsonModule": true
   },
-  "include": ["src/**/*", "test/**/*", "raycast-env.d.ts"]
+  "include": ["src/**/*", "test/**/*", "post-launch/**/*", "raycast-env.d.ts"]
 }

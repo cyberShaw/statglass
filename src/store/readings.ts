@@ -1,4 +1,4 @@
-// Single readings for the menu bar and the background check, which run for a moment and then end.
+// Single readings for the background check, which runs for a moment and then ends.
 import { derive } from "../core/derive";
 import { type History, record } from "../core/history";
 import { run } from "../core/proc";
@@ -13,12 +13,12 @@ import { fileName, readJson, writeJson } from "./files";
 
 export type Outcome = { snapshot: Snapshot } | { failure: Trouble };
 
-/** The last reading of a machine, shared by every menu bar item and the background check. */
+/** The last reading of a machine, kept between runs of the background check. */
 export type Latest = { at: number; snapshot?: Snapshot; history?: History; failure?: Trouble };
 const latestFile = (id: string) => `latest-${fileName(id)}.json`;
 export const latest = (id: string) => readJson<Latest>(latestFile(id));
 
-/** Keeps the last good snapshot beside a failure, so a menu can say how old its figures are. */
+/** Keeps the last good snapshot beside a failure. */
 export function saveLatest(id: string, outcome: Outcome, history?: History): Latest {
   const at = Date.now();
   const next: Latest =
@@ -95,28 +95,6 @@ export async function readLocal(who: string, processes: number, maxGapMs: number
   // The process list is long, and the next comparison does not need it.
   writeJson(file, { receivedAt: now, sample: { ...sample, processes: { ok: false, reason: "" } } } satisfies Saved);
   return { snapshot: derive(before, sample, now, maxGapMs) };
-}
-
-/** Menu bar items refresh together. Whoever comes first reads, and the others use that. */
-const SHARE_MS = 6000;
-
-export async function readForMenu(withProcesses: boolean): Promise<Latest | undefined> {
-  const fresh = () => {
-    const l = latest("local");
-    return l?.snapshot && Date.now() - l.at < SHARE_MS && (!withProcesses || l.snapshot.processes.ok) ? l : undefined;
-  };
-  const known = fresh();
-  if (known) return known;
-  const claim = readJson<{ at: number }>("reading.json");
-  if (claim && Date.now() - claim.at < 2500 && !withProcesses) {
-    await new Promise((resolve) => setTimeout(resolve, 1200));
-    const shared = fresh();
-    if (shared) return shared;
-  }
-  writeJson("reading.json", { at: Date.now() });
-  const outcome = await readLocal("menu", withProcesses ? 40 : 0, 90_000);
-  const history = "snapshot" in outcome ? record(latest("local")?.history ?? {}, outcome.snapshot) : undefined;
-  return saveLatest("local", outcome, history);
 }
 
 /** For judging one reading that already is an average, or one that is checked again before anyone is told. */

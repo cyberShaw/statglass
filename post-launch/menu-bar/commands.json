@@ -1,0 +1,199 @@
+[
+  {
+    "name": "menu-bar",
+    "title": "Menu Bar",
+    "subtitle": "Statglass",
+    "description": "This Mac's most important figures in the menu bar, with your other machines in its menu.",
+    "mode": "menu-bar",
+    "interval": "10s",
+    "keywords": ["cpu", "memory", "stats"],
+    "preferences": [
+      {
+        "name": "first",
+        "type": "dropdown",
+        "required": false,
+        "title": "First Figure",
+        "description": "Shown beside the glass, which fills with it.",
+        "default": "cpu",
+        "data": [
+          {
+            "title": "None",
+            "value": "none"
+          },
+          {
+            "title": "CPU",
+            "value": "cpu"
+          },
+          {
+            "title": "GPU",
+            "value": "gpu"
+          },
+          {
+            "title": "Memory",
+            "value": "memory"
+          },
+          {
+            "title": "Disk Used",
+            "value": "disk"
+          },
+          {
+            "title": "Disk Free",
+            "value": "diskFree"
+          },
+          {
+            "title": "Temperature",
+            "value": "temperature"
+          },
+          {
+            "title": "Network",
+            "value": "network"
+          },
+          {
+            "title": "Power",
+            "value": "power"
+          },
+          {
+            "title": "Battery",
+            "value": "battery"
+          }
+        ]
+      },
+      {
+        "name": "second",
+        "type": "dropdown",
+        "required": false,
+        "title": "Second Figure",
+        "description": "Shown after the first one.",
+        "default": "none",
+        "data": [
+          {
+            "title": "None",
+            "value": "none"
+          },
+          {
+            "title": "CPU",
+            "value": "cpu"
+          },
+          {
+            "title": "GPU",
+            "value": "gpu"
+          },
+          {
+            "title": "Memory",
+            "value": "memory"
+          },
+          {
+            "title": "Disk Used",
+            "value": "disk"
+          },
+          {
+            "title": "Disk Free",
+            "value": "diskFree"
+          },
+          {
+            "title": "Temperature",
+            "value": "temperature"
+          },
+          {
+            "title": "Network",
+            "value": "network"
+          },
+          {
+            "title": "Power",
+            "value": "power"
+          },
+          {
+            "title": "Battery",
+            "value": "battery"
+          }
+        ]
+      },
+      {
+        "name": "third",
+        "type": "dropdown",
+        "required": false,
+        "title": "Third Figure",
+        "description": "Shown after the second one.",
+        "default": "none",
+        "data": [
+          {
+            "title": "None",
+            "value": "none"
+          },
+          {
+            "title": "CPU",
+            "value": "cpu"
+          },
+          {
+            "title": "GPU",
+            "value": "gpu"
+          },
+          {
+            "title": "Memory",
+            "value": "memory"
+          },
+          {
+            "title": "Disk Used",
+            "value": "disk"
+          },
+          {
+            "title": "Disk Free",
+            "value": "diskFree"
+          },
+          {
+            "title": "Temperature",
+            "value": "temperature"
+          },
+          {
+            "title": "Network",
+            "value": "network"
+          },
+          {
+            "title": "Power",
+            "value": "power"
+          },
+          {
+            "title": "Battery",
+            "value": "battery"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "menu-cpu",
+    "title": "CPU in Menu Bar",
+    "subtitle": "Statglass",
+    "description": "A menu bar item of its own for CPU use.",
+    "mode": "menu-bar",
+    "interval": "10s",
+    "disabledByDefault": true
+  },
+  {
+    "name": "menu-memory",
+    "title": "Memory in Menu Bar",
+    "subtitle": "Statglass",
+    "description": "A menu bar item of its own for memory use.",
+    "mode": "menu-bar",
+    "interval": "10s",
+    "disabledByDefault": true
+  },
+  {
+    "name": "menu-network",
+    "title": "Network in Menu Bar",
+    "subtitle": "Statglass",
+    "description": "A menu bar item of its own for download and upload speed.",
+    "mode": "menu-bar",
+    "interval": "10s",
+    "disabledByDefault": true
+  },
+  {
+    "name": "menu-machines",
+    "title": "Machines in Menu Bar",
+    "subtitle": "Statglass",
+    "description": "A menu bar item for your remote machines. It shows how many need attention.",
+    "mode": "menu-bar",
+    "interval": "1m",
+    "disabledByDefault": true
+  }
+]
