@@ -425,6 +425,39 @@
       ]
     },
     {
+      "name": "world-clock",
+      "title": "World Clock",
+      "subtitle": "Statglass",
+      "description": "See what time it is in the cities you pick.",
+      "mode": "view",
+      "keywords": [
+        "time",
+        "zone",
+        "timezone",
+        "city"
+      ],
+      "preferences": [
+        {
+          "name": "clockFormat",
+          "type": "dropdown",
+          "required": false,
+          "title": "Time Format",
+          "description": "How times are written.",
+          "default": "12",
+          "data": [
+            {
+              "title": "5:30 PM",
+              "value": "12"
+            },
+            {
+              "title": "17:30",
+              "value": "24"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "check-problems",
       "title": "Check for Problems",
       "subtitle": "Statglass",
