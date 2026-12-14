@@ -1,0 +1,26 @@
+{
+  "SPBluetoothDataType": [
+    {
+      "controller_properties": { "controller_state": "attrib_on" },
+      "device_connected": [
+        {
+          "Desk Trackpad": { "device_address": "AA:00:00:00:00:01", "device_minorType": "Magic Trackpad" }
+        },
+        {
+          "Pocket Buds": {
+            "device_address": "AA:00:00:00:00:02",
+            "device_batteryLevelCase": "64%",
+            "device_batteryLevelLeft": "18%",
+            "device_batteryLevelRight": "81%",
+            "device_minorType": "Headphones"
+          }
+        },
+        { "Old Speaker": { "device_address": "AA:00:00:00:00:03", "device_minorType": "Speaker" } }
+      ],
+      "device_not_connected": [
+        { "Game Pad": { "device_address": "AA:00:00:00:00:04", "device_minorType": "Gamepad" } },
+        { "A Phone": { "device_address": "AA:00:00:00:00:05", "device_rssi": "-59" } }
+      ]
+    }
+  ]
+}

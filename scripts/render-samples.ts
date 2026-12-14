@@ -9,9 +9,11 @@ import { blockedCard, emptyArt, helperCard, missingCard } from "../src/charts/no
 import { chartTheme } from "../src/charts/theme";
 import { PANES, type View, newScales, paneCard, paneList, updateScales } from "../src/core/panes";
 import { type Sample, type Snapshot, ok } from "../src/core/snapshot";
+import { parseBluetooth } from "../src/parsers/bluetooth";
 import { type HelperFacts, parseHelper } from "../src/parsers/helper";
 
 const [file, out] = process.argv.slice(2);
+const bluetooth = ok(parseBluetooth(readFileSync("test/fixtures/bluetooth-handmade.json", "utf8"), "", "")!);
 let facts: HelperFacts | undefined;
 let previous: Sample | undefined;
 let last: Snapshot | undefined;
@@ -102,7 +104,7 @@ const page = (appearance: "light" | "dark") => {
   const column = (snapshot: Snapshot, h: History) => {
     const scales = newScales();
     updateScales(scales, h, 0);
-    const view: View = { snapshot, history: h, scales, appearance, unit: "c", lagMs: 1200 };
+    const view: View = { snapshot, history: h, scales, appearance, unit: "c", lagMs: 1200, bluetooth };
     return PANES.map((pane) => {
       const c = paneCard(pane, view);
       const list = paneList(pane, view);

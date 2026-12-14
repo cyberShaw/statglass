@@ -14,19 +14,34 @@ import {
   sensorsCard,
   showsPowerParts,
 } from "../charts/cards";
+import { batteryLevel, MOST_BATTERIES, bluetoothCard } from "../charts/bluetooth";
 import { CLUSTER_WORD, cpuCard } from "../charts/cpu";
 import { detailsCard } from "../charts/details";
 import { type OverviewRow, overviewCard } from "../charts/overview";
 import { Scale } from "../charts/scale";
 import { type Appearance, type Level, type Metric, chartTheme } from "../charts/theme";
+import { type Bluetooth, batteryRows } from "../parsers/bluetooth";
 import type { AppTraffic } from "../parsers/nettop";
 import { isPhysicalInterface } from "./derive";
 import { clock, duration, memorySize, percent, rate, storageSize, temperature, watts } from "./format";
 import { type History, gpuUsage, hottest } from "./history";
 import { type Cluster, type Container, REASON, type Reading, type Snapshot, valueOf } from "./snapshot";
 
-export const PANES = ["overview", "cpu", "gpu", "memory", "disk", "network", "power", "sensors", "system"] as const;
+export const PANES = [
+  "overview",
+  "cpu",
+  "gpu",
+  "memory",
+  "disk",
+  "network",
+  "power",
+  "bluetooth",
+  "sensors",
+  "system",
+] as const;
 export type Pane = (typeof PANES)[number];
+/** Things measured from this Mac or around it, which say nothing about a remote machine. */
+export const LOCAL_PANES: ReadonlySet<Pane> = new Set<Pane>(["bluetooth"]);
 export const PANE_TITLE: Record<Pane, string> = {
   overview: "Overview",
   cpu: "CPU",
@@ -35,6 +50,7 @@ export const PANE_TITLE: Record<Pane, string> = {
   disk: "Disk",
   network: "Network",
   power: "Power",
+  bluetooth: "Bluetooth",
   sensors: "Sensors",
   system: "System",
 };
@@ -64,6 +80,8 @@ export type View = {
   lagMs: number;
   /** Traffic per app, only while the Network pane is open. */
   apps?: AppTraffic[];
+  /** Read on their own, because they change slowly. Only for this Mac. */
+  bluetooth?: Reading<Bluetooth>;
   /** When a value counts as high. */
   limits?: Limits;
   /** The longest a list of apps or processes may get. */
@@ -163,6 +181,15 @@ export function paneCard(pane: Pane, v: View): Reading<Card> {
           lagMs,
         }),
       );
+    case "bluetooth": {
+      const b = v.bluetooth ?? { ok: false, reason: REASON.collecting };
+      if (!b.ok) return b;
+      if (!b.value.on) return { ok: false, reason: "Bluetooth is off" };
+      const connected = b.value.devices.filter((d) => d.connected).length;
+      const rows = batteryRows(b.value);
+      if (!rows.length) return { ok: false, reason: connected ? "No battery levels reported" : "No device connected" };
+      return card(bluetoothCard(theme("power"), { rows, connected }));
+    }
     case "sensors":
       if (!s.temperatures.ok) return s.temperatures;
       if (!s.temperatures.value.length) return { ok: false, reason: "No temperature sensors found" };
@@ -194,7 +221,10 @@ export function needsHelper(pane: Pane, s: Snapshot): boolean {
 export function paneList(pane: Pane, v: View): Card | undefined {
   const metric: Partial<Record<Pane, Metric>> = { gpu: "gpu", memory: "memory", disk: "disk", network: "network" };
   // Temperatures are read in plain ink, so that a warm part never looks like a warning.
-  const theme = chartTheme(v.appearance, pane === "sensors" ? "power" : (metric[pane] ?? "cpu"));
+  const theme = chartTheme(
+    v.appearance,
+    pane === "sensors" || pane === "bluetooth" ? "power" : (metric[pane] ?? "cpu"),
+  );
   return detailsCard(theme, paneDetails(pane, v));
 }
 
@@ -298,6 +328,11 @@ export function paneValue(pane: Pane, v: View): PaneValue {
       const w = valueOf(s.power)?.systemWatts;
       const b = valueOf(s.battery);
       return say(b ? percent(b.percent) : w === undefined ? undefined : watts(w), level.battery);
+    }
+    case "bluetooth": {
+      const b = valueOf(v.bluetooth);
+      const lowest = b && batteryRows(b)[0]?.part;
+      return say(lowest && percent(lowest.percent), lowest && batteryLevel(lowest));
     }
     case "sensors": {
       const list = valueOf(s.temperatures);
@@ -440,6 +475,17 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
         add("Charge cycles", b.cycles === undefined ? undefined : String(b.cycles));
         add("Battery temperature", b.celsius === undefined ? undefined : temperature(b.celsius, v.unit));
       }
+      break;
+    }
+    case "bluetooth": {
+      const b = valueOf(v.bluetooth);
+      if (!b?.on) break;
+      group("More batteries");
+      for (const r of batteryRows(b).slice(MOST_BATTERIES)) add(r.label, percent(r.part.percent));
+      group("Connected, without a battery level");
+      for (const d of b.devices) if (d.connected && !d.battery.length) add(d.name, d.kind ?? "Not reported");
+      group("Not connected");
+      for (const d of b.devices.filter((x) => !x.connected).slice(0, 12)) add(d.name, d.kind ?? "Paired");
       break;
     }
     case "sensors": {

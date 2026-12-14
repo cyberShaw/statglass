@@ -17,8 +17,11 @@ import {
   paneValue,
   updateScales,
 } from "../src/core/panes";
-import { REASON, type Sample, emptySample } from "../src/core/snapshot";
+import { REASON, type Sample, emptySample, ok } from "../src/core/snapshot";
+import { parseBluetooth } from "../src/parsers/bluetooth";
 import { type HelperFacts, parseHelper } from "../src/parsers/helper";
+
+const bluetooth = ok(parseBluetooth(readFileSync(`${__dirname}/fixtures/bluetooth-handmade.json`, "utf8"), "", "")!);
 
 function realView(): View {
   let facts: HelperFacts | undefined;
@@ -35,7 +38,7 @@ function realView(): View {
   }
   const scales = newScales();
   updateScales(scales, history, 0);
-  return { snapshot, history, scales, appearance: "dark", unit: "c", lagMs: 1200 };
+  return { snapshot, history, scales, appearance: "dark", unit: "c", lagMs: 1200, bluetooth };
 }
 const decode = (markdown: string) => utf8Decode(base64Decode(/base64,([^?)]+)/.exec(markdown)![1]));
 

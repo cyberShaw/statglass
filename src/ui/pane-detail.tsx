@@ -33,7 +33,7 @@ export function PaneDetail({ pane, view, frameMs, offer }: Props) {
     return r.reason ? missingCard(theme, r.reason) : undefined;
   }, [pane, view, offer?.machine, offer?.update]);
   useEffect(() => {
-    if (!frameMs || !card) return;
+    if (!frameMs || !card?.moves) return;
     let last = false;
     const timer = setInterval(() => {
       if (last) return clearInterval(timer);
