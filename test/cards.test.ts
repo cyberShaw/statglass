@@ -17,11 +17,26 @@ import {
   paneValue,
   updateScales,
 } from "../src/core/panes";
+import type { PingTrack } from "../src/core/pings";
 import { REASON, type Sample, emptySample, ok } from "../src/core/snapshot";
 import { parseBluetooth } from "../src/parsers/bluetooth";
 import { type HelperFacts, parseHelper } from "../src/parsers/helper";
 
 const bluetooth = ok(parseBluetooth(readFileSync(`${__dirname}/fixtures/bluetooth-handmade.json`, "utf8"), "", "")!);
+
+/** A minute of answers, with two lost. */
+function pings(end: number): PingTrack[] {
+  const track = (id: string, name: string, ms: number): PingTrack => ({
+    id,
+    name,
+    host: "192.0.2.1",
+    points: Array.from({ length: 60 }, (_, i) => ({
+      at: end - (59 - i) * 1000,
+      value: i === 20 || i === 41 ? undefined : ms + (i % 7),
+    })),
+  });
+  return [track("internet", "Internet", 13), track("router", "Router", 2), track("ssh:box", "box", 6)];
+}
 
 function realView(): View {
   let facts: HelperFacts | undefined;
@@ -38,7 +53,16 @@ function realView(): View {
   }
   const scales = newScales();
   updateScales(scales, history, 0);
-  return { snapshot, history, scales, appearance: "dark", unit: "c", lagMs: 1200, bluetooth };
+  return {
+    snapshot,
+    history,
+    scales,
+    appearance: "dark",
+    unit: "c",
+    lagMs: 1200,
+    bluetooth,
+    pings: pings(snapshot.receivedAt),
+  };
 }
 const decode = (markdown: string) => utf8Decode(base64Decode(/base64,([^?)]+)/.exec(markdown)![1]));
 

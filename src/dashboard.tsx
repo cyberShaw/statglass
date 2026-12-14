@@ -26,6 +26,7 @@ import {
   paneCard,
   paneDetails,
   paneValue,
+  updatePingScale,
 } from "./core/panes";
 import type { SortKey } from "./core/process-list";
 import { valueOf } from "./core/snapshot";
@@ -35,6 +36,8 @@ import { firstMachine, readPrefs } from "./ui/prefs";
 import { PaneDetail } from "./ui/pane-detail";
 import { useAppTraffic } from "./ui/use-app-traffic";
 import { useBluetooth } from "./ui/use-bluetooth";
+import { usePings } from "./ui/use-pings";
+import { usePublicIp } from "./ui/use-public-ip";
 import { APPROVAL_ADVICE, BlockedScreen, type Step } from "./ui/blocked";
 import { IS_TINYCAST, levelText } from "./ui/launcher";
 import { isScrolling, useScrollWatch } from "./ui/scrolling";
@@ -51,6 +54,7 @@ const ICON: Record<Pane, { icon: Icon; metric?: Metric }> = {
   memory: { icon: Icon.MemoryChip, metric: "memory" },
   disk: { icon: Icon.HardDrive, metric: "disk" },
   network: { icon: Icon.Network, metric: "network" },
+  ping: { icon: Icon.Wifi, metric: "network" },
   power: { icon: Icon.Bolt },
   bluetooth: { icon: Icon.Bluetooth },
   sensors: { icon: Icon.Temperature },
@@ -70,7 +74,9 @@ const paneIcon = (pane: Pane) => {
 };
 
 /** The pane in words, for pasting into a message. */
-function paneText(pane: Pane, view: View): string {
+function paneText(pane: Pane, all: View): string {
+  // The public address has its own action, so it never slips into a message.
+  const view = { ...all, publicIp: undefined };
   const card = paneCard(pane, view);
   const details = paneDetails(pane, view).map((d) => ("heading" in d ? `\n${d.heading}` : `${d.title}: ${d.text}`));
   return [card.ok ? card.value.alt : PANE_TITLE[pane], ...details].join("\n");
@@ -143,7 +149,14 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
   const apps = useAppTraffic(machine === LOCAL && selected === "network", latest && valueOf(latest.snapshot.processes));
   const shows = (p: Pane) => fits(p) && (prefs.panes.has(p) || p === asked);
   const bluetooth = useBluetooth(shows("bluetooth"), selected === "bluetooth");
-  const view = useMemo(() => latest && { ...latest, apps, bluetooth }, [latest, apps, bluetooth]);
+  const pings = usePings(selected === "ping", prefs.pingHost, machines);
+  const publicIp = usePublicIp(prefs.publicIp, machine === LOCAL && selected === "network");
+  const view = useMemo(() => {
+    if (!latest) return undefined;
+    const tracks = pings();
+    updatePingScale(latest.scales, tracks, latest.snapshot.receivedAt);
+    return { ...latest, apps, bluetooth, publicIp, pings: tracks };
+  }, [latest, apps, bluetooth, publicIp]);
   const fix: ReactNode = machine && machine !== LOCAL && <FixAction target={machine} status={status} />;
 
   const choices = machineChoices(machines, chosen, first?.name);
@@ -191,6 +204,7 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
     );
   }
 
+  const address = publicIp?.ip?.v4 ?? publicIp?.ip?.v6;
   return (
     <List
       isShowingDetail
@@ -238,6 +252,9 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
                       shortcut={Keyboard.Shortcut.Common.Copy}
                       onAction={() => copyReadings(pane, view)}
                     />
+                  )}
+                  {pane === "network" && shown && address && (
+                    <Action.CopyToClipboard title="Copy Public IP Address" icon={Icon.Globe} content={address} />
                   )}
                   {/* Tinycast rebuilds every row for each chart frame, so only the selected one carries all its actions. */}
                   {shown && machine && <MoreActions machine={machine} live={live} offered={!!offer} />}
