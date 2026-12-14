@@ -16,7 +16,7 @@ struct Frame: Encodable {
   var gpus: [Gpu] = []
   var battery: Battery?
   var watts = Watts()
-  var temperatures: [Temperature] = []
+  var temperatures: [Temperature]?
   var fans: [Fan]?
   var processes: [ProcessRow]?
 
@@ -25,7 +25,7 @@ struct Frame: Encodable {
 
 struct Host: Encodable {
   let version: String
-  let hostname: String
+  let hostname: String?
   let chip: String?
   let model: String?
   let kernel: String?
@@ -58,6 +58,7 @@ struct Volume: Encodable {
   let device: String?
   let total: Int64
   let available: Int64
+  let network: Bool
 }
 
 struct Disk: Encodable {

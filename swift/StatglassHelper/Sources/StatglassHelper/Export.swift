@@ -61,12 +61,19 @@ final class Collector {
     let energy = report.read()
     frame.mhz = energy.mhz
     frame.watts = energy.watts
-    frame.watts.system = smc.value("PSTR") ?? frame.battery?.systemWatts
-    frame.gpus = readGpus(mhz: energy.gpuMhz, framesPerSecond: energy.framesPerSecond)
+    if frame.watts.dram == nil { frame.watts.dram = smc.memoryWatts() }
+    frame.watts.system = smc.systemWatts() ?? frame.battery?.systemWatts
+    frame.gpus = readGpus(active: energy.gpuUsage, mhz: energy.gpuMhz, framesPerSecond: energy.framesPerSecond)
 
-    frame.temperatures = smc.temperatures() + temperatures.read()
-    frame.fans = smc.fans()
-    // Listing every process costs more than everything else together, so it runs every other tick.
+    // Sensors and the process list cost more than everything else together, so they take turns.
+    if tick == 0 || tick % 2 == 1 {
+      var named = smc.temperatures()
+      if !named.contains(where: { $0.group == "cpu" }), let die = temperatures.hottestDie() {
+        named.insert(Temperature(name: "Chip (hottest)", group: "cpu", celsius: die), at: 0)
+      }
+      frame.temperatures = named + temperatures.read()
+      frame.fans = smc.fans()
+    }
     if processLimit > 0 && tick % 2 == 0 { frame.processes = processes.read(limit: processLimit) }
     return frame
   }

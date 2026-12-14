@@ -10,7 +10,7 @@ func sysctlString(_ name: String) -> String? {
   return String(decoding: buffer.prefix { $0 != 0 }, as: UTF8.self)
 }
 
-func sysctlValue<T>(_ name: String, _ initial: T) -> T? {
+func sysctlValue<T: BitwiseCopyable>(_ name: String, _ initial: T) -> T? {
   var value = initial
   var size = MemoryLayout<T>.size
   return sysctlbyname(name, &value, &size, nil, 0) == 0 ? value : nil
@@ -44,6 +44,9 @@ func number(_ value: Any?) -> NSNumber? { value as? NSNumber }
 func readHost() -> Host {
   let v = ProcessInfo.processInfo.operatingSystemVersion
   let version = v.patchVersion > 0 ? "\(v.majorVersion).\(v.minorVersion).\(v.patchVersion)" : "\(v.majorVersion).\(v.minorVersion)"
+  // Not `ProcessInfo.hostName`: that one asks the network, which can take seconds.
+  var name = [UInt8](repeating: 0, count: 256)
+  let hostname = name.withUnsafeMutableBytes { gethostname($0.baseAddress!.assumingMemoryBound(to: CChar.self), 255) }
   let boot = sysctlValue("kern.boottime", timeval())
   #if arch(arm64)
     let arch = "arm64"
@@ -51,7 +54,7 @@ func readHost() -> Host {
     let arch = "x86_64"
   #endif
   return Host(
-    version: version, hostname: ProcessInfo.processInfo.hostName, chip: sysctlString("machdep.cpu.brand_string"),
+    version: version, hostname: hostname == 0 ? String(decoding: name.prefix { $0 != 0 }, as: UTF8.self) : nil, chip: sysctlString("machdep.cpu.brand_string"),
     model: sysctlString("hw.model"), kernel: sysctlString("kern.osrelease"), arch: arch,
     bootAt: boot.map { Double($0.tv_sec) * 1000 + Double($0.tv_usec) / 1000 })
 }
