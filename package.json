@@ -6,8 +6,13 @@
   "icon": "icon.png",
   "author": "saiharsha_balasubramaniam",
   "license": "MIT",
-  "platforms": ["macOS"],
-  "categories": ["System", "Developer Tools"],
+  "platforms": [
+    "macOS"
+  ],
+  "categories": [
+    "System",
+    "Developer Tools"
+  ],
   "commands": [
     {
       "name": "dashboard",
@@ -15,7 +20,18 @@
       "subtitle": "Statglass",
       "description": "Live system stats with charts for this Mac and your remote machines.",
       "mode": "view",
-      "keywords": ["cpu", "gpu", "memory", "ram", "disk", "network", "temperature", "battery", "stats", "ssh"]
+      "keywords": [
+        "cpu",
+        "gpu",
+        "memory",
+        "ram",
+        "disk",
+        "network",
+        "temperature",
+        "battery",
+        "stats",
+        "ssh"
+      ]
     }
   ],
   "dependencies": {
@@ -43,6 +59,7 @@
     "lint": "ray lint",
     "test": "vitest run",
     "test:jsc": "node scripts/jsc-smoke.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "samples": "esbuild scripts/render-samples.ts --bundle --platform=node --outfile=dist/render-samples.cjs --log-level=error && node dist/render-samples.cjs"
   }
 }

@@ -9,8 +9,7 @@ export const f = (n: number) => (Number.isFinite(n) ? Math.round(n * 100) / 100 
 
 export function defs(t: ChartTheme): string {
   return `<defs>
-<linearGradient id="accentGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${t.accent}"/><stop offset="1" stop-color="${t.accent2}"/></linearGradient>
-<linearGradient id="accentFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.accent}" stop-opacity="0.35"/><stop offset="1" stop-color="${t.accent}" stop-opacity="0"/></linearGradient>
+<linearGradient id="accentFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.accent}" stop-opacity="0.16"/><stop offset="1" stop-color="${t.accent}" stop-opacity="0"/></linearGradient>
 <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.glassTop}"/><stop offset="1" stop-color="${t.glassBottom}"/></linearGradient>
 <linearGradient id="spec" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.specular}"/><stop offset="1" stop-color="${t.specular}" stop-opacity="0"/></linearGradient>
 <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="8"/></filter>
