@@ -7,7 +7,8 @@ import { derive } from "../src/core/derive";
 import { type History, record } from "../src/core/history";
 import { blockedCard, emptyArt, helperCard, missingCard } from "../src/charts/notice";
 import { chartTheme } from "../src/charts/theme";
-import { PANES, type View, newScales, paneCard, paneList, updateScales } from "../src/core/panes";
+import { PANES, type View, newScales, paneCard, paneList, updatePingScale, updateScales } from "../src/core/panes";
+import type { PingTrack } from "../src/core/pings";
 import { type Sample, type Snapshot, ok } from "../src/core/snapshot";
 import { parseBluetooth } from "../src/parsers/bluetooth";
 import { type HelperFacts, parseHelper } from "../src/parsers/helper";
@@ -78,6 +79,49 @@ function trouble(s: Snapshot, i: number): Snapshot {
   };
 }
 
+/** Made up: steady, or with losses and a slow answer. */
+function pings(end: number, rough: boolean): PingTrack[] {
+  const track = (
+    id: string,
+    name: string,
+    host: string,
+    ms: number,
+    lose: number[] = [],
+    note?: string,
+  ): PingTrack => ({
+    id,
+    name,
+    host,
+    note,
+    points: note
+      ? []
+      : Array.from({ length: 110 }, (_, k) => ({
+          at: end - (109 - k) * 1000,
+          value: lose.includes(k % 30)
+            ? undefined
+            : ms * (1 + 0.25 * Math.sin(k * 1.7) + (rough && k % 37 === 0 ? 8 : 0)),
+        })),
+  });
+  return [
+    track("internet", "Internet", "1.1.1.1", 14, rough ? [4, 5, 6, 21] : []),
+    track("router", "Router", "10.20.30.1", 3),
+    track("a", "build-mac", "box", 6.2),
+    track("b", "build-server", "box", 41, [3]),
+    track("c", "behind-a-gate", "box", 0, [], "Reached through another machine"),
+  ];
+}
+const publicIp = {
+  service: "cloudflare" as const,
+  ip: {
+    service: "cloudflare" as const,
+    at: 0,
+    network: "",
+    v4: "203.0.113.94",
+    v6: "2001:db8:85a3:8d3a:1319:8a2e:c370:7348",
+    country: "IN",
+  },
+};
+
 let i = 0;
 let bad: Snapshot | undefined;
 for (const line of readFileSync(file, "utf8").split("\n")) {
@@ -104,7 +148,19 @@ const page = (appearance: "light" | "dark") => {
   const column = (snapshot: Snapshot, h: History) => {
     const scales = newScales();
     updateScales(scales, h, 0);
-    const view: View = { snapshot, history: h, scales, appearance, unit: "c", lagMs: 1200, bluetooth };
+    const tracks = pings(snapshot.receivedAt, h === rough);
+    updatePingScale(scales, tracks, snapshot.receivedAt);
+    const view: View = {
+      snapshot,
+      history: h,
+      scales,
+      appearance,
+      unit: "c",
+      lagMs: 1200,
+      bluetooth,
+      pings: tracks,
+      publicIp,
+    };
     return PANES.map((pane) => {
       const c = paneCard(pane, view);
       const list = paneList(pane, view);

@@ -2,6 +2,7 @@
 import { Cache, getPreferenceValues } from "@raycast/api";
 import { type LimitChoice, type Limits, limitsFrom } from "../alerts/limits";
 import { DEFAULT_ROWS, PANES, type Pane } from "../core/panes";
+import { type IpService, isIpService } from "../core/public-ip";
 import { type SortKey, isSortKey } from "../core/process-list";
 
 export type Motion = "smooth" | "balanced" | "off";
@@ -10,6 +11,8 @@ type Raw = LimitChoice & {
   temperatureUnit?: string;
   listRows?: string;
   firstSort?: string;
+  publicIp?: string;
+  pingHost?: string;
 } & { [K in `pane-${string}`]?: boolean };
 
 export type Prefs = {
@@ -21,7 +24,13 @@ export type Prefs = {
   panes: Set<Pane>;
   history: boolean;
   firstSort: SortKey;
+  /** The service to ask for this Mac's public address. Nobody is asked without one. */
+  publicIp?: IpService;
+  /** The host on the internet to ping. */
+  pingHost: string;
 };
+
+const PING_HOST = "1.1.1.1";
 
 export function readPrefs(): Prefs {
   const raw = getPreferenceValues<Raw>();
@@ -32,6 +41,8 @@ export function readPrefs(): Prefs {
     limits: limitsFrom(raw),
     panes: new Set(PANES.filter((p) => p === "overview" || raw[`pane-${p}`] !== false)),
     history: raw["pane-history"] !== false,
+    publicIp: isIpService(raw.publicIp) ? raw.publicIp : undefined,
+    pingHost: raw.pingHost?.trim() || PING_HOST,
     firstSort: isSortKey(raw.firstSort) ? raw.firstSort : "cpu",
   };
 }

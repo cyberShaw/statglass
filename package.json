@@ -111,6 +111,37 @@
       ]
     },
     {
+      "name": "publicIp",
+      "type": "dropdown",
+      "required": false,
+      "title": "Public IP Address",
+      "description": "Shown in the Dashboard's Network row. The service you pick sees this Mac's address, as any website does, and nothing else. It is asked at most every 15 minutes, and only while that row is open.",
+      "default": "off",
+      "data": [
+        {
+          "title": "Do Not Show",
+          "value": "off"
+        },
+        {
+          "title": "Ask Cloudflare (cloudflare.com)",
+          "value": "cloudflare"
+        },
+        {
+          "title": "Ask ipify (ipify.org)",
+          "value": "ipify"
+        }
+      ]
+    },
+    {
+      "name": "pingHost",
+      "type": "textfield",
+      "required": false,
+      "title": "Ping Host",
+      "description": "A host name or IPv4 address on the internet, pinged once a second while the Dashboard's Ping row is open. 1.1.1.1 belongs to Cloudflare.",
+      "default": "1.1.1.1",
+      "placeholder": "1.1.1.1"
+    },
+    {
       "name": "cpuHigh",
       "type": "dropdown",
       "required": false,
@@ -292,6 +323,14 @@
       "default": true
     },
     {
+      "name": "pane-ping",
+      "type": "checkbox",
+      "required": false,
+      "label": "Ping",
+      "description": "Show the Ping row in the Dashboard.",
+      "default": true
+    },
+    {
       "name": "pane-power",
       "type": "checkbox",
       "required": false,
@@ -350,7 +389,9 @@
         "battery",
         "stats",
         "ssh",
-        "bluetooth"
+        "bluetooth",
+        "ping",
+        "ip"
       ]
     },
     {

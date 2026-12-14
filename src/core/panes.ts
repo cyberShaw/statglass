@@ -18,6 +18,7 @@ import { batteryLevel, MOST_BATTERIES, bluetoothCard } from "../charts/bluetooth
 import { CLUSTER_WORD, cpuCard } from "../charts/cpu";
 import { detailsCard } from "../charts/details";
 import { type OverviewRow, overviewCard } from "../charts/overview";
+import { pingCard, pingLevel, delay, pingText } from "../charts/ping";
 import { Scale } from "../charts/scale";
 import { type Appearance, type Level, type Metric, chartTheme } from "../charts/theme";
 import { type Bluetooth, batteryRows } from "../parsers/bluetooth";
@@ -25,6 +26,8 @@ import type { AppTraffic } from "../parsers/nettop";
 import { isPhysicalInterface } from "./derive";
 import { clock, duration, memorySize, percent, rate, storageSize, temperature, watts } from "./format";
 import { type History, gpuUsage, hottest } from "./history";
+import { INTERNET, type PingTrack, ROUTER, pingStats } from "./pings";
+import { IP_SERVICE, type IpService, type PublicIp, countryName } from "./public-ip";
 import { type Cluster, type Container, REASON, type Reading, type Snapshot, valueOf } from "./snapshot";
 
 export const PANES = [
@@ -34,6 +37,7 @@ export const PANES = [
   "memory",
   "disk",
   "network",
+  "ping",
   "power",
   "bluetooth",
   "sensors",
@@ -41,7 +45,7 @@ export const PANES = [
 ] as const;
 export type Pane = (typeof PANES)[number];
 /** Things measured from this Mac or around it, which say nothing about a remote machine. */
-export const LOCAL_PANES: ReadonlySet<Pane> = new Set<Pane>(["bluetooth"]);
+export const LOCAL_PANES: ReadonlySet<Pane> = new Set<Pane>(["bluetooth", "ping"]);
 export const PANE_TITLE: Record<Pane, string> = {
   overview: "Overview",
   cpu: "CPU",
@@ -49,6 +53,7 @@ export const PANE_TITLE: Record<Pane, string> = {
   memory: "Memory",
   disk: "Disk",
   network: "Network",
+  ping: "Ping",
   power: "Power",
   bluetooth: "Bluetooth",
   sensors: "Sensors",
@@ -56,8 +61,13 @@ export const PANE_TITLE: Record<Pane, string> = {
 };
 
 /** Chart tops that follow the data. Kept between readings, so they can glide. */
-export type Scales = { disk: Scale; network: Scale; watts: Scale };
-export const newScales = (): Scales => ({ disk: new Scale(1e6), network: new Scale(1e5), watts: new Scale(5) });
+export type Scales = { disk: Scale; network: Scale; watts: Scale; ping: Scale };
+export const newScales = (): Scales => ({
+  disk: new Scale(1e6),
+  network: new Scale(1e5),
+  watts: new Scale(5),
+  ping: new Scale(20),
+});
 
 const peak = (...lines: ({ value: number }[] | undefined)[]) =>
   Math.max(0, ...lines.flatMap((l) => (l ?? []).map((p) => p.value)));
@@ -71,6 +81,14 @@ export function updateScales(s: Scales, h: History, now: number): void {
   );
 }
 
+export function updatePingScale(s: Scales, tracks: PingTrack[], now: number): void {
+  const recent = tracks.filter((t) => t.id === INTERNET || t.id === ROUTER).flatMap((t) => t.points);
+  s.ping.update(Math.max(0, ...recent.filter((p) => p.at > now - 65_000).map((p) => p.value ?? 0)), now);
+}
+
+/** The address this Mac has on the internet, once the user has picked a service to ask. */
+export type PublicIpState = { service: IpService; ip?: PublicIp; failed?: boolean };
+
 export type View = {
   snapshot: Snapshot;
   history: History;
@@ -82,6 +100,8 @@ export type View = {
   apps?: AppTraffic[];
   /** Read on their own, because they change slowly. Only for this Mac. */
   bluetooth?: Reading<Bluetooth>;
+  pings?: PingTrack[];
+  publicIp?: PublicIpState;
   /** When a value counts as high. */
   limits?: Limits;
   /** The longest a list of apps or processes may get. */
@@ -181,6 +201,10 @@ export function paneCard(pane: Pane, v: View): Reading<Card> {
           lagMs,
         }),
       );
+    case "ping":
+      if (!v.pings?.length) return { ok: false, reason: REASON.collecting };
+      // An answer can be a second old when it is drawn, so this line runs a little further behind than the others.
+      return card(pingCard(theme("network"), { tracks: v.pings, scale: scales.ping, lagMs: lagMs && lagMs + 1200 }));
     case "bluetooth": {
       const b = v.bluetooth ?? { ok: false, reason: REASON.collecting };
       if (!b.ok) return b;
@@ -219,7 +243,13 @@ export function needsHelper(pane: Pane, s: Snapshot): boolean {
 
 /** The list under the card, drawn on the same glass. */
 export function paneList(pane: Pane, v: View): Card | undefined {
-  const metric: Partial<Record<Pane, Metric>> = { gpu: "gpu", memory: "memory", disk: "disk", network: "network" };
+  const metric: Partial<Record<Pane, Metric>> = {
+    gpu: "gpu",
+    memory: "memory",
+    disk: "disk",
+    network: "network",
+    ping: "network",
+  };
   // Temperatures are read in plain ink, so that a warm part never looks like a warning.
   const theme = chartTheme(
     v.appearance,
@@ -328,6 +358,11 @@ export function paneValue(pane: Pane, v: View): PaneValue {
       const w = valueOf(s.power)?.systemWatts;
       const b = valueOf(s.battery);
       return say(b ? percent(b.percent) : w === undefined ? undefined : watts(w), level.battery);
+    }
+    case "ping": {
+      // Measured only while the row is selected, so the last figure stays beside it.
+      const stats = pingStats(v.pings?.find((t) => t.id === INTERNET));
+      return say(stats?.ms === undefined ? (stats ? "No answer" : undefined) : delay(stats.ms), pingLevel(stats));
     }
     case "bluetooth": {
       const b = valueOf(v.bluetooth);
@@ -458,6 +493,27 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
           Number(isPhysicalInterface(b.iface)) - Number(isPhysicalInterface(a.iface)) || b.rx + b.tx - a.rx - a.tx,
       );
       for (const n of list.slice(0, 6)) add(n.iface, `↓ ${rate(n.rx)}   ↑ ${rate(n.tx)}`);
+      const p = v.publicIp;
+      if (p) {
+        group(`Public address, from ${IP_SERVICE[p.service].name}`);
+        add("IPv4", p.ip?.v4);
+        add("IPv6", p.ip?.v6);
+        add("Country", p.ip?.country && countryName(p.ip.country));
+        if (!p.ip) add(p.failed ? "No answer" : "Asking", p.failed ? "Trying again in a minute" : " ");
+      }
+      break;
+    }
+    case "ping": {
+      const tracks = v.pings ?? [];
+      const near = [INTERNET, ROUTER];
+      group("Your machines");
+      for (const t of tracks) if (!near.includes(t.id)) add(t.name, pingText(t));
+      group("Last two minutes");
+      for (const t of tracks) {
+        const stats = near.includes(t.id) ? pingStats(t) : undefined;
+        if (stats?.slowest !== undefined) add(`${t.name}, slowest`, delay(stats.slowest));
+      }
+      add("Router", tracks.find((t) => t.id === ROUTER)?.note);
       break;
     }
     case "power": {
