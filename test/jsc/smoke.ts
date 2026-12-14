@@ -8,6 +8,10 @@ import discharging from "../fixtures/macos-handmade-discharging.txt";
 import m5 from "../fixtures/macos-m5-real.txt";
 import { cpuCard } from "../../src/charts/cpu";
 import { chartTheme } from "../../src/charts/theme";
+import { aheadText, clockTime, findPlaces, parseCities } from "../../src/core/clocks";
+import { parseBluetooth } from "../../src/parsers/bluetooth";
+import { parsePing } from "../../src/core/pings";
+import { countryName, parseAnswer } from "../../src/core/public-ip";
 import { derive } from "../../src/core/derive";
 import { type Frame, readFrames } from "../../src/core/frames";
 import type { Sample, Snapshot } from "../../src/core/snapshot";
@@ -87,4 +91,17 @@ check("ssh config", hosts.length === 1 && hosts[0].user === "a");
 check("discovery", mergeDiscovered(hosts, parseTailscaleStatus("{}"))[0]?.host === "box");
 check("ssh args", sshArgs({ id: "x", name: "x", host: "box" }, ["/bin/sh", "-s"]).includes("--"));
 check("ssh errors", explainSshError("Connection refused", 255).kind === "refused");
+const noon = Date.UTC(2026, 11, 15, 12, 0);
+const tokyo = clockTime("Asia/Tokyo", "Asia/Kolkata", noon, "12");
+check("world clock time", tokyo.time === "9:00 PM" && tokyo.weekday === "Tuesday" && tokyo.hour === 21);
+check("world clock difference", aheadText(tokyo.ahead) === "3h 30m ahead");
+check("world clock summer time", clockTime("Europe/London", "UTC", Date.UTC(2026, 6, 1), "24").time === "01:00");
+check("world clock search", findPlaces("sao")[0]?.name === "São Paulo" && findPlaces("").length === 11);
+check("world clock saved", parseCities('[{"name":"A","zone":"No/Zone"},{"name":"B","zone":"UTC"}]').length === 1);
+check("ping line", parsePing("64 bytes from 1.1.1.1: icmp_seq=0 ttl=59 time=13.027 ms") === 13.027);
+check(
+  "public address",
+  parseAnswer("ip=203.0.113.9\nloc=IN\n", 4).ip === "203.0.113.9" && countryName("IN") === "India",
+);
+check("bluetooth", parseBluetooth('{"SPBluetoothDataType":[{}]}', "", "")?.devices.length === 0);
 print(failed ? `FAILED ${failed} of ${count}` : `OK ${count} checks`);
