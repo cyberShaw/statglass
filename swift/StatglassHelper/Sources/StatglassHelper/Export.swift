@@ -1,3 +1,4 @@
+import CoreGraphics
 import Darwin
 import Foundation
 import RaycastSwiftMacros
@@ -100,4 +101,21 @@ private func writeLine(_ line: String) {
     if n <= 0 { exit(0) }
     sent += n
   }
+}
+
+/// Prints "1" when the user starts scrolling and "0" once it stops, for at most `seconds`. Launchers do not report this.
+/// It reads only how long ago the last scroll was, which macOS allows without a permission.
+@raycast func watchScroll(seconds: Int) -> String {
+  let parent = getppid()
+  let end = Date().timeIntervalSince1970 + Double(max(1, min(seconds, 60)))
+  var last: Bool?
+  while Date().timeIntervalSince1970 < end && getppid() == parent {
+    let since = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .scrollWheel)
+    // The gliding after a swipe sends events too, so this lasts until the content stands still.
+    let scrolling = since >= 0 && since < 0.15
+    if scrolling != last { writeLine(scrolling ? "1" : "0") }
+    last = scrolling
+    usleep(20_000)
+  }
+  return "done"
 }

@@ -24,6 +24,11 @@ export class Hold {
     return true;
   }
 
+  /** The user scrolls, which holds the list until a while after they stop. */
+  scrolled(scrolling: boolean, now: number): void {
+    this.until = scrolling ? Infinity : now + HOLD_MS;
+  }
+
   active(now: number): boolean {
     return now < this.until;
   }

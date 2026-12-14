@@ -22,7 +22,7 @@ import { percent } from "./core/format";
 import { valueOf } from "./core/snapshot";
 import { type Target, addressText } from "./remote/target";
 import type { Status } from "./sources/live";
-import { LEVEL_COLOR } from "./ui/launcher";
+import { levelTag, levelText } from "./ui/launcher";
 import { FixAction, HelperAction, TerminalAction } from "./ui/machine-actions";
 import { MachineForm } from "./ui/machine-form";
 import { type MachineRef, nameOf, statusText, useMachine } from "./ui/use-machine";
@@ -42,11 +42,7 @@ const open = (name: string, machine: MachineRef) =>
 function accessories(view: View | undefined, status: Status): List.Item.Accessory[] {
   const note = statusText(status);
   const trouble = status.kind === "failed" || status.kind === "approval" || (status.kind === "stale" && status.problem);
-  const state: List.Item.Accessory[] = !note
-    ? []
-    : trouble
-      ? [{ tag: { value: note, color: LEVEL_COLOR.high } }]
-      : [{ text: note }];
+  const state: List.Item.Accessory[] = !note ? [] : trouble ? [levelTag(note, "high")] : [{ text: note }];
   // Old figures would pass for current ones in a list this short.
   if (!view || status.kind !== "live") return state;
   const { snapshot: s, history: h } = view;
@@ -56,9 +52,9 @@ function accessories(view: View | undefined, status: Status): List.Item.Accessor
   const memory = valueOf(s.memory);
   const disk = mainVolume(valueOf(s.volumes));
   const figure = (name: string, value: number | undefined, l: Level): List.Item.Accessory[] =>
-    value === undefined ? [] : [{ text: { value: `${name} ${percent(value)}`, color: LEVEL_COLOR[l] } }];
+    value === undefined ? [] : [levelText(`${name} ${percent(value)}`, l)];
   return [
-    ...(worst ? [{ tag: { value: worst.title, color: LEVEL_COLOR[worst.level] }, tooltip: worst.detail }] : []),
+    ...(worst ? [{ ...levelTag(worst.title, worst.level), tooltip: worst.detail }] : []),
     ...figure("CPU", cpu?.usage, level.cpu),
     ...figure("Memory", memory && (memory.used / memory.total) * 100, level.memory),
     ...figure("Disk", disk && (disk.used / disk.total) * 100, level.disk),

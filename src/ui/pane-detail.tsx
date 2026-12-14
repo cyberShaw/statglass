@@ -1,8 +1,10 @@
 import { List } from "@raycast/api";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { helperCard, missingCard } from "../charts/notice";
 import { chartTheme } from "../charts/theme";
+import { GlideClock } from "../core/glide-clock";
 import { IS_TINYCAST } from "./launcher";
+import { isScrolling } from "./scrolling";
 import { type Pane, type View, paneCard, paneList } from "../core/panes";
 
 /** Set when installing or updating the helper would fill the pane. */
@@ -22,6 +24,7 @@ type Props = { pane: Pane; view: View; frameMs?: number; offer?: HelperOffer };
  */
 export function PaneDetail({ pane, view, frameMs, offer }: Props) {
   const [frame, setFrame] = useState(0);
+  const clock = useRef(new GlideClock());
   const card = useMemo(() => {
     const r = paneCard(pane, view);
     if (r.ok) return r.value;
@@ -34,6 +37,8 @@ export function PaneDetail({ pane, view, frameMs, offer }: Props) {
     let last = false;
     const timer = setInterval(() => {
       if (last) return clearInterval(timer);
+      // At 100 Hz a scroll leaves 10 ms per frame, and a chart frame alone takes Tinycast 9. The line waits, then catches up.
+      if (isScrolling()) return void clock.current.now(Date.now(), true);
       // One more frame after it settles, which then glides from the right place.
       last = !IS_TINYCAST && card.settled(Date.now());
       setFrame((n) => n + 1);
@@ -51,7 +56,9 @@ export function PaneDetail({ pane, view, frameMs, offer }: Props) {
   const main = useMemo(
     () =>
       frameMs
-        ? card?.image(Math.max(Date.now(), receivedAt), IS_TINYCAST ? "unnamed" : "glides")
+        ? IS_TINYCAST
+          ? card?.image(clock.current.now(Date.now(), isScrolling()), "unnamed")
+          : card?.image(Math.max(Date.now(), receivedAt), "glides")
         : card?.image(receivedAt + view.lagMs),
     [card, frame, frameMs],
   );

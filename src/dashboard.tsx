@@ -22,7 +22,8 @@ import { valueOf } from "./core/snapshot";
 import { PaneDetail } from "./ui/pane-detail";
 import { useAppTraffic } from "./ui/use-app-traffic";
 import { APPROVAL_ADVICE, BlockedScreen, type Step } from "./ui/blocked";
-import { LEVEL_COLOR } from "./ui/launcher";
+import { IS_TINYCAST, levelText } from "./ui/launcher";
+import { isScrolling, useScrollWatch } from "./ui/scrolling";
 import { FixAction, HelperAction, TerminalAction, fixStep } from "./ui/machine-actions";
 import { LOCAL, machineChoices } from "./ui/machine-dropdown";
 import { MachineForm } from "./ui/machine-form";
@@ -112,7 +113,9 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
   // Waits for the saved list, so opening a remote machine never starts with this Mac.
   const machine: MachineRef | undefined =
     chosen === LOCAL ? LOCAL : machines && (machines.find((m) => m.id === chosen) ?? LOCAL);
-  const live = useMachine(machine, { processLimit: 40 });
+  // Only Tinycast draws its charts on the thread that scrolls. There, new readings wait as well.
+  useScrollWatch(IS_TINYCAST);
+  const live = useMachine(machine, { processLimit: 40, held: isScrolling });
   const { view: latest, status, frameMs, restart } = live;
   const [selected, setSelected] = useState<Pane>("overview");
   const apps = useAppTraffic(machine === LOCAL && selected === "network", latest && valueOf(latest.snapshot.processes));
@@ -187,7 +190,7 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
               id={pane}
               title={PANE_TITLE[pane]}
               icon={paneIcon(pane)}
-              accessories={[{ text: { value, color: LEVEL_COLOR[level] } }]}
+              accessories={[levelText(value, level)]}
               detail={shown ? <PaneDetail pane={pane} view={view} frameMs={frameMs} offer={offer} /> : undefined}
               actions={
                 <ActionPanel>
