@@ -13,6 +13,10 @@ import { type Frame, readFrames } from "../../src/core/frames";
 import type { Sample, Snapshot } from "../../src/core/snapshot";
 import { parseLinux } from "../../src/parsers/linux";
 import { parseMacos } from "../../src/parsers/macos";
+import { collectScript } from "../../src/remote/collect.sh";
+import { endScript } from "../../src/remote/end.sh";
+import { installScript } from "../../src/remote/helper.sh";
+import { parseMachines } from "../../src/remote/target";
 import { linuxScript } from "../../src/remote/linux.sh";
 import { macosScript } from "../../src/remote/macos.sh";
 import { explainSshError } from "../../src/remote/errors";
@@ -74,6 +78,10 @@ check(
   linuxScript({ ticks: 2, intervalSec: 1 }).includes("@@end") &&
     macosScript({ ticks: 2, intervalSec: 1 }).includes("@@end"),
 );
+check("collect script", collectScript({ allProcesses: true }).includes("@@system"));
+check("end script", !!endScript({ pid: 42, name: "caf\u00e9" }, false)?.includes("\\303\\251"));
+check("install script", installScript("AAAA", "0".repeat(64)).includes("sampleOnce"));
+check("saved machines", parseMachines('[{"id":"a","host":"box"}]').length === 1);
 const hosts = parseSshConfig("Host *\n User a\nHost box\n HostName 100.64.0.2", () => []);
 check("ssh config", hosts.length === 1 && hosts[0].user === "a");
 check("discovery", mergeDiscovered(hosts, parseTailscaleStatus("{}"))[0]?.host === "box");

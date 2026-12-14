@@ -14,7 +14,7 @@ export const valueOf = <T>(r: Reading<T> | undefined): T | undefined => (r?.ok ?
 export const REASON = {
   collecting: "Collecting",
   notReported: "Not reported by this machine",
-  needsHelper: "Needs the Statglass helper on this Mac",
+  needsHelper: "Needs the Statglass helper",
   noBattery: "No battery",
   noFans: "No fans",
   noGpu: "No supported GPU found",

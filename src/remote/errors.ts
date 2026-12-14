@@ -63,14 +63,26 @@ export function explainSshError(
     );
   if (s.includes("no route to host"))
     return result("Machine unreachable", "Check that this Mac and the machine are on a working network.", "network");
-  if (/connection (closed|reset)/.test(s))
+  if (/connection (\S+ )*(closed|reset)\b/.test(s))
     return result("Connection interrupted", "Try connecting again.", "connection");
   if (s.includes("/bin/sh") && /not found|no such file/.test(s))
     return result("Remote shell missing", "Check that this machine has /bin/sh.", "remote-shell", false);
+  if (/is not recognized as an internal|cannot find the path specified/.test(s)) return unsupported("Windows");
+  if (exitCode === 0 && !stderr.trim())
+    return result("Connection closed", "The machine ended the connection. Trying again.", "connection");
   const clean = stderr
     .replace(/[\r\n\t]+/g, " ")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 120);
   return result("SSH failed", clean || `SSH exited with code ${exitCode ?? "unknown"}.`, "unknown");
+}
+
+export function unsupported(system: string) {
+  return {
+    title: `${system} is not supported yet`,
+    advice: "Statglass reads Linux and macOS machines.",
+    kind: "system",
+    retry: false,
+  };
 }

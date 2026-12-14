@@ -1,23 +1,26 @@
-// Dashboard: one row per metric for this Mac, each with a live card.
+// Dashboard: one row per metric for this Mac or a remote machine, each with a live card.
 import {
   Action,
   ActionPanel,
   Color,
   Icon,
   Keyboard,
+  type LaunchProps,
   LaunchType,
   List,
   launchCommand,
   openExtensionPreferences,
 } from "@raycast/api";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { accentOf, type Level, type Metric } from "./charts/theme";
 import { PANES, PANE_TITLE, type Pane, type View, paneCard, paneDetails, paneValue } from "./core/panes";
 import type { SortKey } from "./core/process-list";
 import { valueOf } from "./core/snapshot";
 import { PaneDetail } from "./ui/pane-detail";
 import { useAppTraffic } from "./ui/use-app-traffic";
-import { statusText, useLocal } from "./ui/use-local";
+import { FixAction, HelperAction } from "./ui/machine-actions";
+import { type Machine, type MachineRef, nameOf, statusText, useMachine } from "./ui/use-machine";
+import { useSavedMachines } from "./ui/use-saved-machines";
 
 const ICON: Record<Pane, { icon: Icon; metric?: Metric }> = {
   overview: { icon: Icon.Gauge },
@@ -55,44 +58,89 @@ function paneText(pane: Pane, view: View): string {
   return [card.ok ? card.value.alt : PANE_TITLE[pane], ...details].join("\n");
 }
 
-function MoreActions({ onRefresh }: { onRefresh: () => void }) {
+const openCommand = (name: string, context?: Record<string, string>) =>
+  launchCommand({ name, type: LaunchType.UserInitiated, context });
+
+function MoreActions({ machine, live }: { machine: MachineRef; live: Machine }) {
   return (
     <>
       <Action
         title="Refresh"
         icon={Icon.ArrowClockwise}
         shortcut={Keyboard.Shortcut.Common.Refresh}
-        onAction={onRefresh}
+        onAction={live.restart}
       />
       <ActionPanel.Section>
-        <Action.Open
-          title="Open Activity Monitor"
-          icon={Icon.AppWindow}
-          target="/System/Applications/Utilities/Activity Monitor.app"
+        <Action
+          title="Show Machines"
+          icon={Icon.HardDrive}
+          shortcut={{ modifiers: ["cmd", "shift"], key: "m" }}
+          onAction={() => openCommand("machines")}
         />
+        {machine === "local" ? (
+          <Action.Open
+            title="Open Activity Monitor"
+            icon={Icon.AppWindow}
+            target="/System/Applications/Utilities/Activity Monitor.app"
+          />
+        ) : (
+          <HelperAction target={machine} hello={live.hello} onDone={live.restart} />
+        )}
         <Action title="Open Extension Preferences" icon={Icon.Gear} onAction={openExtensionPreferences} />
       </ActionPanel.Section>
     </>
   );
 }
 
-export default function Dashboard() {
-  const { view: latest, status, frameMs, restart } = useLocal(40);
+const LOCAL = "local";
+
+export default function Dashboard({ launchContext }: LaunchProps<{ launchContext?: { machine?: string } }>) {
+  const { machines } = useSavedMachines();
+  const [chosen, setChosen] = useState(launchContext?.machine ?? LOCAL);
+  // Waits for the saved list, so opening a remote machine never starts with this Mac.
+  const machine: MachineRef | undefined =
+    chosen === LOCAL ? LOCAL : machines && (machines.find((m) => m.id === chosen) ?? LOCAL);
+  const live = useMachine(machine, { processLimit: 40 });
+  const { view: latest, status, frameMs, restart } = live;
   const [selected, setSelected] = useState<Pane>("overview");
-  const apps = useAppTraffic(selected === "network", latest && valueOf(latest.snapshot.processes));
+  const apps = useAppTraffic(machine === LOCAL && selected === "network", latest && valueOf(latest.snapshot.processes));
   const view = useMemo(() => latest && { ...latest, apps }, [latest, apps]);
+  const fix: ReactNode = machine && machine !== LOCAL && <FixAction target={machine} status={status} />;
+
+  const dropdown = machines?.length ? (
+    <List.Dropdown
+      tooltip="Machine"
+      value={machine === undefined || machine === LOCAL ? LOCAL : machine.id}
+      onChange={setChosen}
+    >
+      <List.Dropdown.Item title="This Mac" value={LOCAL} icon={Icon.Desktop} />
+      <List.Dropdown.Section title="Remote">
+        {machines.map((m) => (
+          <List.Dropdown.Item key={m.id} title={m.name} value={m.id} icon={Icon.HardDrive} />
+        ))}
+      </List.Dropdown.Section>
+    </List.Dropdown>
+  ) : undefined;
 
   if (!view) {
+    const asks = status.kind === "approval";
     const failed = status.kind === "stale" || status.kind === "failed" ? status.problem : undefined;
+    const name = machine ? nameOf(machine) : "";
     return (
-      <List isLoading={!failed}>
+      <List isLoading={!failed && !asks} searchBarAccessory={dropdown}>
         <List.EmptyView
-          icon={failed ? Icon.Warning : Icon.Gauge}
-          title={failed?.title ?? "Reading this Mac"}
-          description={failed?.advice}
+          icon={failed ? Icon.Warning : asks ? Icon.Lock : Icon.Gauge}
+          title={
+            asks
+              ? `${name} needs your approval`
+              : (failed?.title ?? `Reading ${name === "This Mac" ? "this Mac" : name}`)
+          }
+          description={asks ? "Tailscale asks you to confirm this connection in your browser." : failed?.advice}
           actions={
             <ActionPanel>
+              {fix}
               <Action title="Try Again" icon={Icon.ArrowClockwise} onAction={restart} />
+              <Action title="Show Machines" icon={Icon.HardDrive} onAction={() => openCommand("machines")} />
             </ActionPanel>
           }
         />
@@ -106,8 +154,9 @@ export default function Dashboard() {
       selectedItemId={selected}
       onSelectionChange={(id) => id && setSelected(id as Pane)}
       searchBarPlaceholder="Search metrics"
+      searchBarAccessory={dropdown}
     >
-      <List.Section title="This Mac" subtitle={statusText(status, Date.now())}>
+      <List.Section title={nameOf(machine ?? LOCAL)} subtitle={statusText(status)}>
         {PANES.map((pane, i) => {
           const { value, level } = paneValue(pane, view);
           const shown = pane === selected;
@@ -122,13 +171,15 @@ export default function Dashboard() {
               detail={shown ? <PaneDetail pane={pane} view={view} frameMs={frameMs} /> : undefined}
               actions={
                 <ActionPanel>
+                  {shown && fix}
+                  {shown && pane === "sensors" && machine && machine !== LOCAL && live.hello?.helper !== "current" && (
+                    <HelperAction target={machine} hello={live.hello} onDone={restart} />
+                  )}
                   {sort && (
                     <Action
                       title="Show Processes"
                       icon={Icon.List}
-                      onAction={() =>
-                        launchCommand({ name: "processes", type: LaunchType.UserInitiated, context: { sort } })
-                      }
+                      onAction={() => openCommand("processes", { sort, machine: chosen })}
                     />
                   )}
                   {(shown || !sort) && (
@@ -139,7 +190,7 @@ export default function Dashboard() {
                     />
                   )}
                   {/* Tinycast rebuilds every row for each chart frame, so only the selected one carries all its actions. */}
-                  {shown && <MoreActions onRefresh={restart} />}
+                  {shown && machine && <MoreActions machine={machine} live={live} />}
                 </ActionPanel>
               }
               keywords={i === 0 ? ["status", "problems"] : undefined}

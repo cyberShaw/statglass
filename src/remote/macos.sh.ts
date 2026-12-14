@@ -4,6 +4,8 @@
 export type MacosScriptOptions = {
   ticks: number;
   intervalSec: number;
+  /** Every process, for the Processes screen. Otherwise only the busiest and the biggest are sent. */
+  allProcesses?: boolean;
 };
 
 function clampInt(value: number, min: number, max: number): number {
@@ -54,8 +56,11 @@ export function macosScript(opts: MacosScriptOptions): string {
     "  printf '@battery\\n'",
     '  ioreg -r -d 1 -w 0 -c AppleSmartBattery | grep -E \'\\+-o |"BatteryInstalled"|"ExternalConnected"|"IsCharging"|"FullyCharged"|"CurrentCapacity"|"MaxCapacity"|"AppleRawMaxCapacity"|"NominalChargeCapacity"|"DesignCapacity"|"FullChargeCapacity"|"CycleCount"|"Temperature"|"Voltage"|"Amperage"|"InstantAmperage"|"AvgTimeToEmpty"|"AvgTimeToFull"|"TimeRemaining"|"AdapterDetails"|"BatteryData"|"PowerTelemetryData"\'',
     "  printf '@ps\\n'",
-    // Leaves out this script, its children and their children, so the monitor does not report itself.
-    "  ps -Aceo pid,ppid,pcpu,rss,user,comm -r | awk -v p=\"$$\" 'NR == 1 { print; next } { row[++n] = $0; id[n] = $1; up[n] = $2; if ($2 == p) ours[$1] = 1 } END { for (k = 1; k <= n && shown < 40; k++) if (id[k] != p && up[k] != p && !(up[k] in ours)) { print row[k]; shown++ } }'",
+    // Leaves out this script and everything it started, so the monitor does not report itself.
+    "  rows=$(ps -Aceo pid,ppid,pcpu,rss,user,comm | awk -v self=\"$$\" 'NR > 1 { row[++n] = $0; id[n] = $1; up[$1] = $2 } END { for (k = 1; k <= n; k++) { p = id[k]; for (hops = 0; hops < 6 && p in up && p != self; hops++) p = up[p]; if (p != self) print row[k] } }')",
+    opts.allProcesses
+      ? "  printf '%s\\n' \"$rows\" | sed -n 1,2000p"
+      : "  { printf '%s\\n' \"$rows\" | sort -k 3,3nr | sed -n 1,30p; printf '%s\\n' \"$rows\" | sort -k 4,4nr | sed -n 1,20p; } | sort -u",
     "  printf '@cpu\\n'",
     "}",
     "i=0",

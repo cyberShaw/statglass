@@ -8,8 +8,20 @@ const clampInt = (value: number, min: number, max: number): number => {
   return n;
 };
 
+const BUSIEST_ROWS = `  # The busiest and the biggest. The first frame has nothing to compare with, so it goes by total time.
+  tab=$(printf '\\t')
+  by=4
+  [ "$i" -eq 0 ] && by=3
+  { printf '%s\\n' "$rows" | sort -t "$tab" -k "$by,$by"nr | head -n 30; printf '%s\\n' "$rows" | sort -t "$tab" -k 6,6nr | head -n 20; } | sort -u`;
+const ALL_ROWS = `  printf '%s\\n' "$rows" | sed -n 1,2000p`;
+
 /** Build a strict POSIX sh script that emits `ticks` frames spaced `intervalSec` seconds apart. */
-export function linuxScript(opts: { ticks: number; intervalSec: number }): string {
+export function linuxScript(opts: {
+  ticks: number;
+  intervalSec: number;
+  /** Every process, for the Processes screen. Otherwise only the busiest and the biggest are sent. */
+  allProcesses?: boolean;
+}): string {
   const ticks = clampInt(opts.ticks, 1, 600);
   const intervalSec = clampInt(opts.intervalSec, 1, 60);
 
@@ -245,11 +257,7 @@ while [ "$i" -lt ${ticks} ]; do
       }
     }')
   prev=$now
-  # The busiest and the biggest. The first frame has nothing to compare with, so it goes by total time.
-  tab=$(printf '\\t')
-  by=4
-  [ "$i" -eq 0 ] && by=3
-  { printf '%s\\n' "$rows" | sort -t "$tab" -k "$by,$by"nr | head -n 30; printf '%s\\n' "$rows" | sort -t "$tab" -k 6,6nr | head -n 20; } | sort -u
+${opts.allProcesses ? ALL_ROWS : BUSIEST_ROWS}
 
   # Only with a time limit: a stuck Docker daemon never answers.
   if [ "$slow" -eq 1 ] && [ "$has_docker" -eq 1 ] && [ -n "$limit" ]; then

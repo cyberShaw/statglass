@@ -3,18 +3,22 @@ import { FrameReader } from "../core/frames";
 import { type HelperFacts, parseHelper } from "../parsers/helper";
 import { type MacosFacts, parseMacos } from "../parsers/macos";
 import { macosScript } from "../remote/macos.sh";
+import type { Pace } from "../remote/collect.sh";
 import { streamLines } from "./lines";
 import { type Handlers, Live, type Status } from "./live";
 import type { Snapshot } from "../core/snapshot";
 
 /** Streams are short because Tinycast never stops them when a command closes. See docs/PLAN.md. */
-const HELPER_TICKS = 20;
-const SCRIPT_TICKS = 15;
+const HELPER_PACE: Pace = { intervalSec: 1, ticks: 20 };
+const SCRIPT_PACE: Pace = { intervalSec: 2, ticks: 15 };
 
 export type LocalOptions = {
   helper: string;
   processLimit: number;
-  onSnapshot: (s: Snapshot) => void;
+  /** Slower readings, for a list of machines. */
+  pace?: Pace;
+  /** `lagMs` is how far charts have to run behind, so the next reading is known before it slides into view. */
+  onSnapshot: (s: Snapshot, lagMs: number) => void;
   onStatus: (s: Status) => void;
 };
 
@@ -22,10 +26,13 @@ export function localSource(o: LocalOptions): Live {
   let helperFacts: HelperFacts | undefined;
   let macFacts: MacosFacts | undefined;
   let useScript = false;
+  const helperPace = o.pace ?? HELPER_PACE;
+  const scriptPace = o.pace ?? SCRIPT_PACE;
 
   const openHelper = (on: Handlers) => {
     let seen = false;
-    return streamLines(o.helper, ["streamSamples", "1000", String(HELPER_TICKS), String(o.processLimit)], undefined, {
+    const args = ["streamSamples", helperPace.intervalSec * 1000, helperPace.ticks, o.processLimit].map(String);
+    return streamLines(o.helper, args, undefined, {
       line: (line) => {
         const r = parseHelper(line, helperFacts);
         if (!r) return;
@@ -44,7 +51,7 @@ export function localSource(o: LocalOptions): Live {
 
   const openScript = (on: Handlers) => {
     const reader = new FrameReader();
-    return streamLines("/bin/sh", ["-s"], macosScript({ ticks: SCRIPT_TICKS, intervalSec: 2 }), {
+    return streamLines("/bin/sh", ["-s"], macosScript({ ...scriptPace, allProcesses: o.processLimit > 100 }), {
       line: (line) => {
         const frame = reader.push(line);
         if (!frame) return;
@@ -60,10 +67,11 @@ export function localSource(o: LocalOptions): Live {
   };
 
   return new Live({
-    open: (on) => (useScript ? { ...openScript(on), ticks: SCRIPT_TICKS } : { ...openHelper(on), ticks: HELPER_TICKS }),
-    stallMs: 6000,
+    open: (on) =>
+      useScript ? { ...openScript(on), ticks: scriptPace.ticks } : { ...openHelper(on), ticks: helperPace.ticks },
+    stallMs: 5000 + (o.pace?.intervalSec ?? 1) * 1000,
     startMs: 15_000,
-    onSnapshot: o.onSnapshot,
+    onSnapshot: (s) => o.onSnapshot(s, useScript ? scriptPace.intervalSec * 1000 + 1200 : 1200),
     onStatus: o.onStatus,
   });
 }

@@ -59,3 +59,29 @@ export function streamLines(file: string, args: string[], input: string | undefi
     },
   };
 }
+
+export type Output = { code: number | null; stdout: string; stderr: string; timedOut: boolean };
+
+/** Runs something to its end with text as input, for single jobs such as ending a process on another machine. */
+export function runWithInput(file: string, args: string[], input: string, timeoutMs: number): Promise<Output> {
+  return new Promise((resolve) => {
+    const lines: string[] = [];
+    let stderr = "";
+    const finish = (code: number | null, timedOut: boolean) => {
+      clearTimeout(timer);
+      resolve({ code, stdout: lines.join("\n"), stderr, timedOut });
+    };
+    const job = streamLines(file, args, input, {
+      line: (l) => void lines.push(l),
+      note: (text) => void (stderr = text),
+      end: (code, text) => {
+        stderr = text;
+        finish(code, false);
+      },
+    });
+    const timer = setTimeout(() => {
+      job.stop();
+      finish(null, true);
+    }, timeoutMs);
+  });
+}
