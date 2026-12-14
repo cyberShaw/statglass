@@ -1,0 +1,11 @@
+node_modules/
+dist/
+build-tinycast/
+raycast-env.d.ts
+.raycast-swift-build/
+compiled_raycast_swift/
+.build/
+.swiftpm/
+*.log
+*.jsonl
+.DS_Store
