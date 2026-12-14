@@ -1,0 +1,63 @@
+--- a/Tests/ExtensionTests.swift
++++ b/Tests/ExtensionTests.swift
+@@ -61,7 +61,9 @@
+                         arguments.dropFirst().first?.objectValue?.compactMapValues(\.stringValue) ?? [:]
+                     ))
+                 return ""
+-            case "storage.get", "clipboard.readText":
++            case "storage.get":
++                return ExtensionRuntime.jsonString(from: ProcessInfo.processInfo.environment["EXT_TEST_STORAGE"] ?? "")
++            case "clipboard.readText":
+                 return #""""#
+             case "storage.all":
+                 return "{}"
+@@ -129,7 +131,7 @@
+     ) -> ExtensionLaunchContext {
+         ExtensionLaunchContext(
+             extensionName: extensionName, extensionTitle: extensionName, commandName: command,
+-            commandMode: mode, assetsPath: assets, supportPath: "/tmp",
++            commandMode: mode, assetsPath: assets, supportPath: ProcessInfo.processInfo.environment["EXT_TEST_SUPPORT"] ?? "/tmp",
+             preferences: preferences, caches: [:], formValues: formValues, arguments: arguments,
+             fallbackText: nil, isDarkAppearance: isDarkAppearance)
+     }
+@@ -2232,10 +2234,14 @@
+         }
+         // `EXT_TEST_PREFS` stands in for Settings: many extensions have no manifest default.
+         for (key, value) in environmentPreferences() { preferences[key] = value }
+-        let context = launchContext(
++        var context = launchContext(
+             extensionName: manifest.name, command: target.name, mode: target.mode,
+             assets: directory.appendingPathComponent("assets").path, preferences: preferences,
+             arguments: target.completeArguments(environmentArguments()))
++        for pair in (ProcessInfo.processInfo.environment["EXT_TEST_CONTEXT"] ?? "").split(separator: ",") {
++            let kv = pair.split(separator: "=", maxSplits: 1).map(String.init)
++            if kv.count == 2 { context.launchContext[kv[0]] = .string(kv[1]) }
++        }
+         let settleMS = UInt64(
+             ProcessInfo.processInfo.environment["EXT_TEST_SETTLE_MS"].flatMap(UInt64.init) ?? 1500)
+ 
+@@ -2266,17 +2272,24 @@
+         )
+         for toast in host.toasts { print("  toast: \(toast)") }
+         for hud in host.huds { print("  hud: \(hud)") }
++        if let root = recorder.trees.last?.activeRoot, root.type == "MenuBarExtra" {
++            func dump(_ n: RenderNode, _ d: Int) { print(String(repeating: "  ", count: d) + n.type.replacingOccurrences(of: "MenuBarExtra", with: "M"), n.string("title") ?? "", "|", n.string("subtitle") ?? "", "|", n.string("tooltip") ?? "", "| icon:", String((n.props["icon"].map { String(describing: $0.jsonValue) } ?? "-").prefix(40)).replacingOccurrences(of: "\n", with: "")); n.children.forEach { dump($0, d + 1) } }
++            dump(root, 1); print("loading:", root.bool("isLoading") ?? false)
++        }
+         if let tree = recorder.trees.last {
+             let screen = ExtensionScreen(tree: tree, query: "")
+             print("root: \(screen.kind)  rows: \(screen.rows.count)  fields: \(screen.fields.count)")
++            print("SCREEN ACTIONS>", ExtensionScreen.actions(in: screen.screenActions).map(\.title).joined(separator: " | "))
+             for item in screen.items.prefix(12) {
+                 let node = item.node
+                 let accessories = node.array("accessories").count
++                print("    ", node.array("accessories").map { String(describing: $0.jsonValue) }.joined(separator: " ").replacingOccurrences(of: "\n", with: ""))
+                 print(
+                     "  • \(node.string("title") ?? "")"
+                         + (node.string("subtitle").map { "  —  \($0)" } ?? "")
+                         + (accessories > 0 ? "  [\(accessories) accessories]" : "")
+                         + (node.node("actions") != nil ? "  ⌘K" : ""))
++                if let panel = node.node("actions") { print("     ACTIONS>", ExtensionScreen.actions(in: panel).map(\.title).joined(separator: " | ")) }
+             }
+             if case .detail = screen.kind {
+                 print("  markdown: \((screen.root?.string("markdown") ?? "").prefix(200))")
