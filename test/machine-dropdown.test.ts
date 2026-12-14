@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { GlideClock } from "../src/core/glide-clock";
 import { HOLD_MS, Hold } from "../src/core/hold";
 import { machineChoices, parseViewId, viewId, viewTitle } from "../src/ui/machine-dropdown";
 
@@ -41,5 +42,32 @@ describe("hold", () => {
     expect(h.selected(4, 5100)).toBe(true);
     h.release();
     expect(h.active(5101)).toBe(false);
+  });
+  it("lasts as long as a scroll and a while after it", () => {
+    const h = new Hold();
+    h.scrolled(true, 0);
+    expect(h.active(60_000)).toBe(true);
+    h.scrolled(false, 60_000);
+    expect(h.active(60_000 + HOLD_MS - 1)).toBe(true);
+    expect(h.active(60_000 + HOLD_MS)).toBe(false);
+  });
+});
+
+describe("chart clock", () => {
+  it("stands still while held, then catches up without a jump or a step back", () => {
+    const c = new GlideClock();
+    expect(c.now(1000, false)).toBe(1000);
+    for (let t = 1033; t <= 3000; t += 33) expect(c.now(t, true)).toBe(1000);
+    let last = 1000;
+    let biggest = 0;
+    for (let t = 3033; t <= 6000; t += 33) {
+      const now = c.now(t, false);
+      expect(now).toBeGreaterThan(last);
+      biggest = Math.max(biggest, now - last);
+      last = now;
+    }
+    expect(last).toBe(5970);
+    // 500 ms are about 3 px of a chart.
+    expect(biggest).toBeLessThan(500);
   });
 });

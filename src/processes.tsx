@@ -33,6 +33,7 @@ import { APPROVAL_ADVICE, BlockedScreen, type Step } from "./ui/blocked";
 import { fixStep, install } from "./ui/machine-actions";
 import { LOCAL, machineChoices, parseViewId, viewId, viewTitle } from "./ui/machine-dropdown";
 import { type MachineRef, nameOf, statusText, useMachine } from "./ui/use-machine";
+import { useScrollWatch } from "./ui/scrolling";
 import { useMacs, useSavedMachines } from "./ui/use-saved-machines";
 
 /** The helper's own cap. Rows on screen are fewer; a search looks through all of them. */
@@ -161,6 +162,17 @@ export default function Processes({ launchContext }: LaunchProps<{ launchContext
     setStill(false);
   };
   useEffect(() => () => clearTimeout(wait.current), []);
+  const holdForAWhile = () => {
+    setStill(true);
+    clearTimeout(wait.current);
+    wait.current = setTimeout(free, HOLD_MS);
+  };
+  useScrollWatch(true, (scrolling) => {
+    hold.current.scrolled(scrolling, Date.now());
+    clearTimeout(wait.current);
+    // Said only afterwards: drawing the list again right now would make the scroll stutter.
+    if (!scrolling) holdForAWhile();
+  });
   const { machines } = useSavedMachines();
   const [chosen, setChosen] = useState(launchContext?.machine ?? LOCAL);
   const machine: MachineRef | undefined =
@@ -265,9 +277,7 @@ export default function Processes({ launchContext }: LaunchProps<{ launchContext
       onSelectionChange={(id) => {
         const index = rows.findIndex((p) => String(p.pid) === id);
         if (index < 0 || !hold.current.selected(index, Date.now())) return;
-        setStill(true);
-        clearTimeout(wait.current);
-        wait.current = setTimeout(free, HOLD_MS);
+        holdForAWhile();
       }}
       searchBarPlaceholder="Search by name, process ID or user"
       searchBarAccessory={dropdown}
