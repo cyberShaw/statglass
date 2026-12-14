@@ -22,11 +22,11 @@ export type OverviewRow = {
 
 export type OverviewCard = { problems: Problem[]; rows: OverviewRow[]; lagMs: number };
 
-const HEAD_H = 78;
-const ROW_H = 44;
+const HEAD_H = 72;
+const ROW_H = 30;
 const CHART_X = 120;
 const CHART_W = 180;
-const CHART_H = 24;
+const CHART_H = 18;
 
 export function overviewCard(t: ChartTheme, c: OverviewCard): Card {
   const [first, ...rest] = c.problems;
@@ -35,7 +35,7 @@ export function overviewCard(t: ChartTheme, c: OverviewCard): Card {
   const detail = first?.detail ?? "Nothing needs your attention";
   const more = rest.length ? `, and ${rest.length} more` : "";
   const accent = (m: OverviewRow["metric"]) => (m === "temperature" ? t.muted : accentOf(m, t.appearance));
-  const head = `<circle cx="${PAD + 6}" cy="${PAD + 12}" r="6" fill="${color}"/>${glyphs(clipGlyphs(title, INNER_W - 130, 22, "medium"), PAD + 24, PAD + 20, 22, t.fg, { weight: "medium" })}${first ? statusPill(t, CARD_W - PAD - 74, PAD + 1, LEVEL_WORD[first.level], color) : ""}${text(PAD + 24, PAD + 43, clip(detail + more, INNER_W - 24, 13), { size: 13, fill: t.muted })}`;
+  const head = `<circle cx="${PAD + 6}" cy="${PAD + 8}" r="6" fill="${color}"/>${glyphs(clipGlyphs(title, INNER_W - 130, 22, "medium"), PAD + 24, PAD + 16, 22, t.fg, { weight: "medium" })}${first ? statusPill(t, CARD_W - PAD - 74, PAD - 3, LEVEL_WORD[first.level], color) : ""}${text(PAD + 24, PAD + 37, clip(detail + more, INNER_W - 24, 13), { size: 13, fill: t.muted })}`;
   const rows = c.rows
     .map((r, i) => {
       const y = HEAD_H + i * ROW_H;
@@ -57,7 +57,7 @@ export function overviewCard(t: ChartTheme, c: OverviewCard): Card {
   const spoken = c.rows.map((r) => ` ${r.label} ${r.missing ?? r.value}.`).join("");
   return card(
     t,
-    HEAD_H + c.rows.length * ROW_H + 8,
+    HEAD_H + c.rows.length * ROW_H + 4,
     `${head}${rows}<defs><clipPath id="sp"><rect x="${CHART_X}" y="${HEAD_H}" width="${CHART_W}" height="${c.rows.length * ROW_H}"/></clipPath></defs>`,
     `${title}. ${detail}.${rest.map((p) => ` ${p.title}. ${p.detail}.`).join("")}${spoken}`,
     {

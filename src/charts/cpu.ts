@@ -3,6 +3,7 @@ import { percent } from "../core/format";
 import type { Point } from "../core/history";
 import type { Cluster, Cpu } from "../core/snapshot";
 import { type Card, type Fact, INNER_W, PAD, card, headline } from "./card";
+import { CHART_H, CHART_Y, PARTS_Y } from "./cards";
 import { f, text } from "./svg";
 import { type ChartTheme, type Level, LEVEL_WORD } from "./theme";
 import { timeline } from "./timeline";
@@ -64,7 +65,7 @@ function cores(t: ChartTheme, x: number, y: number, w: number, h: number, cpu: C
 export function cpuCard(t: ChartTheme, c: CpuCard): Card {
   return card(
     t,
-    c.cpu.cores.length ? 346 : 258,
+    c.cpu.cores.length ? 254 : PARTS_Y - 6,
     headline(t, {
       value: String(Math.round(c.cpu.usage)),
       unit: "%",
@@ -72,10 +73,10 @@ export function cpuCard(t: ChartTheme, c: CpuCard): Card {
       level: c.level,
       facts: c.facts,
       fill: c.cpu.usage / 100,
-    }) + cores(t, PAD, 258, INNER_W, 68, c.cpu),
+    }) + cores(t, PAD, PARTS_Y - 4, INNER_W, 48, c.cpu),
     cpuAlt(c),
 
-    timeline(t, PAD, 124, INNER_W, 110, [{ points: c.history, color: t.accent }], {
+    timeline(t, PAD, CHART_Y, INNER_W, CHART_H, [{ points: c.history, color: t.accent }], {
       id: "tl",
       windowMs: 60_000,
       lagMs: c.lagMs,

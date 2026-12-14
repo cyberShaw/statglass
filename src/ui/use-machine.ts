@@ -32,29 +32,31 @@ export type Machine = {
 export type MachineOptions = {
   processLimit: number;
   pace?: Pace;
-  /** Freezes what is shown, while readings go on. */
-  paused?: boolean;
+  /** True while what is shown must stay as it is. Readings go on. */
+  held?: () => boolean;
+  /** New readings are about to be shown. */
+  onShow?: () => void;
 };
 
 /** Live readings for as long as the component is on screen. Waits while `machine` is undefined. */
 export function useMachine(
   machine: MachineRef | undefined,
-  { processLimit, pace, paused = false }: MachineOptions,
+  { processLimit, pace, held, onShow }: MachineOptions,
 ): Machine {
   const prefs = useMemo(() => getPreferenceValues<Prefs>(), []);
   const [latest, setLatest] = useState<{ key: string; view: View }>();
   const [status, setStatus] = useState<Status>({ kind: "connecting" });
-  const [hello, setHello] = useState<Hello>();
+  const [answer, setAnswer] = useState<{ key: string; hello: Hello }>();
   const [onBattery, setOnBattery] = useState(false);
   const source = useRef<Live>(undefined);
-  const hold = useRef(paused);
-  hold.current = paused;
+  const ask = useRef({ held, onShow });
+  ask.current = { held, onShow };
   // Only a change that affects the connection starts a new one. Renaming does not.
   const key = machine && (machine === "local" ? "local" : JSON.stringify([machine.host, machine.user, machine.port]));
 
   useEffect(() => {
     setLatest(undefined);
-    setHello(undefined);
+    setAnswer(undefined);
     setStatus({ kind: "connecting" });
     if (!machine || !key) return;
     let current = true;
@@ -65,7 +67,8 @@ export function useMachine(
       onSnapshot: (snapshot: View["snapshot"], lagMs: number) => {
         history = record(history, snapshot);
         updateScales(scales, history, snapshot.receivedAt);
-        if (hold.current) return;
+        if (ask.current.held?.()) return;
+        ask.current.onShow?.();
         setLatest({
           key,
           view: {
@@ -83,7 +86,12 @@ export function useMachine(
     const live =
       machine === "local"
         ? localSource({ ...shared, helper: HELPER, processLimit })
-        : remoteSource({ ...shared, target: machine, allProcesses: processLimit > 100, onHello: setHello });
+        : remoteSource({
+            ...shared,
+            target: machine,
+            allProcesses: processLimit > 100,
+            onHello: (hello) => setAnswer({ key, hello }),
+          });
     source.current = live;
     live.start();
     // A remote machine's battery says nothing about this Mac's, and this Mac is the one drawing.
@@ -100,6 +108,7 @@ export function useMachine(
 
   // Right after a switch, the old machine's readings must not appear under the new name.
   const view = latest?.key === key ? latest?.view : undefined;
+  const hello = answer?.key === key ? answer?.hello : undefined;
   const battery = machine === "local" ? view && valueOf(view.snapshot.battery) : undefined;
   const draining = machine === "local" ? battery && !battery.onAc : onBattery;
   const frameMs = prefs.motion === "off" ? undefined : prefs.motion === "smooth" && !draining ? 8 : 16;

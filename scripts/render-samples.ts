@@ -5,7 +5,9 @@ import { readFileSync, writeFileSync } from "fs";
 import { join } from "path";
 import { derive } from "../src/core/derive";
 import { type History, record } from "../src/core/history";
-import { PANES, type View, newScales, paneCard, updateScales } from "../src/core/panes";
+import { emptyArt, helperCard, missingCard } from "../src/charts/notice";
+import { chartTheme } from "../src/charts/theme";
+import { PANES, type View, newScales, paneCard, paneList, updateScales } from "../src/core/panes";
 import { type Sample, type Snapshot, ok } from "../src/core/snapshot";
 import { type HelperFacts, parseHelper } from "../src/parsers/helper";
 
@@ -88,6 +90,14 @@ for (const line of readFileSync(file, "utf8").split("\n")) {
 }
 if (!last || !bad) throw new Error("No frames in the recording");
 
+/** Raycast's detail pane at its normal size: 465 px wide, about 367 px of it visible below the search field. */
+const frame = (cards: ({ image: (now: number) => string } | undefined)[], now: number) =>
+  `<div class="pane">${cards
+    .map((c) => /\((data:[^?)]+)/.exec(c?.image(now) ?? "")?.[1])
+    .filter(Boolean)
+    .map((src) => `<img src="${src}">`)
+    .join("")}</div>`;
+
 const page = (appearance: "light" | "dark") => {
   const column = (snapshot: Snapshot, h: History) => {
     const scales = newScales();
@@ -95,15 +105,21 @@ const page = (appearance: "light" | "dark") => {
     const view: View = { snapshot, history: h, scales, appearance, unit: "c", lagMs: 1200 };
     return PANES.map((pane) => {
       const c = paneCard(pane, view);
-      if (!c.ok) return pane === "system" ? "" : `<p>${pane}: ${c.reason}</p>`;
-      if (appearance === "light") console.log(c.value.alt);
-      const src = /\((data:[^?)]+)/.exec(c.value.image(snapshot.receivedAt + 1200))?.[1];
-      return `<img src="${src}" width="440">`;
+      const list = paneList(pane, view);
+      if (appearance === "light") console.log(c.ok ? c.value.alt : c.reason, list?.alt ?? "");
+      return frame([c.ok ? c.value : undefined, list], snapshot.receivedAt + 1200);
     }).join("");
   };
-  return `<section class="${appearance}">${column(last!, history)}</section><section class="${appearance}">${column(bad!, rough)}</section>`;
+  const t = chartTheme(appearance);
+  const notices = [
+    helperCard(t, { machine: "build-mac", update: false }),
+    helperCard(t, { machine: "a-machine-with-a-very-long-name", update: true }),
+    missingCard(t, "Not reported by this machine"),
+  ].map((c) => frame([c], 0));
+  const art = (["waiting", "problem", "approval"] as const).map((k) => `<img src="${emptyArt(appearance, k)}">`);
+  return `<section class="${appearance}">${notices.join("")}${art.join("")}</section><section class="${appearance}">${column(last!, history)}</section><section class="${appearance}">${column(bad!, rough)}</section>`;
 };
 writeFileSync(
   join(out, "cards.html"),
-  `<!doctype html><style>body{margin:0;display:flex;font:13px system-ui}section{width:470px;padding:15px;display:flex;flex-direction:column;gap:14px}.light{background:#eef0f4}.dark{background:#1d1f25;color:#ccc}</style>${page("light")}${page("dark")}`,
+  `<!doctype html><style>body{margin:0;display:flex;font:13px system-ui}section{width:465px;padding:15px;display:flex;flex-direction:column;gap:14px}.pane{height:335px;padding:16px;overflow:hidden;outline:1px solid #8886}.pane img{display:block;width:433px;margin-bottom:8px}.light{background:#eef0f4}.dark{background:#1d1f25;color:#ccc}</style>${page("light")}${page("dark")}`,
 );

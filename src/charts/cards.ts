@@ -2,26 +2,18 @@
 // then its parts. Pure.
 import { duration, memorySize, percent, rate, scaled, storageSize, temperature, watts } from "../core/format";
 import type { Point } from "../core/history";
-import type {
-  Battery,
-  DiskHealth,
-  Fan,
-  Gpu,
-  Memory,
-  Power,
-  Temperature,
-  TemperatureGroup,
-  Volume,
-} from "../core/snapshot";
+import type { Battery, DiskHealth, Gpu, Memory, Power, Temperature, TemperatureGroup, Volume } from "../core/snapshot";
 import { type Card, type Fact, INNER_W, type MeterRow, PAD, ROW_H, card, headline, legend, meterRows } from "./card";
 import type { Scale } from "./scale";
 import { f, text } from "./svg";
 import { type ChartTheme, type Level, LEVEL_WORD, accentOf, levelColor } from "./theme";
 import { type Series, type TimelineOpts, timeline } from "./timeline";
 
-const CHART_Y = 124;
-const PARTS_Y = 258;
-const bottom = (y: number) => y + PAD - 10;
+/** Shared with the CPU card. A whole card stays under about 260 px, so the list below it shows in the same pane. */
+export const CHART_Y = 94;
+export const CHART_H = 86;
+export const PARTS_Y = 198;
+const bottom = (y: number) => y + 6;
 
 type Moving = { lagMs: number };
 
@@ -31,7 +23,7 @@ const PERCENT_MARKS = [
 ];
 
 const minute = (t: ChartTheme, series: Series[], o: Pick<TimelineOpts, "lagMs" | "max" | "marks" | "settled">) =>
-  timeline(t, PAD, CHART_Y, INNER_W, 110, series, { id: "tl", windowMs: 60_000, startLabel: "1 minute ago", ...o });
+  timeline(t, PAD, CHART_Y, INNER_W, CHART_H, series, { id: "tl", windowMs: 60_000, startLabel: "1 minute ago", ...o });
 
 /** A chart whose top follows the data. */
 const scaledMinute = (t: ChartTheme, series: Series[], lagMs: number, scale: Scale, label: (v: number) => string) =>
@@ -72,7 +64,7 @@ export function memoryCard(t: ChartTheme, c: MemoryCard): Card {
   const bar = parts
     .map((p) => {
       const w = Math.max(2, Math.min(PAD + INNER_W - x, (p.bytes / m.total) * INNER_W - gap));
-      const out = `<rect x="${f(x)}" y="${PARTS_Y}" width="${f(w)}" height="14" fill="${t.accent}" fill-opacity="${p.opacity}"/>`;
+      const out = `<rect x="${f(x)}" y="${PARTS_Y}" width="${f(w)}" height="12" fill="${t.accent}" fill-opacity="${p.opacity}"/>`;
       x += w + gap;
       return out;
     })
@@ -81,7 +73,7 @@ export function memoryCard(t: ChartTheme, c: MemoryCard): Card {
   const key = parts
     .map((p, i) => {
       const cx = PAD + i * col;
-      return `<rect x="${f(cx)}" y="${PARTS_Y + 27}" width="9" height="9" rx="2.5" fill="${t.accent}" fill-opacity="${p.opacity}"/>${text(cx + 15, PARTS_Y + 35, p.label, { size: 11, fill: t.muted })}${text(cx + 15, PARTS_Y + 51, memorySize(p.bytes), { size: 12, fill: t.fg })}`;
+      return `<rect x="${f(cx)}" y="${PARTS_Y + 21}" width="9" height="9" rx="2.5" fill="${t.accent}" fill-opacity="${p.opacity}"/>${text(cx + 15, PARTS_Y + 29, p.label, { size: 11, fill: t.muted })}${text(cx + 15, PARTS_Y + 44, memorySize(p.bytes), { size: 12, fill: t.fg })}`;
     })
     .join("");
   const top: Fact[] = [];
@@ -91,10 +83,10 @@ export function memoryCard(t: ChartTheme, c: MemoryCard): Card {
   const note = `${memorySize(m.used)} of ${memorySize(m.total)}`;
   return card(
     t,
-    PARTS_Y + 68,
+    PARTS_Y + 56,
     `${headline(t, { value: String(Math.round(used)), unit: "%", note, level: c.level, facts: top, fill: used / 100 })}
-<defs><clipPath id="mem"><rect x="${PAD}" y="${PARTS_Y}" width="${INNER_W}" height="14" rx="5"/></clipPath></defs>
-<g clip-path="url(#mem)"><rect x="${PAD}" y="${PARTS_Y}" width="${INNER_W}" height="14" fill="${t.track}"/>${bar}</g>${key}`,
+<defs><clipPath id="mem"><rect x="${PAD}" y="${PARTS_Y}" width="${INNER_W}" height="12" rx="5"/></clipPath></defs>
+<g clip-path="url(#mem)"><rect x="${PAD}" y="${PARTS_Y}" width="${INNER_W}" height="12" fill="${t.track}"/>${bar}</g>${key}`,
     `Memory ${percent(used)}${spoken(c.level)}. ${note}.${facts(top)}${parts.map((p) => ` ${p.label} ${memorySize(p.bytes)}.`).join("")}`,
     minute(t, [{ points: c.history, color: t.accent }], { lagMs: c.lagMs, max: 100, marks: PERCENT_MARKS }),
   );
@@ -127,7 +119,7 @@ export function gpuCard(t: ChartTheme, c: GpuCard): Card {
   const usage = main.usage;
   return card(
     t,
-    rows.length ? bottom(PARTS_Y + rows.length * ROW_H) : 250,
+    rows.length ? bottom(PARTS_Y + rows.length * ROW_H) : PARTS_Y - 6,
     headline(t, {
       value: usage === undefined ? "–" : String(Math.round(usage)),
       unit: usage === undefined ? "" : "%",
@@ -179,7 +171,7 @@ export function diskCard(t: ChartTheme, c: DiskCard): Card {
     : [];
   const note = `${storageSize(c.main.available)} free on ${c.main.name}`;
   const word = c.health?.failing ? "Failing" : undefined;
-  const y = PARTS_Y + 22;
+  const y = PARTS_Y + 14;
   return card(
     t,
     bottom(y + rows.length * ROW_H),
@@ -222,7 +214,7 @@ export function networkCard(t: ChartTheme, c: NetworkCard): Card {
   ];
   return card(
     t,
-    PARTS_Y + 18,
+    PARTS_Y + 14,
     headline(t, { value: down.value, unit: `${down.unit}/s`, note: "Download", level: "normal", facts: top }) +
       legend(t, PAD, PARTS_Y, pair(t, "Download", "Upload")),
     `Network download ${rate(c.rx)}.${facts(top)}`,
@@ -283,7 +275,7 @@ export function powerCard(t: ChartTheme, c: PowerCard): Card {
   if (c.power?.gpuWatts !== undefined) split.push({ label: "GPU", value: watts(c.power.gpuWatts) });
   return card(
     t,
-    PARTS_Y + 18,
+    PARTS_Y + 14,
     headline(t, {
       value: b ? String(Math.round(b.percent)) : total === undefined ? "–" : watts(total).replace(" W", ""),
       unit: b ? "%" : total === undefined ? "" : "W",
@@ -313,7 +305,6 @@ export function powerCard(t: ChartTheme, c: PowerCard): Card {
 
 export type SensorsCard = Moving & {
   temperatures: Temperature[];
-  fans: Fan[];
   cpu: Point[];
   gpu: Point[];
   unit: "c" | "f";
@@ -329,7 +320,7 @@ const GROUP_WORD: Record<TemperatureGroup, string> = {
   other: "Elsewhere",
 };
 /** Top of the temperature scale in °C: above the point where chips slow themselves down. */
-const HOT = 110;
+export const HOT = 110;
 
 export function groupTemperatures(
   list: Temperature[],
@@ -355,34 +346,15 @@ export function sensorsCard(t: ChartTheme, c: SensorsCard): Card {
   const shown = (celsius: number) => temperature(celsius, c.unit);
   const [value, unit] = shown(hottest.max.celsius).split(" ");
   const dark = t.appearance;
-  const color = (g: TemperatureGroup) => (g === "cpu" || g === "gpu" ? accentOf(g, dark) : t.muted);
-  const rows: MeterRow[] = [
-    ...groups.map((g) => ({
-      label: g.name,
-      value:
-        Math.round(g.max.celsius) - Math.round(g.mean) >= 2
-          ? `${shown(g.max.celsius)}, average ${shown(g.mean)}`
-          : shown(g.max.celsius),
-      fill: g.max.celsius / HOT,
-      color: color(g.group),
-    })),
-    ...c.fans.slice(0, 4).map((fan) => ({
-      label: fan.name,
-      value: fan.rpm > 0 ? `${Math.round(fan.rpm)} RPM` : "Stopped",
-      fill: fan.max ? fan.rpm / fan.max : 0,
-      color: t.muted,
-    })),
-  ];
   const series = [
     { points: c.gpu, color: accentOf("gpu", dark), label: "GPU" },
     { points: c.cpu, color: accentOf("cpu", dark), label: "CPU" },
   ].filter((s) => s.points.length > 1);
   const note = `Hottest: ${hottest.max.name}`;
-  const y = PARTS_Y + 22;
   const marks = [100, 50].map((v) => ({ value: v, label: shown(v).replace(" ", "") }));
   return card(
     t,
-    bottom(y + rows.length * ROW_H),
+    series.length ? PARTS_Y + 14 : PARTS_Y - 6,
     headline(t, {
       value,
       unit,
@@ -391,10 +363,8 @@ export function sensorsCard(t: ChartTheme, c: SensorsCard): Card {
       word: c.level === "normal" ? undefined : "Hot",
       fill: hottest.max.celsius / HOT,
       limit: 95 / HOT,
-    }) +
-      legend(t, PAD, PARTS_Y, [...series].reverse()) +
-      meterRows(t, y, rows),
-    `Temperature ${shown(hottest.max.celsius)}${spoken(c.level, "hot")}. ${note}.${rowsAlt(rows)}`,
+    }) + legend(t, PAD, PARTS_Y, [...series].reverse()),
+    `Temperature ${shown(hottest.max.celsius)}${spoken(c.level, "hot")}. ${note}.`,
     minute(t, series, { lagMs: c.lagMs, max: HOT, marks }),
   );
 }

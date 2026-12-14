@@ -35,7 +35,7 @@ const open = (name: string, machine: MachineRef) =>
   launchCommand({
     name,
     type: LaunchType.UserInitiated,
-    context: { machine: machine === "local" ? "local" : machine.id },
+    context: { machine: machine === "local" ? "local" : machine.id, name: nameOf(machine) },
   });
 
 /** The worst problem first, then the three figures that matter on any machine. */

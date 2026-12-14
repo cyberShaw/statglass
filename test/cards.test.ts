@@ -4,8 +4,20 @@ import { Scale, roundTop } from "../src/charts/scale";
 import { base64Decode, utf8Decode } from "../src/core/encoding";
 import { derive } from "../src/core/derive";
 import { type History, record } from "../src/core/history";
-import { PANES, type View, newScales, paneCard, paneDetails, paneValue, updateScales } from "../src/core/panes";
-import { type Sample, emptySample } from "../src/core/snapshot";
+import { helperCard } from "../src/charts/notice";
+import { chartTheme } from "../src/charts/theme";
+import {
+  PANES,
+  type View,
+  needsHelper,
+  newScales,
+  paneCard,
+  paneDetails,
+  paneList,
+  paneValue,
+  updateScales,
+} from "../src/core/panes";
+import { REASON, type Sample, emptySample } from "../src/core/snapshot";
 import { type HelperFacts, parseHelper } from "../src/parsers/helper";
 
 function realView(): View {
@@ -66,6 +78,46 @@ describe("cards", () => {
     expect(card.value.svg(now)).toContain("Whole machine");
     expect(card.value.svg(now)).not.toContain("GPU 0.0 W");
     expect(paneDetails("power", partial)).toContainEqual(expect.objectContaining({ text: "0.0 W" }));
+  });
+
+  it("leaves room for the list in the launcher's pane", () => {
+    // Raycast shows about 350 px of a pane. The heading and two rows of the list need 88 of them.
+    for (const pane of PANES.filter((p) => p !== "system")) {
+      const card = paneCard(pane, view);
+      if (!card.ok) throw new Error(card.reason);
+      expect(Number(/height="(\d+)"/.exec(card.value.svg(now))![1]), pane).toBeLessThanOrEqual(292);
+      expect(paneList(pane, view), pane).toBeDefined();
+    }
+  });
+
+  it("draws the list with the same facts in words", () => {
+    const list = paneList("cpu", view)!;
+    expect(list.svg(0)).not.toMatch(/NaN|undefined/);
+    expect(list.alt).toMatch(/^Using the most CPU: /);
+  });
+
+  it("never leaves a heading without rows", () => {
+    const empty: View = { ...view, snapshot: derive(undefined, emptySample(0), 0), history: {} };
+    for (const v of [view, empty])
+      for (const pane of PANES) {
+        const list = paneDetails(pane, v);
+        list.forEach((d, i) => {
+          if ("heading" in d) expect(list[i + 1], `${pane}: ${d.heading}`).toHaveProperty("title");
+        });
+      }
+    expect(paneList("cpu", empty)).toBeUndefined();
+  });
+
+  it("offers the helper only where it would fill the pane", () => {
+    const lacking = derive(undefined, emptySample(0, REASON.needsHelper), 0);
+    expect(PANES.filter((p) => needsHelper(p, lacking))).toEqual(["gpu", "power", "sensors"]);
+    expect(PANES.filter((p) => needsHelper(p, view.snapshot))).toEqual([]);
+    for (const update of [false, true]) {
+      const card = helperCard(chartTheme("dark"), { machine: "build-mac", update });
+      expect(card.alt).toContain("build-mac");
+      // Nothing in the offer may be cut short.
+      expect(card.svg(0).replace(/(Install|Update) Helper…/g, "")).not.toContain("…");
+    }
   });
 
   it("copes with a machine that reports nothing", () => {
