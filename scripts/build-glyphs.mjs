@@ -11,10 +11,11 @@ import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const NUMERALS = "0123456789%$€£¥₹.,:-+/×~<>hmdswkKMBx ";
+// Units that stat heroes need: °C °F GB TB MHz GHz W RPM /s ms, and the arrows for network traffic.
+const NUMERALS = "0123456789%.,:-+/×~<>hmdswkKMGTBxbiCFHzWVARPrpe°–— ↑↓";
 let ASCII = "";
 for (let c = 32; c < 127; c++) ASCII += String.fromCharCode(c);
-const TEXT = ASCII + "·…–—’‘“”•×€£¥";
+const TEXT = ASCII + "·…–—’‘“”•×°↑↓→";
 const WEIGHTS = { bold: [700, NUMERALS, false], medium: [500, TEXT, true], regular: [400, TEXT, true] };
 
 const out = {};
@@ -24,9 +25,13 @@ for (const [name, [weight, chars, kern]] of Object.entries(WEIGHTS)) {
   const upm = font.unitsPerEm;
   const glyphs = {};
   const found = [];
+  const lacking = [];
   for (const ch of chars) {
     const g = font.charToGlyph(ch);
-    if (!g || g.index === 0) continue; // .notdef
+    if (!g || g.index === 0) {
+      lacking.push(ch); // .notdef
+      continue;
+    }
     // getPath(x, y, size): y is the baseline, coordinates are y-down. Size = upm keeps font units.
     const d = g.getPath(0, 0, upm).toPathData(0);
     glyphs[ch] = { w: Math.round(g.advanceWidth), d };
@@ -49,6 +54,7 @@ for (const [name, [weight, chars, kern]] of Object.entries(WEIGHTS)) {
       }
     entry.kern = pairs;
   }
+  if (lacking.length) console.warn(`${name}: the font has no ${lacking.join(" ")}`);
   out[name] = entry;
 }
 
