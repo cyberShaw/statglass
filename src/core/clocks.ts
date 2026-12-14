@@ -115,7 +115,11 @@ export function allPlaces(): Place[] {
 }
 
 /** Without accents, so that "sao" finds "São". */
-const plain = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const plain = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
 
 const MOST = 40;
 /** Names that start with what was typed come before ones that only contain it. */
@@ -192,7 +196,7 @@ export function clockTime(zone: string, home: string, at: number, style: ClockFo
     })
       .format(at)
       // Newer engines put a narrow space before "PM".
-      .replace(/ /g, " "),
+      .replace(/\u202f/g, " "),
     weekday: format(zone, { weekday: "long" }).format(at),
     hour: Math.floor((there % DAY) / 60),
     ahead: there - here,

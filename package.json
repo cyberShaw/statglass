@@ -540,6 +540,20 @@
       ]
     }
   ],
+  "widgets": [
+    {
+      "name": "live-stats",
+      "title": "Live Stats",
+      "description": "CPU, memory, GPU and network of this Mac over the last hour, live while Raycast is open.",
+      "interval": "2m"
+    },
+    {
+      "name": "machine-status",
+      "title": "Machines",
+      "description": "This Mac and your remote machines, as the background check last saw them.",
+      "interval": "2m"
+    }
+  ],
   "dependencies": {
     "@raycast/api": "^2.16.2",
     "@raycast/utils": "^2.3.3"

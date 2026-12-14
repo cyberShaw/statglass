@@ -45,6 +45,13 @@ export type Check = {
   topics: Set<Topic>;
 };
 
+/** Checks in a row. A minute's average that is high twice is load. A remote reading covers only a second, so it takes three. */
+export const CONFIRM = { local: 2, remote: 3 };
+
+/** What has lasted long enough to tell the user, for a screen that shows the last check. */
+export const confirmed = (problems: Problem[], state: WatchState | undefined, confirm: number): Problem[] =>
+  problems.filter((p) => !FLEETING.has(p.subject) || (state?.seen[p.subject]?.count ?? 0) >= confirm);
+
 export const newWatch = (): WatchState => ({ at: 0, seen: {}, toldAt: {}, misses: 0 });
 
 export function watch(before: WatchState | undefined, c: Check): { state: WatchState; alerts: Alert[] } {

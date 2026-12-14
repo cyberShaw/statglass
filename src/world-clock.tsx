@@ -145,7 +145,7 @@ export default function WorldClock() {
               <>
                 {index > 0 && (
                   <Action
-                    title="Move up"
+                    title="Move Higher"
                     icon={Icon.ArrowUp}
                     shortcut={Keyboard.Shortcut.Common.MoveUp}
                     onAction={() => change((list) => moved(list, index, -1))}
@@ -153,7 +153,7 @@ export default function WorldClock() {
                 )}
                 {index < cities.length - 1 && (
                   <Action
-                    title="Move Down"
+                    title="Move Lower"
                     icon={Icon.ArrowDown}
                     shortcut={Keyboard.Shortcut.Common.MoveDown}
                     onAction={() => change((list) => moved(list, index, 1))}
