@@ -9,3 +9,4 @@ compiled_raycast_swift/
 *.log
 *.jsonl
 .DS_Store
+.raycast-build-*/
