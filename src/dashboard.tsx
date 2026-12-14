@@ -2,6 +2,7 @@
 import {
   Action,
   ActionPanel,
+  Clipboard,
   Color,
   Icon,
   Keyboard,
@@ -10,6 +11,7 @@ import {
   List,
   launchCommand,
   openExtensionPreferences,
+  showHUD,
   useNavigation,
 } from "@raycast/api";
 import { type ReactNode, useMemo, useState } from "react";
@@ -56,6 +58,12 @@ function paneText(pane: Pane, view: View): string {
   const card = paneCard(pane, view);
   const details = paneDetails(pane, view).map((d) => ("heading" in d ? `\n${d.heading}` : `${d.title}: ${d.text}`));
   return [card.ok ? card.value.alt : PANE_TITLE[pane], ...details].join("\n");
+}
+
+/** Written only when asked for: as a ready-made text, every pane's readings would travel with each chart frame. */
+async function copyReadings(pane: Pane, view: View) {
+  await Clipboard.copy(paneText(pane, view));
+  await showHUD(`Copied ${PANE_TITLE[pane]} readings`);
 }
 
 const openCommand = (name: string, context?: Record<string, string>) =>
@@ -197,10 +205,11 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
                     />
                   )}
                   {(shown || !sort) && (
-                    <Action.CopyToClipboard
+                    <Action
                       title={`Copy ${PANE_TITLE[pane]} Readings`}
-                      content={paneText(pane, view)}
+                      icon={Icon.Clipboard}
                       shortcut={Keyboard.Shortcut.Common.Copy}
+                      onAction={() => copyReadings(pane, view)}
                     />
                   )}
                   {/* Tinycast rebuilds every row for each chart frame, so only the selected one carries all its actions. */}

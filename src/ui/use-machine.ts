@@ -10,7 +10,15 @@ import type { Live, Status } from "../sources/live";
 import { localSource } from "../sources/local";
 import { remoteSource } from "../sources/ssh";
 import { HELPER } from "./helper";
+import { IS_TINYCAST } from "./launcher";
 import { rememberSystem } from "./use-saved-machines";
+
+/**
+ * Tinycast needs about 9 ms of its scrolling thread for a frame, so a fast clock there makes scrolling stutter. A chart moves
+ * 6 points a second, a fifth of a point per frame at 33 ms. In Raycast lines glide by themselves (`PaneDetail`), and this
+ * clock runs only while a scale eases.
+ */
+const FRAME_MS = IS_TINYCAST ? { smooth: 16, balanced: 33 } : { smooth: 8, balanced: 16 };
 
 type Motion = "smooth" | "balanced" | "off";
 type Prefs = { motion?: Motion; temperatureUnit?: "c" | "f"; listRows?: string };
@@ -116,7 +124,8 @@ export function useMachine(
   const hello = answer?.key === key ? answer?.hello : undefined;
   const battery = machine === "local" ? view && valueOf(view.snapshot.battery) : undefined;
   const draining = machine === "local" ? battery && !battery.onAc : onBattery;
-  const frameMs = prefs.motion === "off" ? undefined : prefs.motion === "smooth" && !draining ? 8 : 16;
+  const frameMs =
+    prefs.motion === "off" ? undefined : FRAME_MS[prefs.motion === "smooth" && !draining ? "smooth" : "balanced"];
   const restart = useCallback(() => source.current?.restart(), []);
   return { view, status, hello, frameMs, restart };
 }

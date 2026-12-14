@@ -11,17 +11,41 @@ export const f = (n: number) => (Number.isFinite(n) ? Math.round(n * 100) / 100 
 const fade = (id: string, color: string, from: number, to: number) =>
   `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity="${from}"/><stop offset="1" stop-color="${color}" stop-opacity="${to}"/></linearGradient>`;
 
-export function defs(t: ChartTheme): string {
-  return `<defs>
-${fade("accentFade", t.accent, 0.16, 0)}
-${fade("glass", "#fff", t.glassTop, t.glassBottom)}
-${fade("spec", "#fff", t.specular, 0)}
-<radialGradient id="soft"><stop offset="0" stop-color="#000" stop-opacity="1"/><stop offset="0.5" stop-color="#000" stop-opacity="0.45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
-</defs>`;
+/** System text is named once, on the whole picture. Tinycast knows the system font only by the first name. */
+const FONT = "'.AppleSystemUIFont', -apple-system, system-ui, sans-serif";
+
+/** The shared paints that `body` uses. `more` names ones that are added later. */
+function defs(t: ChartTheme, body: string, more: string[]): string {
+  const paints = {
+    accentFade: fade("accentFade", t.accent, 0.16, 0),
+    glass: fade("glass", "#fff", t.glassTop, t.glassBottom),
+    spec: fade("spec", "#fff", t.specular, 0),
+    soft: `<radialGradient id="soft"><stop offset="0" stop-color="#000" stop-opacity="1"/><stop offset="0.5" stop-color="#000" stop-opacity="0.45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>`,
+  };
+  return Object.entries(paints)
+    .filter(([id]) => more.includes(id) || body.includes(`url(#${id})`))
+    .map(([, paint]) => paint)
+    .join("");
 }
 
-export function doc(t: ChartTheme, w: number, h: number, body: string): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${defs(t)}${body}</svg>`;
+/** Draws letters that appear more than once from one outline. This halves most cards; see `card()` for why size matters. */
+function shareOutlines(body: string): { body: string; outlines: string } {
+  const letter = /<path transform="translate\((-?[\d.]+)\)" d="([^"]+)"\/>/g;
+  const count = new Map<string, number>();
+  for (const [, , d] of body.matchAll(letter)) count.set(d, (count.get(d) ?? 0) + 1);
+  const ids = new Map<string, string>();
+  for (const [d, n] of count) if (n > 1) ids.set(d, `_${ids.size.toString(36)}`);
+  return {
+    body: body.replace(letter, (whole, x: string, d: string) =>
+      ids.has(d) ? `<use href="#${ids.get(d)}" x="${x}"/>` : whole,
+    ),
+    outlines: [...ids].map(([d, id]) => `<path id="${id}" d="${d}"/>`).join(""),
+  };
+}
+
+export function doc(t: ChartTheme, w: number, h: number, content: string, more: string[] = []): string {
+  const { body, outlines } = shareOutlines(content);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="${FONT}"><defs>${defs(t, body, more)}${outlines}</defs>${body}</svg>`;
 }
 
 /** Glass card: translucent gradient fill, hairline stroke, specular sheen across the top. */
@@ -36,11 +60,8 @@ export function text(
   s: string,
   opts: { size?: number; fill: string; anchor?: "start" | "middle" | "end"; mono?: boolean; opacity?: number },
 ): string {
-  // The first name is the only one Tinycast's renderer knows the system font by. Without it, text falls back to Helvetica.
-  const family = opts.mono
-    ? "'SF Mono', Menlo, monospace"
-    : "'.AppleSystemUIFont', -apple-system, system-ui, sans-serif";
-  return `<text x="${f(x)}" y="${f(y)}" font-family="${family}" font-size="${opts.size ?? 13}" fill="${opts.fill}"${opts.anchor && opts.anchor !== "start" ? ` text-anchor="${opts.anchor}"` : ""}${opts.opacity !== undefined ? ` opacity="${opts.opacity}"` : ""}>${esc(s)}</text>`;
+  const family = opts.mono ? ` font-family="'SF Mono', Menlo, monospace"` : "";
+  return `<text x="${f(x)}" y="${f(y)}"${family} font-size="${opts.size ?? 13}" fill="${opts.fill}"${opts.anchor && opts.anchor !== "start" ? ` text-anchor="${opts.anchor}"` : ""}${opts.opacity !== undefined ? ` opacity="${opts.opacity}"` : ""}>${esc(s)}</text>`;
 }
 
 /**
@@ -90,23 +111,26 @@ export function glyphs(
   const font = GLYPH_FONTS[weight];
   const tracking = opts.tracking ?? 0;
   const width = glyphWidth(s, size, weight, tracking);
-  let cx = opts.anchor === "middle" ? x - width / 2 : opts.anchor === "end" ? x - width : x;
+  const left = opts.anchor === "middle" ? x - width / 2 : opts.anchor === "end" ? x - width : x;
   const scale = size / font.upm;
-  const parts: string[] = [];
+  // Letters are placed in font units, so that the same letter is the same text wherever it appears (`shareOutlines`).
+  let at = 0;
+  let outlines = "";
+  let other = "";
   let prev = "";
   for (const ch of s) {
-    cx += (font.kern?.[prev + ch] ?? 0) * scale;
+    at += font.kern?.[prev + ch] ?? 0;
     prev = ch;
     const g = font.glyphs[ch];
     if (g) {
-      if (g.d) parts.push(`<path transform="translate(${f(cx)} ${f(y)}) scale(${scale.toFixed(5)})" d="${g.d}"/>`);
-      cx += g.w * scale + tracking + (tracking > 0 && ch === "." ? size * DOT_SPACE : 0);
+      if (g.d) outlines += `<path transform="translate(${Math.round(at)})" d="${g.d}"/>`;
+      at += g.w + (tracking + (tracking > 0 && ch === "." ? size * DOT_SPACE : 0)) / scale;
     } else {
-      parts.push(text(cx, y, ch, { size: size * 0.9, fill }));
-      cx += font.upm * 0.55 * scale + tracking;
+      other += text(left + at * scale, y, ch, { size: size * 0.9, fill });
+      at += font.upm * 0.55 + tracking / scale;
     }
   }
-  return `<g fill="${fill}">${parts.join("")}</g>`;
+  return `<g fill="${fill}"><g transform="translate(${f(left)} ${f(y)}) scale(${scale.toFixed(5)})">${outlines}</g>${other}</g>`;
 }
 
 /** Shortens `s` with "…" until its outline run fits `maxPx`. Measured, unlike `clip`'s estimate. */
