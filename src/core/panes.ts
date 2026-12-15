@@ -22,6 +22,7 @@ import { pingCard, pingLevel, delay, pingText } from "../charts/ping";
 import { Scale } from "../charts/scale";
 import { type Appearance, type Level, type Metric, chartTheme } from "../charts/theme";
 import { type Bluetooth, batteryRows } from "../parsers/bluetooth";
+import { type NetworkInfo, type WifiLink, signalFill, signalWord } from "../parsers/network-info";
 import type { AppTraffic } from "../parsers/nettop";
 import { isPhysicalInterface } from "./derive";
 import { clock, duration, memorySize, percent, rate, storageSize, temperature, watts } from "./format";
@@ -102,6 +103,8 @@ export type View = {
   bluetooth?: Reading<Bluetooth>;
   pings?: PingTrack[];
   publicIp?: PublicIpState;
+  /** The network the machine is on, only while the Network pane is open. */
+  lan?: Reading<NetworkInfo>;
   /** When a value counts as high. */
   limits?: Limits;
   /** The longest a list of apps or processes may get. */
@@ -256,6 +259,22 @@ export function paneList(pane: Pane, v: View): Card | undefined {
     pane === "sensors" || pane === "bluetooth" ? "power" : (metric[pane] ?? "cpu"),
   );
   return detailsCard(theme, paneDetails(pane, v));
+}
+
+function wifiLinkText(w: WifiLink): string | undefined {
+  const parts = [
+    w.rateMbps && `${Math.round(w.rateMbps)} Mb/s`,
+    w.generation && `Wi-Fi ${w.generation}`,
+    w.ghz && `${w.ghz} GHz`,
+  ].filter(Boolean);
+  return parts.length ? parts.join(", ") : undefined;
+}
+
+/** Two servers at most, so the row stays one line. */
+function dnsText(list: string[]): string | undefined {
+  if (!list.length) return undefined;
+  const more = list.length - 2;
+  return list.slice(0, 2).join(", ") + (more > 0 ? ` +${more}` : "");
 }
 
 const why = (r: Reading<unknown>) => (r.ok ? "Not reported" : r.reason);
@@ -486,6 +505,19 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
     case "network": {
       group("Using the network");
       for (const a of (v.apps ?? []).slice(0, most)) add(a.name, `↓ ${rate(a.rx)}   ↑ ${rate(a.tx)}`);
+      const lan = valueOf(v.lan);
+      if (lan) {
+        group("This network");
+        const w = lan.wifi;
+        if (w && !w.on) add("Wi-Fi", "Off");
+        else if (w?.rssi !== undefined) {
+          add(`Wi-Fi signal, ${signalWord(w.rssi).toLowerCase()}`, `${w.rssi} dBm`, signalFill(w.rssi));
+          add(w.channel ? `Wi-Fi link, channel ${w.channel}` : "Wi-Fi link", wifiLinkText(w));
+        }
+        add(lan.iface ? `Local address, ${lan.iface}` : "Local address", lan.v4.slice(0, 2).join(", ") || lan.v6[0]);
+        add("Router", lan.router);
+        add("DNS servers", dnsText(lan.dns));
+      }
       group("Connections");
       const list = [...(valueOf(s.net)?.interfaces ?? [])].filter((n) => n.rx + n.tx > 0);
       list.sort(

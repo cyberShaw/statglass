@@ -1,0 +1,18 @@
+@@extras network Linux
+
+@@s route
+default via 172.17.0.1 dev eth0 
+
+@@s addr
+1: lo    inet 127.0.0.1/8 scope host lo\       valid_lft forever preferred_lft forever
+1: lo    inet6 ::1/128 scope host proto kernel_lo \       valid_lft forever preferred_lft forever
+11: eth0    inet 172.17.0.2/16 brd 172.17.255.255 scope global eth0\       valid_lft forever preferred_lft forever
+
+@@s dns
+nameserver 192.168.65.7
+
+@@s wifi
+
+@@s iw
+
+@@done

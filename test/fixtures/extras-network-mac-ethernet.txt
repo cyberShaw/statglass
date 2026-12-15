@@ -1,0 +1,88 @@
+@@extras network Darwin
+
+@@s route
+   route to: default
+destination: default
+       mask: default
+    gateway: 10.20.30.1
+  interface: en8
+      flags: <UP,GATEWAY,DONE,STATIC,PRCLONING,GLOBAL>
+ recvpipe  sendpipe  ssthresh  rtt,msec    rttvar  hopcount      mtu     expire
+       0         0         0         0         0         0      1500         0 
+
+@@s addr
+en8: flags=8863<UP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST> mtu 1500
+	options=404<VLAN_MTU,CHANNEL_IO>
+	ether 02:00:00:00:00:00
+	inet6 fe80::1094:b226:7366:21f0%en8 prefixlen 64 secured scopeid 0x1b 
+	inet 10.20.30.5 netmask 0xffffff00 broadcast 10.20.30.255
+	inet6 2001:db8::1 prefixlen 64 autoconf secured 
+	inet6 2001:db8::1 prefixlen 64 autoconf temporary 
+	nd6 options=201<PERFORMNUD,DAD>
+	media: autoselect (1000baseT <full-duplex>)
+	status: active
+
+@@s dns
+DNS configuration
+
+resolver #1
+  nameserver[0] : 2001:db8::1
+  nameserver[1] : 2001:db8::1
+  nameserver[2] : 10.20.30.1
+  if_index : 27 (en8)
+  flags    : Request A records, Request AAAA records
+  reach    : 0x00000002 (Reachable)
+
+resolver #2
+  domain   : local
+  options  : mdns
+  timeout  : 5
+  flags    : Request A records, Request AAAA records
+  reach    : 0x00000000 (Not Reachable)
+  order    : 300000
+
+resolver #3
+  domain   : 254.169.in-addr.arpa
+  options  : mdns
+  timeout  : 5
+  flags    : Request A records, Request AAAA records
+  reach    : 0x00000000 (Not Reachable)
+  order    : 300200
+
+resolver #4
+  domain   : 8.e.f.ip6.arpa
+  options  : mdns
+  timeout  : 5
+  flags    : Request A records, Request AAAA records
+  reach    : 0x00000000 (Not Reachable)
+  order    : 300400
+
+resolver #5
+  domain   : 9.e.f.ip6.arpa
+  options  : mdns
+  timeout  : 5
+  flags    : Request A records, Request AAAA records
+  reach    : 0x00000000 (Not Reachable)
+  order    : 300600
+
+resolver #6
+  domain   : a.e.f.ip6.arpa
+  options  : mdns
+  timeout  : 5
+  flags    : Request A records, Request AAAA records
+  reach    : 0x00000000 (Not Reachable)
+  order    : 300800
+
+resolver #7
+  domain   : b.e.f.ip6.arpa
+  options  : mdns
+  timeout  : 5
+  flags    : Request A records, Request AAAA records
+  reach    : 0x00000000 (Not Reachable)
+  order    : 301000
+
+
+@@s wifi
+{"iface":"en0","on":true,"rssi":-47,"noise":-90,"rate":780,"mode":5,"channel":161,"band":2,"width":3}
+
+@@done
