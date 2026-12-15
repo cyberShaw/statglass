@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { extraScript, splitExtra } from "../src/remote/extras.sh";
 import { macDns, parseNetworkInfo, signalFill, signalWord } from "../src/parsers/network-info";
 import { parsePowerExtras, portName } from "../src/parsers/power-extras";
+import { NO_SYSTEMD, parseServices, serviceCounts } from "../src/parsers/services";
 import { PORT_NOTE, parsePorts, portOwners, portsText, scopeOf } from "../src/parsers/ports";
 
 const fixture = (name: string) => readFileSync(`${__dirname}/fixtures/${name}`, "utf8");
@@ -255,5 +256,44 @@ describe("open ports", () => {
 
   it("says when the machine has no tool to ask", () => {
     expect(parsePorts("@@extras ports Linux\n@@s uid\n1000\n@@done").ok).toBe(false);
+  });
+});
+
+describe("services", () => {
+  it("reads launchd, where SIGKILL is how idle jobs stop and a crash is a failure", () => {
+    const r = parseServices(fixture("extras-services-mac.txt"));
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.value.manager).toBe("launchd");
+    expect(serviceCounts(r.value)).toEqual({ running: 273, failed: 2, stopped: 296 });
+    expect(r.value.list.find((x) => x.name === "com.logitech.manager.daemon")).toEqual({
+      name: "com.logitech.manager.daemon",
+      state: "failed",
+      detail: "Exit code 78",
+    });
+    // Running again after an earlier error counts as running.
+    expect(r.value.list.find((x) => x.name === "com.apple.campo")?.state).toBe("running");
+    const made = parseServices(
+      "@@extras services Darwin\n@@s launchctl\nPID\tStatus\tLabel\n-\t-11\ta.crash\n-\t-9\tan.idle.one\n@@done",
+    );
+    expect(made.ok && made.value.list).toEqual([
+      { name: "a.crash", state: "failed", detail: "Crashed, SIGSEGV" },
+      { name: "an.idle.one", state: "stopped" },
+    ]);
+  });
+
+  it("reads systemd and leaves out units without a file", () => {
+    const r = parseServices(fixture("extras-services-debian.txt"));
+    if (!r.ok) throw new Error(r.reason);
+    expect(serviceCounts(r.value)).toEqual({ running: 8, failed: 2, stopped: 57 });
+    expect(r.value.list.filter((x) => x.state === "failed")).toEqual([
+      { name: "broken", state: "failed", detail: "Always fails" },
+      { name: "systemd-modules-load", state: "failed", detail: "Load Kernel Modules" },
+    ]);
+    expect(r.value.list.some((x) => x.name === "NetworkManager")).toBe(false);
+    expect(r.value.list.find((x) => x.name === "web")).toEqual({ name: "web", state: "running", detail: "running" });
+  });
+
+  it("says so where there is no systemd", () => {
+    expect(parseServices(fixture("extras-services-alpine.txt"))).toEqual({ ok: false, reason: NO_SYSTEMD });
   });
 });

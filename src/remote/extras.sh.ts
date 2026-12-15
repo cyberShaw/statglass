@@ -62,11 +62,19 @@ if command -v ss >/dev/null 2>&1; then section ss; ss -tulnp 2>/dev/null
 else section netstat; netstat -tulnp 2>/dev/null || netstat -tuln 2>/dev/null; fi`,
 };
 
+const SERVICES = {
+  // The services of the user who runs it. Those of the system need root.
+  mac: `section launchctl; launchctl list 2>/dev/null`,
+  linux: `if command -v systemctl >/dev/null 2>&1; then
+section systemd; systemctl list-units --type=service --all --no-pager --plain --no-legend 2>/dev/null
+fi`,
+};
+
 const PARTS: Record<ExtraKind, { mac: string; linux: string }> = {
   network: NETWORK,
   power: POWER,
   ports: PORTS,
-  services: { mac: "", linux: "" },
+  services: SERVICES,
 };
 
 /** Every section starts with a line of its own, and `@@done` says the script got to the end. */

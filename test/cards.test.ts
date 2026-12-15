@@ -21,6 +21,7 @@ import type { PingTrack } from "../src/core/pings";
 import { REASON, type Sample, emptySample, ok } from "../src/core/snapshot";
 import { parseBluetooth } from "../src/parsers/bluetooth";
 import { parsePorts } from "../src/parsers/ports";
+import { parseServices } from "../src/parsers/services";
 import { type HelperFacts, parseHelper } from "../src/parsers/helper";
 
 const bluetooth = ok(parseBluetooth(readFileSync(`${__dirname}/fixtures/bluetooth-handmade.json`, "utf8"), "", "")!);
@@ -63,6 +64,7 @@ function realView(): View {
     lagMs: 1200,
     bluetooth,
     ports: parsePorts(readFileSync(`${__dirname}/fixtures/extras-ports-mac.txt`, "utf8")),
+    services: parseServices(readFileSync(`${__dirname}/fixtures/extras-services-mac.txt`, "utf8")),
     pings: pings(snapshot.receivedAt),
   };
 }

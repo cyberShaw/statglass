@@ -14,10 +14,12 @@ import { parseBluetooth } from "../src/parsers/bluetooth";
 import { parseNetworkInfo } from "../src/parsers/network-info";
 import { parsePowerExtras } from "../src/parsers/power-extras";
 import { parsePorts } from "../src/parsers/ports";
+import { parseServices } from "../src/parsers/services";
 import { type HelperFacts, parseHelper } from "../src/parsers/helper";
 
 const [file, out] = process.argv.slice(2);
 const energy = parsePowerExtras(readFileSync("test/fixtures/extras-power-mac-m5.txt", "utf8"));
+const services = parseServices(readFileSync("test/fixtures/extras-services-mac.txt", "utf8"));
 const ports = parsePorts(readFileSync("test/fixtures/extras-ports-mac.txt", "utf8"));
 const lan = parseNetworkInfo(readFileSync("test/fixtures/extras-network-mac.txt", "utf8"));
 const bluetooth = ok(parseBluetooth(readFileSync("test/fixtures/bluetooth-handmade.json", "utf8"), "", "")!);
@@ -169,6 +171,7 @@ const page = (appearance: "light" | "dark") => {
       lan,
       energy,
       ports,
+      services,
     };
     return PANES.map((pane) => {
       const c = paneCard(pane, view);
