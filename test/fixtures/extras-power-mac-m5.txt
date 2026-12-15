@@ -1,0 +1,62 @@
+@@extras power Darwin
+
+@@s battery
+      "ExternalConnected" = Yes
+      "AdapterDetails" = {"IsWireless"=No,"AdapterID"=0,"AdapterVoltage"=20000,"FamilyCode"=18446744073172697098,"AdapterPowerTier"=2,"Watts"=90,"UsbHvcHvcIndex"=3,"Current"=4500,"PMUConfiguration"=3600,"UsbHvcMenu"=({"Index"=0,"MaxCurrent"=3000,"MaxVoltage"=5000},{"Index"=1,"MaxCurrent"=3000,"MaxVoltage"=9000},{"Index"=2,"MaxCurrent"=3000,"MaxVoltage"=15000},{"Index"=3,"MaxCurrent"=4500,"MaxVoltage"=20000})}
+      "PowerTelemetryData" = {"AccumulatedWallEnergyEstimate"=1237938260,"SystemEnergyConsumed"=5699,"SystemPowerInAccumulatorCount"=459766,"AdapterEfficiencyLoss"=438,"SystemLoad"=20517,"AccumulatedSystemLoad"=4273761702,"AccumulatedSystemEnergyConsumed"=941324920938,"SystemCurrentIn"=1040,"WallEnergyEstimate"=6137,"AccumSystemEffectiveTotalLoadCount"=0,"SystemLoadAccumulatorCount"=909858,"AdapterEfficiencyLossAccumulatorCount"=458089,"AccumSystemEffectiveTotalLoad"=0,"SystemVoltageIn"=19746,"SystemPowerIn"=20517,"AccumulatedBatteryPower"=1110069204,"PowerTelemetryErrorCount"=0,"AccumulatedAdapterEfficiencyLoss"=1188589282960305,"SystemEffectiveTotalLoad"=0,"BatteryPowerAccumulatorCount"=85616,"AccumulatedSystemPowerIn"=3388770438007,"BatteryPower"=0,"AccumulatedBatteryDischarge"=18446744072661929469,"BatteryDischargeAccumulatorCount"=246464}
+      "ChargerData" = {"NotChargingReason"=4194305,"SlowChargingReason"=0,"PMUConfigured"=3488,"PMUConfiguration"=3600,"TimeChargingThermallyLimited"=0,"IsCharging"=0}
+      "BatteryData" = {"FullChargeCapacity"=4628,"NominalChargeCapacity"=4755,"FullyCharged"=1,"AvgTimeToEmpty"=65535,"RemainingCapacity"=4628,"AbsoluteCapacity"=0,"MaxCapacity"=100,"DesignCapacity"=4629,"CurrentCapacity"=100,"BatteryPower"=0,"TrueRemainingCapacity"=0}
+      "FullyCharged" = Yes
+      "IsCharging" = No
+
+@@s ports
+      "Description" = "Port-USB-C@1/Power In/USB-PD"
+      "WinningPowerSourceOption" = {"Max Current (mA)"=4500,"Max Power (mW)"=90000,"UUID"="00000000-0000-4000-8000-000000000001","Voltage (mV)"=20000,"Class"="IOPortFeaturePowerSourceOptionFixed"}
+      "Description" = "Port-USB-C@1/Power In/Brick ID"
+      "Description" = "Port-USB-C@1/Power In/TypeC"
+
+@@s top
+Processes: 768 total, 5 running, 763 sleeping, 5411 threads 
+2026/12/15 05:39:00
+Load Avg: 2.95, 3.19, 2.99 
+CPU usage: 14.24% user, 16.39% sys, 69.35% idle 
+SharedLibs: 766M resident, 145M data, 142M linkedit.
+MemRegions: 507225 total, 6300M resident, 374M private, 3831M shared.
+PhysMem: 23G used (3709M wired, 5120M compressor), 603M unused.
+VM: 382T vsize, 57G framework vsize, 606346(0) swapins, 1007781(0) swapouts.
+Networks: packets: 176926949/174G in, 153463002/164G out.
+Disks: 118116620/2979G read, 49562286/1076G written.
+
+PID    COMMAND          POWER
+99161  Intents          0.0  
+97294  zsh              0.0  
+97293  SetStoreUpdateSe 0.0  
+97292  login            0.0  
+97291  ghostty          0.0  
+92584  com.apple.fskit. 0.0  
+92470  Helium Helper (A 0.0  
+92460  Helium Helper (A 0.0  
+89886  crashpad_handler 0.0  
+Processes: 768 total, 3 running, 1 stuck, 764 sleeping, 5396 threads 
+2026/12/15 05:39:01
+Load Avg: 2.95, 3.19, 2.99 
+CPU usage: 14.12% user, 7.38% sys, 78.48% idle 
+SharedLibs: 766M resident, 145M data, 142M linkedit.
+MemRegions: 159 total, 4624K resident, 374M private, 3850M shared.
+PhysMem: 23G used (3668M wired, 5120M compressor), 709M unused.
+VM: 382T vsize, 57G framework vsize, 606346(0) swapins, 1007781(0) swapouts.
+Networks: packets: 176926966/174G in, 153463020/164G out.
+Disks: 118116631/2979G read, 49562349/1076G written.
+
+PID    COMMAND          POWER
+38828  Orca Helper      24.5 
+426    WindowServer     20.4 
+48038  Stats            8.3  
+39097  Orca Helper (Ren 6.0  
+19824  esbuild          6.3  
+43894  top              5.6  
+705    ControlCenter    4.1  
+359    fseventsd        1.1  
+25633  Orca Helper (Ren 0.9  
+
+@@done

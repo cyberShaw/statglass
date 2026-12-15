@@ -2,6 +2,7 @@ import { readFileSync } from "fs";
 import { describe, expect, it } from "vitest";
 import { extraScript, splitExtra } from "../src/remote/extras.sh";
 import { macDns, parseNetworkInfo, signalFill, signalWord } from "../src/parsers/network-info";
+import { parsePowerExtras, portName } from "../src/parsers/power-extras";
 
 const fixture = (name: string) => readFileSync(`${__dirname}/fixtures/${name}`, "utf8");
 
@@ -119,5 +120,64 @@ describe("network info", () => {
     expect([-40, -60, -70, -85].map(signalWord)).toEqual(["Excellent", "Good", "Fair", "Weak"]);
     expect(signalFill(-90)).toBe(0);
     expect(signalFill(-20)).toBe(1);
+  });
+});
+
+describe("power extras", () => {
+  it("reads the charger, its port and the energy each process uses on a Mac", () => {
+    const r = parsePowerExtras(fixture("extras-power-mac-m5.txt"));
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.value.charger).toEqual({
+      watts: 90,
+      volts: 20,
+      amps: 4.5,
+      port: "USB-C port 1",
+      drawWatts: 20.517,
+      wireless: undefined,
+    });
+    expect(r.value.users?.[0]).toEqual({ pid: 38828, name: "Orca Helper", impact: 24.5 });
+    expect(r.value.users?.some((u) => u.name === "top")).toBe(false);
+    // Highest first.
+    const impacts = r.value.users!.map((u) => u.impact);
+    expect(impacts).toEqual([...impacts].sort((a, b) => b - a));
+  });
+
+  it("leaves the port out on a Mac that does not list its ports", () => {
+    const r = parsePowerExtras(fixture("extras-power-mac-m1pro.txt"));
+    expect(r.ok && r.value.charger).toMatchObject({ watts: 63, volts: 19.5, amps: 3.25, port: undefined });
+  });
+
+  it("has no charger when nothing is plugged in", () => {
+    const out = '@@extras power Darwin\n@@s battery\n      "ExternalConnected" = No\n@@s ports\n@@s top\n@@done';
+    const r = parsePowerExtras(out);
+    expect(r.ok && r.value).toEqual({ charger: undefined, users: [], usersMissing: "Could not be read" });
+  });
+
+  it("names the ports", () => {
+    expect(portName("Port-USB-C@3/Power In/USB-PD")).toBe("USB-C port 3");
+    expect(portName("Port-MagSafe 3@1/Power In/MagSafe")).toBe("MagSafe 3");
+    expect(portName("something else")).toBeUndefined();
+  });
+
+  it("reads a Linux laptop's adapter and says Linux has nothing per process", () => {
+    const out = [
+      "@@extras power Linux",
+      "@@s supply",
+      "@@supply BAT0",
+      "POWER_SUPPLY_TYPE=Battery",
+      "POWER_SUPPLY_ONLINE=1",
+      "@@supply AC",
+      "POWER_SUPPLY_NAME=AC",
+      "POWER_SUPPLY_TYPE=Mains",
+      "POWER_SUPPLY_ONLINE=1",
+      "@@done",
+    ].join("\n");
+    const r = parsePowerExtras(out);
+    expect(r.ok && r.value).toEqual({
+      charger: { volts: undefined, amps: undefined, watts: undefined, name: undefined },
+      usersMissing: "Not measured on Linux",
+    });
+    const server = parsePowerExtras("@@extras power Linux\n@@s supply\n@@done");
+    expect(server.ok && server.value.charger).toBeUndefined();
   });
 });

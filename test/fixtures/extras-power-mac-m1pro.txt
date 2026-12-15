@@ -1,0 +1,58 @@
+@@extras power Darwin
+
+@@s battery
+      "ExternalConnected" = Yes
+      "AdapterDetails" = {"IsWireless"=No,"AdapterID"=0,"AdapterVoltage"=19500,"FamilyCode"=18446744073172697098,"AdapterPowerTier"=2,"Watts"=63,"UsbHvcHvcIndex"=3,"Current"=3250,"PMUConfiguration"=2907,"UsbHvcMenu"=({"Index"=0,"MaxCurrent"=3000,"MaxVoltage"=5000},{"Index"=1,"MaxCurrent"=3000,"MaxVoltage"=9000},{"Index"=2,"MaxCurrent"=3000,"MaxVoltage"=15000},{"Index"=3,"MaxCurrent"=3250,"MaxVoltage"=19500})}
+      "PowerTelemetryData" = {"AccumulatedWallEnergyEstimate"=650212949,"SystemEnergyConsumed"=3307,"SystemPowerInAccumulatorCount"=200784,"AdapterEfficiencyLoss"=156,"SystemLoad"=11907,"AccumulatedSystemLoad"=2021896777,"AccumulatedSystemEnergyConsumed"=623638658,"SystemCurrentIn"=605,"WallEnergyEstimate"=3463,"AccumSystemEffectiveTotalLoadCount"=0,"SystemLoadAccumulatorCount"=200876,"AdapterEfficiencyLossAccumulatorCount"=200776,"AccumSystemEffectiveTotalLoad"=0,"SystemVoltageIn"=19681,"SystemPowerIn"=11907,"AccumulatedBatteryPower"=225037532,"PowerTelemetryErrorCount"=0,"AccumulatedAdapterEfficiencyLoss"=138173419453907,"SystemEffectiveTotalLoad"=0,"BatteryPowerAccumulatorCount"=8242,"AccumulatedSystemPowerIn"=2245440960,"BatteryPower"=0,"AccumulatedBatteryDischarge"=18446744073708058267,"BatteryDischargeAccumulatorCount"=1784}
+      "ChargerData" = {"NotChargingReason"=4194305,"SlowChargingReason"=0,"PMUConfigured"=2808,"PMUConfiguration"=2907,"TimeChargingThermallyLimited"=0,"IsCharging"=0}
+      "BatteryData" = {"CurrentCapacity"=100,"AppleRawMaxCapacity"=5310,"AppleRawCurrentCapacity"=5257,"AbsoluteCapacity"=0,"AvgTimeToEmpty"=65535,"DesignCapacity"=6075,"NominalChargeCapacity"=5460,"FullChargeCapacity"=5310,"MaxCapacity"=100,"FullyCharged"=1,"RemainingCapacity"=5257,"BatteryPower"=0,"TrueRemainingCapacity"=0}
+      "FullyCharged" = Yes
+      "IsCharging" = No
+
+@@s ports
+
+@@s top
+Processes: 423 total, 3 running, 420 sleeping, 2255 threads 
+2026/12/15 05:39:02
+Load Avg: 2.48, 3.07, 3.46 
+CPU usage: 5.73% user, 27.86% sys, 66.39% idle 
+SharedLibs: 481M resident, 81M data, 76M linkedit.
+MemRegions: 136972 total, 4731M resident, 167M private, 18G shared.
+PhysMem: 29G used (18G wired, 1254M compressor), 2941M unused.
+VM: 200T vsize, 57G framework vsize, 3823399(0) swapins, 5583686(0) swapouts.
+Networks: packets: 302826370/244G in, 175327997/173G out.
+Disks: 31406607/1051G read, 10545544/426G written.
+
+PID    COMMAND          POWER
+99926  ospredictiond    0.0  
+99919  feedbackd        0.0  
+99898  intelligencecont 0.0  
+99895  intelligenceflow 0.0  
+99879  Keychain Circle  0.0  
+99878  linkd            0.0  
+99869  commerce         0.0  
+99856  assessmentagent  0.0  
+99852  maild            0.0  
+Processes: 423 total, 3 running, 1 stuck, 419 sleeping, 2258 threads 
+2026/12/15 05:39:03
+Load Avg: 2.48, 3.07, 3.46 
+CPU usage: 4.63% user, 17.52% sys, 77.83% idle 
+SharedLibs: 481M resident, 81M data, 76M linkedit.
+MemRegions: 0 total, 0B resident, 167M private, 18G shared.
+PhysMem: 29G used (18G wired, 1254M compressor), 2941M unused.
+VM: 200T vsize, 57G framework vsize, 3823399(0) swapins, 5583686(0) swapouts.
+Networks: packets: 302827967/244G in, 175330200/173G out.
+Disks: 31406779/1051G read, 10545605/426G written.
+
+PID    COMMAND          POWER
+773    python3.14       98.7 
+83944  fdm              22.1 
+333    com.apple.Driver 6.6  
+5742   top              5.1  
+173    WindowServer     3.3  
+1108   com.apple.Virtua 2.0  
+434    ControlCenter    1.4  
+1289   Orca             1.0  
+167    bluetoothd       0.9  
+
+@@done

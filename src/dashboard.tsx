@@ -40,6 +40,7 @@ import { usePings } from "./ui/use-pings";
 import { usePublicIp } from "./ui/use-public-ip";
 import { useExtra } from "./ui/use-extra";
 import { parseNetworkInfo } from "./parsers/network-info";
+import { parsePowerExtras } from "./parsers/power-extras";
 import { APPROVAL_ADVICE, BlockedScreen, type Step } from "./ui/blocked";
 import { IS_TINYCAST, levelText } from "./ui/launcher";
 import { isScrolling, useScrollWatch } from "./ui/scrolling";
@@ -154,12 +155,13 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
   const pings = usePings(selected === "ping", prefs.pingHost, machines);
   const publicIp = usePublicIp(prefs.publicIp, machine === LOCAL && selected === "network");
   const lan = useExtra(machine, "network", selected === "network", parseNetworkInfo);
+  const energy = useExtra(machine, "power", selected === "power", parsePowerExtras);
   const view = useMemo(() => {
     if (!latest) return undefined;
     const tracks = pings();
     updatePingScale(latest.scales, tracks, latest.snapshot.receivedAt);
-    return { ...latest, apps, bluetooth, publicIp, pings: tracks, lan };
-  }, [latest, apps, bluetooth, publicIp, lan]);
+    return { ...latest, apps, bluetooth, publicIp, pings: tracks, lan, energy };
+  }, [latest, apps, bluetooth, publicIp, lan, energy]);
   const fix: ReactNode = machine && machine !== LOCAL && <FixAction target={machine} status={status} />;
 
   const choices = machineChoices(machines, chosen, first?.name);
