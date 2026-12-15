@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { extraScript, splitExtra } from "../src/remote/extras.sh";
 import { macDns, parseNetworkInfo, signalFill, signalWord } from "../src/parsers/network-info";
 import { parsePowerExtras, portName } from "../src/parsers/power-extras";
+import { PORT_NOTE, parsePorts, portOwners, portsText, scopeOf } from "../src/parsers/ports";
 
 const fixture = (name: string) => readFileSync(`${__dirname}/fixtures/${name}`, "utf8");
 
@@ -179,5 +180,80 @@ describe("power extras", () => {
     });
     const server = parsePowerExtras("@@extras power Linux\n@@s supply\n@@done");
     expect(server.ok && server.value.charger).toBeUndefined();
+  });
+});
+
+describe("open ports", () => {
+  const owners = (name: string, scopes: ("all" | "address" | "local")[] = ["all", "address", "local"]) => {
+    const r = parsePorts(fixture(name));
+    if (!r.ok) throw new Error(r.reason);
+    return {
+      r: r.value,
+      rows: portOwners(r.value.list, scopes).map((o) => `${o.name}:${o.pid} ${portsText(o.ports)}`),
+    };
+  };
+
+  it("reads netstat on a Mac, with owners whose names hold spaces", () => {
+    const { r, rows } = owners("extras-ports-mac.txt", ["all"]);
+    expect(r.note).toBeUndefined();
+    expect(rows).toContain("ControlCenter:705 TCP 5000, 7000");
+    // IPv4 and IPv6 of the same port are one row, and UDP sits beside TCP.
+    expect(rows).toContain("node:51455 TCP 11470, 12470   UDP 5353");
+    expect(owners("extras-ports-mac.txt", ["local"]).rows).toContain("Orca Agents:11043 TCP 55624");
+    // Ports handed out for replies are not listening ones.
+    expect(r.list.some((p) => p.proto === "udp" && p.port >= 49152)).toBe(false);
+  });
+
+  it("falls back to lsof when netstat shows nothing, and says what is missing", () => {
+    const { r, rows } = owners("extras-ports-mac-lsof.txt");
+    expect(r.note).toBe(PORT_NOTE.own);
+    expect(rows).toContain("dnsmasq:766 TCP 53   UDP 53");
+    expect(r.list.find((p) => p.name === "Orca")?.scope).toBe("address");
+  });
+
+  it("reads ss without root, where other users' owners are hidden", () => {
+    const { r, rows } = owners("extras-ports-debian-user.txt");
+    expect(r.note).toBe(PORT_NOTE.owners);
+    expect(rows).toEqual(["undefined:undefined TCP 8080", "python3:133 TCP 9090"]);
+  });
+
+  it("reads BusyBox netstat", () => {
+    const { r, rows } = owners("extras-ports-alpine.txt");
+    expect(r.note).toBeUndefined();
+    expect(rows).toEqual(["nc:7 TCP 7000"]);
+  });
+
+  it("reads ss as root, with IPv6 and a resolver bound to one interface", () => {
+    const out = [
+      "@@extras ports Linux",
+      "@@s uid",
+      "0",
+      "@@s ss",
+      "Netid State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess",
+      'udp   UNCONN 0      0      127.0.0.53%lo:53        0.0.0.0:*    users:(("systemd-resolve",pid=500,fd=13))',
+      'tcp   LISTEN 0      4096         [::]:22              [::]:*    users:(("sshd",pid=900,fd=4))',
+      'tcp   LISTEN 0      4096      0.0.0.0:22           0.0.0.0:*    users:(("sshd",pid=900,fd=3))',
+      'tcp   LISTEN 0      511    100.64.0.5:3000         0.0.0.0:*    users:(("node",pid=1200,fd=20))',
+      "udp   UNCONN 0      0         0.0.0.0:41000       0.0.0.0:*",
+      "@@done",
+    ].join("\n");
+    const r = parsePorts(out);
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.value.note).toBeUndefined();
+    expect(r.value.list.map((p) => `${p.scope} ${p.proto} ${p.port} ${p.name}`)).toEqual([
+      "all tcp 22 sshd",
+      "address tcp 3000 node",
+      "local udp 53 systemd-resolve",
+    ]);
+  });
+
+  it("knows who can reach an address", () => {
+    expect(
+      ["*", "0.0.0.0", "[::]", "::", "127.0.0.1", "::1", "127.0.0.53%lo", "10.20.30.5", "fe80::1%lo0"].map(scopeOf),
+    ).toEqual(["all", "all", "all", "all", "local", "local", "local", "address", "address"]);
+  });
+
+  it("says when the machine has no tool to ask", () => {
+    expect(parsePorts("@@extras ports Linux\n@@s uid\n1000\n@@done").ok).toBe(false);
   });
 });

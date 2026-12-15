@@ -49,10 +49,23 @@ for d in /sys/class/power_supply/*; do
 done`,
 };
 
+const PORTS = {
+  // Unlike lsof, netstat names the owner of every port, whoever runs it.
+  // Over SSH some Macs show netstat no sockets at all (seen on macOS 27.2). lsof then lists the user's own.
+  mac: `tcp=$(netstat -anv -p tcp 2>/dev/null | grep LISTEN)
+section tcp; printf '%s\\n' "$tcp"
+section udp; netstat -anv -p udp 2>/dev/null
+if [ -z "$tcp" ]; then section lsof; lsof -nP -FpcPn -iTCP -sTCP:LISTEN -iUDP 2>/dev/null; fi`,
+  // Without root, ss leaves out the owners of other users' ports.
+  linux: `section uid; id -u
+if command -v ss >/dev/null 2>&1; then section ss; ss -tulnp 2>/dev/null
+else section netstat; netstat -tulnp 2>/dev/null || netstat -tuln 2>/dev/null; fi`,
+};
+
 const PARTS: Record<ExtraKind, { mac: string; linux: string }> = {
   network: NETWORK,
   power: POWER,
-  ports: { mac: "", linux: "" },
+  ports: PORTS,
   services: { mac: "", linux: "" },
 };
 

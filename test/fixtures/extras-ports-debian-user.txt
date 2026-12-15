@@ -1,0 +1,11 @@
+@@extras ports Linux
+
+@@s uid
+1000
+
+@@s ss
+Netid State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess                          
+tcp   LISTEN 0      5            0.0.0.0:9090      0.0.0.0:*    users:(("python3",pid=133,fd=3))
+tcp   LISTEN 0      5            0.0.0.0:8080      0.0.0.0:*                                    
+
+@@done

@@ -11,8 +11,9 @@ import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-// Units that stat heroes need: °C °F GB TB MHz GHz W RPM /s ms, and the arrows for network traffic.
-const NUMERALS = "0123456789%.,:-+/×~<>hmdswkKMGTBxbiCFHzWVARPrpe°–— ↑↓";
+// Units that stat heroes need: °C °F GB TB MHz GHz W RPM /s ms, the arrows for network traffic, and words such as
+// "ports" and "failed" for cards that count things.
+const NUMERALS = "0123456789%.,:-+/×~<>hmdswkKMGTBxbiCFHzWVARPrpe°–— ↑↓otnalcfugvy";
 let ASCII = "";
 for (let c = 32; c < 127; c++) ASCII += String.fromCharCode(c);
 const TEXT = ASCII + "·…–—’‘“”•×°↑↓→";
