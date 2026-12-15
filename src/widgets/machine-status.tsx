@@ -5,6 +5,7 @@ import { problems } from "../alerts/problems";
 import { CONFIRM, confirmed } from "../alerts/watch";
 import { type MachineLine, machineLine } from "../core/widget-data";
 import { parseMachines } from "../remote/target";
+import { isBackgroundOff } from "../store/background";
 import { latest, steady, watchStates } from "../store/readings";
 import { startRecording } from "../ui/history-pane";
 import { levelText } from "../ui/launcher";
@@ -31,14 +32,18 @@ async function readRows(): Promise<Row[]> {
 
 export default function MachinesWidget() {
   const [rows, setRows] = useState<Row[]>();
+  const [off, setOff] = useState(false);
   useEffect(() => {
-    const read = () => readRows().then(setRows, () => setRows((old) => old ?? []));
+    const read = () => {
+      isBackgroundOff().then(setOff);
+      readRows().then(setRows, () => setRows((old) => old ?? []));
+    };
     read();
     const timer = setInterval(read, LOOK_MS);
     return () => clearInterval(timer);
   }, []);
-  // Before the first check there is nothing to list, only the way to start it.
-  const checked = rows?.some((r) => r.seen) ? rows : [];
+  // Before the first check, or while it is off, there is nothing to list, only the way to start it.
+  const checked = !off && rows?.some((r) => r.seen) ? rows : [];
   const open = (name: string, context?: Record<string, string>) =>
     launchCommand({ name, type: LaunchType.UserInitiated, context });
   return (
@@ -73,7 +78,10 @@ export default function MachinesWidget() {
           }
         />
       ))}
-      <Widget.EmptyState title="Nothing checked yet" subtitle="Press Return to check every minute" />
+      <Widget.EmptyState
+        title={off ? "Background check is off" : "Nothing checked yet"}
+        subtitle="Press Return to check every minute"
+      />
     </Widget.List>
   );
 }
