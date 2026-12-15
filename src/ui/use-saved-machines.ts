@@ -96,16 +96,23 @@ const TAILSCALE = [
   "/Applications/Tailscale.app/Contents/MacOS/Tailscale",
 ];
 
+/** `tailscale status --json` from this Mac, or nothing when Tailscale is not installed. About 30 ms. */
+export async function tailscaleStatusJson(): Promise<string | undefined> {
+  const tool = TAILSCALE.find((p) => existsSync(p));
+  if (!tool) return undefined;
+  // The app's own program answers on the command line only when told to.
+  const env = { ...(process.env as Record<string, string>), TAILSCALE_BE_CLI: "1" };
+  return (await run(tool, ["status", "--json"], 5000, env)).stdout || undefined;
+}
+
 export type Found = Target & { from: "SSH settings" | "Tailscale"; offline: boolean };
 
 /** Looks only in files and tools on this Mac. No machine is contacted until the user adds it. */
 export async function discover(): Promise<Found[]> {
   const hosts = parseSshConfig(read(join(homedir(), ".ssh", "config")), readInclude);
-  const tool = TAILSCALE.find((p) => existsSync(p));
-  // The app's own program answers on the command line only when told to.
-  const env = { ...(process.env as Record<string, string>), TAILSCALE_BE_CLI: "1" };
-  const r = tool ? await run(tool, ["status", "--json"], 5000, env) : undefined;
-  const peers = parseTailscaleStatus(r?.stdout || "{}").filter((p) => !p.os || /^(linux|macos)$/i.test(p.os));
+  const peers = parseTailscaleStatus((await tailscaleStatusJson()) ?? "{}").filter(
+    (p) => !p.os || /^(linux|macos)$/i.test(p.os),
+  );
   const offline = new Set(peers.filter((p) => !p.online).map((p) => `tailscale:${p.dnsName ?? p.name}`));
   return mergeDiscovered(hosts, peers)
     .map((t): Found => ({
