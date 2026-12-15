@@ -1,15 +1,15 @@
 # Feature Ideas for Statglass
 
-**Decided by the user on 2026-12-15:** build these five next, before the launcher check of Phase 5. Every other idea here stays
-undecided until they are built.
+**Decided by the user on 2026-12-15:** build these five next, before the launcher check of Phase 5. They were built the same day
+as Phase 6, and are not yet checked in a launcher. Every other idea here is undecided.
 
 | Idea | State |
 |---|---|
-| Wi-Fi signal, local IP & DNS | Chosen, next |
-| Battery power hogs & charger | Chosen, next |
-| Listening ports & owners | Chosen, next |
-| Systemd & launchd services | Chosen, next |
-| Tailscale path & key expiry | Chosen, next |
+| Wi-Fi signal, local IP & DNS | Built in Phase 6 (Network pane), unchecked |
+| Battery power hogs & charger | Built in Phase 6 (Power pane), unchecked |
+| Listening ports & owners | Built in Phase 6 (Ports row), unchecked |
+| Systemd & launchd services | Built in Phase 6 (Services row), unchecked |
+| Tailscale path & key expiry | Built in Phase 6 (System pane and Machines), unchecked |
 | Everything else in the tables below, including container stats (ranked first) and the three follow-ups at the end | Undecided |
 
 
