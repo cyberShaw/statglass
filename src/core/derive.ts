@@ -163,5 +163,13 @@ export function derive(prev: Sample | undefined, next: Sample, receivedAt: numbe
     });
   }
 
-  return { ...rest, receivedAt, cpu: deriveCpu(usable, next), diskIo: diskOut, net: netOut };
+  const counters = net.ok ? net.value.filter((n) => isPhysicalInterface(n.iface)) : undefined;
+  return {
+    ...rest,
+    receivedAt,
+    cpu: deriveCpu(usable, next),
+    diskIo: diskOut,
+    net: netOut,
+    ...(counters?.length && { netCounters: counters }),
+  };
 }

@@ -15,6 +15,7 @@ import { logRow } from "./core/log";
 import { notify, run } from "./core/proc";
 import { type Target, parseMachines } from "./remote/target";
 import { isBackgroundOff, setBackground } from "./store/background";
+import { countTraffic, keepTraffic } from "./store/traffic";
 import { writeJson } from "./store/files";
 import { type PastAlert, addAlerts, addToLog } from "./store/log-files";
 import {
@@ -60,7 +61,10 @@ export default async function CheckProblems() {
     const last = latest(id);
     const snapshot = "snapshot" in outcome ? outcome.snapshot : undefined;
     saveLatest(id, outcome, snapshot && record(last?.history ?? {}, snapshot));
-    if (snapshot) addToLog(id, logRow(snapshot));
+    if (snapshot) {
+      addToLog(id, logRow(snapshot));
+      countTraffic(id, snapshot);
+    }
     // Waiting for an approval is the user's own choice of moment, not an alarm.
     if ("failure" in outcome && outcome.failure.kind === "approval") return void wrong++;
     const found = snapshot
@@ -93,6 +97,7 @@ export default async function CheckProblems() {
 
   const known = new Set(["local", ...saved.map((m) => m.id)]);
   writeJson(WATCH_FILE, Object.fromEntries(Object.entries(states).filter(([id]) => known.has(id))));
+  keepTraffic(known);
   addAlerts(told);
   const sound = own.sound ? "Glass" : undefined;
   const urgent = [...told].sort((a, b) => Number(b.level === "critical") - Number(a.level === "critical"));

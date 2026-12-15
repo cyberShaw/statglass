@@ -45,6 +45,7 @@ import { type Ports, parsePorts, portOwners } from "./parsers/ports";
 import { parseServices } from "./parsers/services";
 import { parseContainers } from "./parsers/containers";
 import { ContainerActions } from "./ui/container-actions";
+import { trafficOf } from "./store/traffic";
 import { useTailscale, useTailscaleNode } from "./ui/use-tailscale";
 import { end } from "./ui/end-process";
 import { APPROVAL_ADVICE, BlockedScreen, type Step } from "./ui/blocked";
@@ -206,13 +207,32 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
   const ports = useExtra(machine, "ports", selected === "ports", parsePorts);
   const services = useExtra(machine, "services", selected === "services", parseServices);
   const containers = useExtra(machine, "containers", selected === "containers", parseContainers);
+  const machineId = machine === undefined ? undefined : machine === LOCAL ? LOCAL : machine.id;
+  // A small file, written once a minute by the background check.
+  const traffic = useMemo(
+    () => (selected === "network" && machineId ? trafficOf(machineId, Date.now()) : undefined),
+    [selected, machineId, latest?.snapshot.receivedAt && Math.floor(latest.snapshot.receivedAt / 60_000)],
+  );
   const tailscale = useTailscaleNode(useTailscale(selected === "system"), machine);
   const view = useMemo(() => {
     if (!latest) return undefined;
     const tracks = pings();
     updatePingScale(latest.scales, tracks, latest.snapshot.receivedAt);
-    return { ...latest, apps, bluetooth, publicIp, pings: tracks, lan, energy, ports, services, containers, tailscale };
-  }, [latest, apps, bluetooth, publicIp, lan, energy, ports, services, containers, tailscale?.node]);
+    return {
+      ...latest,
+      apps,
+      bluetooth,
+      publicIp,
+      pings: tracks,
+      lan,
+      energy,
+      ports,
+      services,
+      containers,
+      traffic,
+      tailscale,
+    };
+  }, [latest, apps, bluetooth, publicIp, lan, energy, ports, services, containers, traffic, tailscale?.node]);
   const fix: ReactNode = machine && machine !== LOCAL && <FixAction target={machine} status={status} />;
 
   const choices = machineChoices(machines, chosen, first?.name);
