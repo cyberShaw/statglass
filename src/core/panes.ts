@@ -34,6 +34,7 @@ import { isPhysicalInterface } from "./derive";
 import { clock, duration, memorySize, percent, rate, storageSize, temperature, watts } from "./format";
 import { type History, gpuUsage, hottest } from "./history";
 import type { Bytes, TrafficTotals } from "./traffic";
+import { type WebsiteCheck, certDays, isDown, websiteLevel, websiteName, websiteText } from "./websites";
 import { INTERNET, type PingTrack, ROUTER, pingStats } from "./pings";
 import { IP_SERVICE, type IpService, type PublicIp, countryName } from "./public-ip";
 import { type Cluster, type Container, REASON, type Reading, type Snapshot, valueOf } from "./snapshot";
@@ -46,6 +47,7 @@ export const PANES = [
   "disk",
   "network",
   "ping",
+  "websites",
   "power",
   "bluetooth",
   "sensors",
@@ -56,7 +58,7 @@ export const PANES = [
 ] as const;
 export type Pane = (typeof PANES)[number];
 /** Things measured from this Mac or around it, which say nothing about a remote machine. */
-export const LOCAL_PANES: ReadonlySet<Pane> = new Set<Pane>(["bluetooth", "ping"]);
+export const LOCAL_PANES: ReadonlySet<Pane> = new Set<Pane>(["bluetooth", "ping", "websites"]);
 export const PANE_TITLE: Record<Pane, string> = {
   overview: "Overview",
   cpu: "CPU",
@@ -65,6 +67,7 @@ export const PANE_TITLE: Record<Pane, string> = {
   disk: "Disk",
   network: "Network",
   ping: "Ping",
+  websites: "Websites",
   power: "Power",
   bluetooth: "Bluetooth",
   sensors: "Sensors",
@@ -125,6 +128,8 @@ export type View = {
   services?: Reading<Services>;
   /** Bytes in and out by day, as the background check counted them. Only while the Network pane is open. */
   traffic?: TrafficTotals;
+  /** The websites the user watches, and their last checks, from this Mac. */
+  websites?: { list: string[]; checks: Record<string, WebsiteCheck> };
   /** Docker or Podman, only while the Containers pane is open. */
   containers?: Reading<Containers>;
   /** The machine on the tailnet, as Tailscale on this Mac sees it. Only while the System pane is open. */
@@ -136,6 +141,8 @@ export type View = {
 };
 /** Rows in each list, unless the user chose another number. */
 export const DEFAULT_ROWS = 5;
+export const NO_WEBSITES = "Add a website to see whether it answers and when its certificate expires";
+const LEVEL_RANK: Record<Level, number> = { normal: 0, high: 1, critical: 2 };
 
 /** The fastest core type this machine has, with its speed. */
 function topSpeed(s: Snapshot): Fact | undefined {
@@ -291,6 +298,41 @@ export function paneCard(pane: Pane, v: View): Reading<Card> {
           facts: [
             { label: "Running", value: String(n.running) },
             { label: "All services", value: String(r.value.list.length) },
+          ],
+        }),
+      );
+    }
+    case "websites": {
+      const w = v.websites;
+      if (!w) return { ok: false, reason: REASON.collecting };
+      if (!w.list.length) return { ok: false, reason: NO_WEBSITES };
+      const now = s.receivedAt;
+      const checked = w.list.flatMap((u) => (w.checks[u] ? [w.checks[u]] : []));
+      if (!checked.length) return { ok: false, reason: REASON.collecting };
+      const down = checked.filter(isDown);
+      const soonest = checked
+        .map((c) => ({ c, days: certDays(c, now) }))
+        .filter((x) => x.days !== undefined)
+        .sort((a, b) => a.days! - b.days!)[0];
+      const worst = checked.map((c) => websiteLevel(c, now)).sort((a, b) => LEVEL_RANK[b] - LEVEL_RANK[a])[0];
+      const times = checked.flatMap((c) => (c.ms === undefined ? [] : [c.ms]));
+      return card(
+        summaryCard(theme("network"), {
+          value: String(checked.length - down.length),
+          unit: `of ${w.list.length} up`,
+          note: down.length
+            ? down.length === 1
+              ? `${websiteName(down[0].url)} does not answer`
+              : `${down.length} websites do not answer`
+            : "Every website answers",
+          level: worst,
+          word: worst === "critical" ? "Down" : "Needs a look",
+          facts: [
+            { label: "Slowest", value: times.length ? `${Math.max(...times)} ms` : "–" },
+            {
+              label: "Next certificate",
+              value: soonest ? (soonest.days! < 0 ? "Expired" : `${soonest.days} days`) : "–",
+            },
           ],
         }),
       );
@@ -498,6 +540,15 @@ export function paneValue(pane: Pane, v: View): PaneValue {
       if (!x) return say(undefined);
       const n = serviceCounts(x);
       return n.failed ? say(`${n.failed} failed`, "high") : say(`${n.running} running`);
+    }
+    case "websites": {
+      const w = v.websites;
+      if (!w?.list.length) return say(w ? "None added" : undefined);
+      const checked = w.list.flatMap((u) => (w.checks[u] ? [w.checks[u]] : []));
+      if (!checked.length) return say(undefined);
+      const down = checked.filter(isDown).length;
+      const worst = checked.some((c) => websiteLevel(c, s.receivedAt) !== "normal");
+      return down ? say(`${down} down`, "critical") : say(`${checked.length} up`, worst ? "high" : undefined);
     }
     case "containers": {
       const x = valueOf(v.containers);
@@ -776,6 +827,18 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
       // launchd tells a user only about that user's own services.
       if (x.manager === "launchd") add("Not shown", "Services of the system itself");
       add("Watch only", "Starting and stopping is left to you");
+      break;
+    }
+    case "websites": {
+      const w = v.websites;
+      if (!w?.list.length) break;
+      group("Websites");
+      for (const url of w.list) {
+        const c = w.checks[url];
+        add(websiteName(url), c ? websiteText(c, s.receivedAt) : "Checking");
+      }
+      group("About this list");
+      add("Checked from", "This Mac, once a minute while the row is open or the background check runs");
       break;
     }
     case "containers": {

@@ -18,6 +18,8 @@ import { isBackgroundOff, setBackground } from "./store/background";
 import { countTraffic, keepTraffic } from "./store/traffic";
 import { type BluetoothWatch, watchBluetooth } from "./alerts/bluetooth-watch";
 import { readBluetooth } from "./ui/use-bluetooth";
+import { WEBSITE_MISSES, watchWebsites } from "./alerts/website-watch";
+import { checkWebsite, lastChecks, savedWebsites, writeChecks } from "./store/websites";
 import { readJson, writeJson } from "./store/files";
 import { type PastAlert, addAlerts, addToLog } from "./store/log-files";
 import {
@@ -32,7 +34,7 @@ import {
 } from "./store/readings";
 import { readPrefs } from "./ui/prefs";
 
-const TOPICS: Topic[] = ["cpu", "memory", "disk", "temperature", "battery", "bluetooth", "machine"];
+const TOPICS: Topic[] = ["cpu", "memory", "disk", "temperature", "battery", "bluetooth", "machine", "website"];
 const BLUETOOTH_FILE = "bluetooth-watch.json";
 type CommandPrefs = { [K in `alert-${Topic}`]?: boolean } & { remote?: boolean; sound?: boolean };
 
@@ -85,6 +87,8 @@ export default async function CheckProblems() {
     return byHand || !resting || Date.now() - last.at >= AWAY_MS;
   };
   const asked = remotes.filter(due);
+  const sites = topics.has("website") ? await savedWebsites() : [];
+  const siteChecks = Promise.all(sites.map(checkWebsite));
   const [here, ...there] = await Promise.all([
     readLocal("check", 40, MAX_GAP_MS),
     ...asked.map((t) => readRemote(t).then((outcome) => ({ t, outcome }))),
@@ -105,6 +109,13 @@ export default async function CheckProblems() {
     // Without a network nothing can be said about the others.
     if (!online && "failure" in outcome) continue;
     judge(t.id, t.name, outcome, CONFIRM.remote);
+  }
+
+  if (sites.length) {
+    const r = watchWebsites(lastChecks(), await siteChecks, Date.now());
+    writeChecks(r.state);
+    told.push(...r.alerts.map((a) => ({ ...a, at: Date.now(), machine: "local" })));
+    wrong += Object.values(r.state).filter((x) => (x.misses ?? 0) >= WEBSITE_MISSES).length;
   }
 
   const known = new Set(["local", ...saved.map((m) => m.id)]);

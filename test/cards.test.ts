@@ -66,6 +66,19 @@ function realView(): View {
     bluetooth,
     ports: parsePorts(readFileSync(`${__dirname}/fixtures/extras-ports-mac.txt`, "utf8")),
     services: parseServices(readFileSync(`${__dirname}/fixtures/extras-services-mac.txt`, "utf8")),
+    websites: {
+      list: ["https://example.com/", "https://down.example/"],
+      checks: {
+        "https://example.com/": {
+          url: "https://example.com/",
+          at: snapshot.receivedAt,
+          code: 200,
+          ms: 90,
+          certExpires: snapshot.receivedAt + 40 * 86_400_000,
+        },
+        "https://down.example/": { url: "https://down.example/", at: snapshot.receivedAt, error: "Name not found" },
+      },
+    },
     containers: parseContainers(readFileSync(`${__dirname}/fixtures/extras-containers-docker.txt`, "utf8")),
     pings: pings(snapshot.receivedAt),
   };

@@ -46,6 +46,8 @@ import { parseServices } from "./parsers/services";
 import { parseContainers } from "./parsers/containers";
 import { ContainerActions } from "./ui/container-actions";
 import { trafficOf } from "./store/traffic";
+import { useWebsites } from "./ui/use-websites";
+import { AddWebsiteAction, WebsiteActions } from "./ui/website-actions";
 import { useTailscale, useTailscaleNode } from "./ui/use-tailscale";
 import { end } from "./ui/end-process";
 import { APPROVAL_ADVICE, BlockedScreen, type Step } from "./ui/blocked";
@@ -72,6 +74,7 @@ const ICON: Record<Pane, { icon: Icon; metric?: Metric }> = {
   ports: { icon: Icon.Plug, metric: "network" },
   services: { icon: Icon.Gear },
   containers: { icon: Icon.Box, metric: "memory" },
+  websites: { icon: Icon.Globe, metric: "network" },
   system: { icon: Icon.Desktop },
 };
 const SORT: Partial<Record<Pane, SortKey>> = {
@@ -207,6 +210,7 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
   const ports = useExtra(machine, "ports", selected === "ports", parsePorts);
   const services = useExtra(machine, "services", selected === "services", parseServices);
   const containers = useExtra(machine, "containers", selected === "containers", parseContainers);
+  const websites = useWebsites(shows("websites"), selected === "websites");
   const machineId = machine === undefined ? undefined : machine === LOCAL ? LOCAL : machine.id;
   // A small file, written once a minute by the background check.
   const traffic = useMemo(
@@ -231,8 +235,9 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
       containers,
       traffic,
       tailscale,
+      websites,
     };
-  }, [latest, apps, bluetooth, publicIp, lan, energy, ports, services, containers, traffic, tailscale?.node]);
+  }, [latest, apps, bluetooth, publicIp, lan, energy, ports, services, containers, traffic, tailscale?.node, websites]);
   const fix: ReactNode = machine && machine !== LOCAL && <FixAction target={machine} status={status} />;
 
   const choices = machineChoices(machines, chosen, first?.name);
@@ -311,6 +316,10 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
               actions={
                 <ActionPanel>
                   {shown && fix}
+                  {/* With nothing added, adding is the row's first action. */}
+                  {pane === "websites" && shown && websites && !websites.list.length && (
+                    <AddWebsiteAction websites={websites} />
+                  )}
                   {shown && offer && machine && machine !== LOCAL && (
                     <HelperAction target={machine} hello={live.hello} onDone={restart} />
                   )}
@@ -342,6 +351,10 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
                   {pane === "ports" && shown && machine && valueOf(ports) && (
                     <EndPortOwners machine={machine} ports={valueOf(ports)!} />
                   )}
+                  {pane === "websites" && shown && websites && websites.list.length > 0 && (
+                    <AddWebsiteAction websites={websites} />
+                  )}
+                  {pane === "websites" && shown && websites && <WebsiteActions websites={websites} />}
                   {pane === "containers" && shown && machine && valueOf(containers) && (
                     <ContainerActions machine={machine} containers={valueOf(containers)!} />
                   )}
