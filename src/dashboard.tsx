@@ -42,6 +42,7 @@ import { useExtra } from "./ui/use-extra";
 import { parseNetworkInfo } from "./parsers/network-info";
 import { parsePowerExtras } from "./parsers/power-extras";
 import { type Ports, parsePorts, portOwners } from "./parsers/ports";
+import { parseServices } from "./parsers/services";
 import { end } from "./ui/end-process";
 import { APPROVAL_ADVICE, BlockedScreen, type Step } from "./ui/blocked";
 import { IS_TINYCAST, levelText } from "./ui/launcher";
@@ -64,6 +65,7 @@ const ICON: Record<Pane, { icon: Icon; metric?: Metric }> = {
   bluetooth: { icon: Icon.Bluetooth },
   sensors: { icon: Icon.Temperature },
   ports: { icon: Icon.Plug, metric: "network" },
+  services: { icon: Icon.Gear },
   system: { icon: Icon.Desktop },
 };
 const SORT: Partial<Record<Pane, SortKey>> = {
@@ -179,12 +181,13 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
   const lan = useExtra(machine, "network", selected === "network", parseNetworkInfo);
   const energy = useExtra(machine, "power", selected === "power", parsePowerExtras);
   const ports = useExtra(machine, "ports", selected === "ports", parsePorts);
+  const services = useExtra(machine, "services", selected === "services", parseServices);
   const view = useMemo(() => {
     if (!latest) return undefined;
     const tracks = pings();
     updatePingScale(latest.scales, tracks, latest.snapshot.receivedAt);
-    return { ...latest, apps, bluetooth, publicIp, pings: tracks, lan, energy, ports };
-  }, [latest, apps, bluetooth, publicIp, lan, energy, ports]);
+    return { ...latest, apps, bluetooth, publicIp, pings: tracks, lan, energy, ports, services };
+  }, [latest, apps, bluetooth, publicIp, lan, energy, ports, services]);
   const fix: ReactNode = machine && machine !== LOCAL && <FixAction target={machine} status={status} />;
 
   const choices = machineChoices(machines, chosen, first?.name);

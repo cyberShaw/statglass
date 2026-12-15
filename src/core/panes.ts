@@ -27,6 +27,7 @@ import type { AppTraffic } from "../parsers/nettop";
 import type { PowerExtras } from "../parsers/power-extras";
 import { type OpenPort, type Ports, portOwners, portsText } from "../parsers/ports";
 import { summaryCard } from "../charts/summary";
+import { type Services, serviceCounts } from "../parsers/services";
 import { isPhysicalInterface } from "./derive";
 import { clock, duration, memorySize, percent, rate, storageSize, temperature, watts } from "./format";
 import { type History, gpuUsage, hottest } from "./history";
@@ -46,6 +47,7 @@ export const PANES = [
   "bluetooth",
   "sensors",
   "ports",
+  "services",
   "system",
 ] as const;
 export type Pane = (typeof PANES)[number];
@@ -63,6 +65,7 @@ export const PANE_TITLE: Record<Pane, string> = {
   bluetooth: "Bluetooth",
   sensors: "Sensors",
   ports: "Ports",
+  services: "Services",
   system: "System",
 };
 
@@ -114,6 +117,7 @@ export type View = {
   energy?: Reading<PowerExtras>;
   /** Only while the Ports pane is open, but kept for its row afterwards. */
   ports?: Reading<Ports>;
+  services?: Reading<Services>;
   /** When a value counts as high. */
   limits?: Limits;
   /** The longest a list of apps or processes may get. */
@@ -254,6 +258,28 @@ export function paneCard(pane: Pane, v: View): Reading<Card> {
           facts: [
             { label: "Only this machine", value: String(countPorts(r.value.list) - open) },
             { label: "Programs", value: String(owners) },
+          ],
+        }),
+      );
+    }
+    case "services": {
+      const r = v.services ?? { ok: false, reason: REASON.collecting };
+      if (!r.ok) return r;
+      const n = serviceCounts(r.value);
+      return card(
+        summaryCard(theme("cpu"), {
+          value: String(n.failed),
+          unit: "failed",
+          note: n.failed
+            ? n.failed === 1
+              ? "One service stopped with an error"
+              : "Services that stopped with an error"
+            : `No ${r.value.manager} service has failed`,
+          level: n.failed ? "high" : "normal",
+          word: "Needs a look",
+          facts: [
+            { label: "Running", value: String(n.running) },
+            { label: "All services", value: String(r.value.list.length) },
           ],
         }),
       );
@@ -430,6 +456,12 @@ export function paneValue(pane: Pane, v: View): PaneValue {
     case "ports": {
       const p = valueOf(v.ports);
       return say(p && `${countPorts(reachable(p.list))} open`);
+    }
+    case "services": {
+      const x = valueOf(v.services);
+      if (!x) return say(undefined);
+      const n = serviceCounts(x);
+      return n.failed ? say(`${n.failed} failed`, "high") : say(`${n.running} running`);
     }
     case "system": {
       const boot = valueOf(s.host)?.bootAt;
@@ -649,6 +681,17 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
       for (const o of portOwners(p.list, ["local"]).slice(0, 12)) add(owner(o), portsText(o.ports));
       group("About this list");
       add("Not shown", p.note);
+      break;
+    }
+    case "services": {
+      const x = valueOf(v.services);
+      if (!x) break;
+      group("Stopped with an error");
+      for (const f of x.list.filter((f) => f.state === "failed").slice(0, 20)) add(f.name, f.detail ?? "Failed");
+      group("About this list");
+      // launchd tells a user only about that user's own services.
+      if (x.manager === "launchd") add("Not shown", "Services of the system itself");
+      add("Watch only", "Starting and stopping is left to you");
       break;
     }
     case "sensors": {

@@ -363,6 +363,14 @@
       "default": true
     },
     {
+      "name": "pane-services",
+      "type": "checkbox",
+      "required": false,
+      "label": "Services",
+      "description": "Show the Services row in the Dashboard.",
+      "default": true
+    },
+    {
       "name": "pane-system",
       "type": "checkbox",
       "required": false,
