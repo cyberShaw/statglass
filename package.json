@@ -19,7 +19,7 @@
       "type": "dropdown",
       "required": false,
       "title": "Chart Motion",
-      "description": "In Tinycast, Smooth redraws twice as often as Balanced and uses more CPU. On battery, Smooth switches to Balanced.",
+      "description": "Smooth redraws charts twice as often as Balanced and uses more CPU. On battery, Smooth switches to Balanced.",
       "default": "balanced",
       "data": [
         {
@@ -41,7 +41,7 @@
       "type": "dropdown",
       "required": false,
       "title": "Temperature Unit",
-      "description": "How temperatures are shown.",
+      "description": "Used in the Dashboard, History, widgets and alerts.",
       "default": "c",
       "data": [
         {
@@ -55,97 +55,10 @@
       ]
     },
     {
-      "name": "listRows",
-      "type": "dropdown",
-      "required": false,
-      "title": "Rows in Each List",
-      "description": "How many apps or processes each Dashboard pane lists below its card.",
-      "default": "5",
-      "data": [
-        {
-          "title": "3",
-          "value": "3"
-        },
-        {
-          "title": "5",
-          "value": "5"
-        },
-        {
-          "title": "8",
-          "value": "8"
-        },
-        {
-          "title": "12",
-          "value": "12"
-        },
-        {
-          "title": "20",
-          "value": "20"
-        }
-      ]
-    },
-    {
-      "name": "firstSort",
-      "type": "dropdown",
-      "required": false,
-      "title": "Processes Start Sorted By",
-      "description": "The sorting Processes opens with.",
-      "default": "cpu",
-      "data": [
-        {
-          "title": "CPU",
-          "value": "cpu"
-        },
-        {
-          "title": "Memory",
-          "value": "memory"
-        },
-        {
-          "title": "GPU",
-          "value": "gpu"
-        },
-        {
-          "title": "Disk",
-          "value": "disk"
-        }
-      ]
-    },
-    {
-      "name": "publicIp",
-      "type": "dropdown",
-      "required": false,
-      "title": "Public IP Address",
-      "description": "Shown in the Dashboard's Network row. The service you pick sees this Mac's address, as any website does, and nothing else. It is asked at most every 15 minutes, and only while that row is open.",
-      "default": "off",
-      "data": [
-        {
-          "title": "Do Not Show",
-          "value": "off"
-        },
-        {
-          "title": "Ask Cloudflare (cloudflare.com)",
-          "value": "cloudflare"
-        },
-        {
-          "title": "Ask ipify (ipify.org)",
-          "value": "ipify"
-        }
-      ]
-    },
-    {
-      "name": "pingHost",
-      "type": "textfield",
-      "required": false,
-      "title": "Ping Host",
-      "description": "A host name or IPv4 address on the internet, pinged once a second while the Dashboard's Ping row is open. 1.1.1.1 belongs to Cloudflare.",
-      "default": "1.1.1.1",
-      "placeholder": "1.1.1.1"
-    },
-    {
       "name": "cpuHigh",
       "type": "dropdown",
       "required": false,
-      "title": "CPU Is High At",
+      "title": "CPU High At",
       "description": "Over 30 seconds or more. Short bursts never count.",
       "default": "85",
       "data": [
@@ -179,7 +92,7 @@
       "name": "memoryHigh",
       "type": "dropdown",
       "required": false,
-      "title": "Memory Is High At",
+      "title": "Memory High At",
       "description": "Macs report memory pressure themselves, which is more reliable than a percentage. Linux machines use 90%.",
       "default": "auto",
       "data": [
@@ -217,7 +130,7 @@
       "name": "diskHigh",
       "type": "dropdown",
       "required": false,
-      "title": "Disk Is High At",
+      "title": "Disk High At",
       "description": "Disks with more than 100 GB free count as less urgent.",
       "default": "90",
       "data": [
@@ -251,7 +164,7 @@
       "name": "temperatureHigh",
       "type": "dropdown",
       "required": false,
-      "title": "Temperature Is High At",
+      "title": "Temperature High At",
       "description": "The hottest CPU sensor, over 30 seconds or more.",
       "default": "95",
       "data": [
@@ -282,109 +195,30 @@
       ]
     },
     {
-      "name": "pane-cpu",
-      "type": "checkbox",
+      "name": "widgetSet",
+      "type": "dropdown",
       "required": false,
-      "label": "CPU",
-      "description": "Show the CPU row in the Dashboard.",
-      "default": true,
-      "title": "Dashboard Rows"
-    },
-    {
-      "name": "pane-gpu",
-      "type": "checkbox",
-      "required": false,
-      "label": "GPU",
-      "description": "Show the GPU row in the Dashboard.",
-      "default": true
-    },
-    {
-      "name": "pane-memory",
-      "type": "checkbox",
-      "required": false,
-      "label": "Memory",
-      "description": "Show the Memory row in the Dashboard.",
-      "default": true
-    },
-    {
-      "name": "pane-disk",
-      "type": "checkbox",
-      "required": false,
-      "label": "Disk",
-      "description": "Show the Disk row in the Dashboard.",
-      "default": true
-    },
-    {
-      "name": "pane-network",
-      "type": "checkbox",
-      "required": false,
-      "label": "Network",
-      "description": "Show the Network row in the Dashboard.",
-      "default": true
-    },
-    {
-      "name": "pane-ping",
-      "type": "checkbox",
-      "required": false,
-      "label": "Ping",
-      "description": "Show the Ping row in the Dashboard.",
-      "default": true
-    },
-    {
-      "name": "pane-power",
-      "type": "checkbox",
-      "required": false,
-      "label": "Power",
-      "description": "Show the Power row in the Dashboard.",
-      "default": true
-    },
-    {
-      "name": "pane-bluetooth",
-      "type": "checkbox",
-      "required": false,
-      "label": "Bluetooth",
-      "description": "Show the Bluetooth row in the Dashboard.",
-      "default": true
-    },
-    {
-      "name": "pane-sensors",
-      "type": "checkbox",
-      "required": false,
-      "label": "Sensors",
-      "description": "Show the Sensors row in the Dashboard.",
-      "default": true
-    },
-    {
-      "name": "pane-ports",
-      "type": "checkbox",
-      "required": false,
-      "label": "Ports",
-      "description": "Show the Ports row in the Dashboard.",
-      "default": true
-    },
-    {
-      "name": "pane-services",
-      "type": "checkbox",
-      "required": false,
-      "label": "Services",
-      "description": "Show the Services row in the Dashboard.",
-      "default": true
-    },
-    {
-      "name": "pane-system",
-      "type": "checkbox",
-      "required": false,
-      "label": "System",
-      "description": "Show the System row in the Dashboard.",
-      "default": true
-    },
-    {
-      "name": "pane-history",
-      "type": "checkbox",
-      "required": false,
-      "label": "History",
-      "description": "Show the History row in the Dashboard.",
-      "default": true
+      "title": "Live Stats Shows",
+      "description": "The four charts in the Live Stats widget. Pick its machine with Show in Live Stats Widget in the Dashboard.",
+      "default": "usage",
+      "data": [
+        {
+          "title": "CPU, Memory, GPU, Download",
+          "value": "usage"
+        },
+        {
+          "title": "CPU, Memory, Download, Upload",
+          "value": "network"
+        },
+        {
+          "title": "CPU, Memory, Temperature, Disk",
+          "value": "health"
+        },
+        {
+          "title": "CPU, Memory, Temperature, Battery",
+          "value": "laptop"
+        }
+      ]
     }
   ],
   "commands": [
@@ -407,6 +241,134 @@
         "bluetooth",
         "ping",
         "ip"
+      ],
+      "preferences": [
+        {
+          "name": "listRows",
+          "type": "dropdown",
+          "required": false,
+          "title": "Detail List Rows",
+          "description": "How many apps or processes each row lists below its card.",
+          "default": "5",
+          "data": [
+            {
+              "title": "3",
+              "value": "3"
+            },
+            {
+              "title": "5",
+              "value": "5"
+            },
+            {
+              "title": "8",
+              "value": "8"
+            },
+            {
+              "title": "12",
+              "value": "12"
+            },
+            {
+              "title": "20",
+              "value": "20"
+            }
+          ]
+        },
+        {
+          "name": "pingHost",
+          "type": "textfield",
+          "required": false,
+          "title": "Address to Ping",
+          "description": "A domain name or IPv4 address on the internet, pinged once a second while the Ping row is open. 1.1.1.1 belongs to Cloudflare.",
+          "default": "1.1.1.1",
+          "placeholder": "1.1.1.1"
+        },
+        {
+          "name": "publicIp",
+          "type": "dropdown",
+          "required": false,
+          "title": "Public IP Address",
+          "description": "Shown in the Network row. The service you pick sees this Mac's address, as any website does, and nothing else. It is asked at most every 15 minutes, and only while that row is open.",
+          "default": "off",
+          "data": [
+            {
+              "title": "Do Not Show",
+              "value": "off"
+            },
+            {
+              "title": "Ask Cloudflare (cloudflare.com)",
+              "value": "cloudflare"
+            },
+            {
+              "title": "Ask ipify (ipify.org)",
+              "value": "ipify"
+            }
+          ]
+        },
+        {
+          "name": "pane-gpu",
+          "type": "checkbox",
+          "required": false,
+          "label": "GPU",
+          "description": "Usage by app, on machines with a readable GPU.",
+          "default": true,
+          "title": "Optional Rows"
+        },
+        {
+          "name": "pane-ping",
+          "type": "checkbox",
+          "required": false,
+          "label": "Ping",
+          "description": "Round trips to the router, the internet and your machines. This Mac only.",
+          "default": true
+        },
+        {
+          "name": "pane-power",
+          "type": "checkbox",
+          "required": false,
+          "label": "Power",
+          "description": "Battery, charger, watts and energy use.",
+          "default": true
+        },
+        {
+          "name": "pane-bluetooth",
+          "type": "checkbox",
+          "required": false,
+          "label": "Bluetooth",
+          "description": "Battery levels of connected devices. This Mac only.",
+          "default": true
+        },
+        {
+          "name": "pane-sensors",
+          "type": "checkbox",
+          "required": false,
+          "label": "Sensors",
+          "description": "Temperatures and fan speeds.",
+          "default": true
+        },
+        {
+          "name": "pane-ports",
+          "type": "checkbox",
+          "required": false,
+          "label": "Ports",
+          "description": "Listening ports and the apps behind them.",
+          "default": true
+        },
+        {
+          "name": "pane-services",
+          "type": "checkbox",
+          "required": false,
+          "label": "Services",
+          "description": "Services that failed to start.",
+          "default": true
+        },
+        {
+          "name": "pane-history",
+          "type": "checkbox",
+          "required": false,
+          "label": "History",
+          "description": "The last week, recorded by Check for Problems.",
+          "default": true
+        }
       ]
     },
     {
@@ -437,6 +399,34 @@
         "task",
         "cpu",
         "memory"
+      ],
+      "preferences": [
+        {
+          "name": "firstSort",
+          "type": "dropdown",
+          "required": false,
+          "title": "Start Sorted By",
+          "description": "Opening Processes from a Dashboard row sorts by that row instead.",
+          "default": "cpu",
+          "data": [
+            {
+              "title": "CPU",
+              "value": "cpu"
+            },
+            {
+              "title": "Memory",
+              "value": "memory"
+            },
+            {
+              "title": "GPU",
+              "value": "gpu"
+            },
+            {
+              "title": "Disk",
+              "value": "disk"
+            }
+          ]
+        }
       ]
     },
     {
@@ -490,7 +480,7 @@
           "type": "checkbox",
           "required": false,
           "label": "CPU stays busy",
-          "description": "Send a notification for this.",
+          "description": "After two or three busy checks in a row.",
           "default": true,
           "title": "Tell Me When"
         },
@@ -499,7 +489,7 @@
           "type": "checkbox",
           "required": false,
           "label": "Memory is short",
-          "description": "Send a notification for this.",
+          "description": "When the Mac reports memory pressure, or use passes your limit.",
           "default": true
         },
         {
@@ -507,7 +497,7 @@
           "type": "checkbox",
           "required": false,
           "label": "A disk is almost full or failing",
-          "description": "Send a notification for this.",
+          "description": "Low free space, or a drive reporting errors.",
           "default": true
         },
         {
@@ -515,7 +505,7 @@
           "type": "checkbox",
           "required": false,
           "label": "It runs hot",
-          "description": "Send a notification for this.",
+          "description": "After two or three hot checks in a row.",
           "default": true
         },
         {
@@ -523,7 +513,7 @@
           "type": "checkbox",
           "required": false,
           "label": "The battery is low",
-          "description": "Send a notification for this.",
+          "description": "At 20% or less while unplugged.",
           "default": true
         },
         {
@@ -531,7 +521,7 @@
           "type": "checkbox",
           "required": false,
           "label": "A machine cannot be read",
-          "description": "Send a notification for this.",
+          "description": "After three missed checks in a row, and again when it answers.",
           "default": true
         },
         {
@@ -540,7 +530,7 @@
           "type": "checkbox",
           "required": false,
           "label": "Check them too",
-          "description": "Connects to each added machine once a minute over SSH.",
+          "description": "Connects to each added machine once a minute over SSH, for alerts, History and the widgets.",
           "default": true
         },
         {
@@ -549,7 +539,7 @@
           "type": "checkbox",
           "required": false,
           "label": "Play a sound with each alert",
-          "description": "Off by default.",
+          "description": "Plays the Glass sound with each notification.",
           "default": false
         }
       ]
