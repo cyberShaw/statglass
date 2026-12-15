@@ -476,7 +476,7 @@
       "name": "check-problems",
       "title": "Check for Problems",
       "subtitle": "Statglass",
-      "description": "Checks every minute in the background, records the history, and notifies you when something stays wrong. Run it once to turn it on.",
+      "description": "Checks every minute in the background, records the history, and notifies you when something stays wrong. Run it once to turn it on; turn it off from History in the Dashboard.",
       "mode": "no-view",
       "interval": "1m",
       "keywords": [

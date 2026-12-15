@@ -14,6 +14,7 @@ import { record } from "./core/history";
 import { logRow } from "./core/log";
 import { notify, run } from "./core/proc";
 import { type Target, parseMachines } from "./remote/target";
+import { isBackgroundOff, setBackground } from "./store/background";
 import { writeJson } from "./store/files";
 import { type PastAlert, addAlerts, addToLog } from "./store/log-files";
 import {
@@ -40,6 +41,12 @@ const isOnline = async () => (await run("/sbin/route", ["-n", "get", "default"],
 
 export default async function CheckProblems() {
   const byHand = environment.launchType === LaunchType.UserInitiated;
+  // Turned off by the user. The launcher still starts it every minute, so it stops here. Running it by hand turns it on.
+  if (!byHand && (await isBackgroundOff())) {
+    await updateCommandMetadata({ subtitle: "Statglass, background check off" });
+    return;
+  }
+  if (byHand) await setBackground(true);
   const prefs = readPrefs();
   const own = getPreferenceValues<CommandPrefs>();
   const topics = new Set(TOPICS.filter((t) => own[`alert-${t}`] !== false));

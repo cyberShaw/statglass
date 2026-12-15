@@ -6,6 +6,7 @@ import { detailsCard } from "../charts/details";
 import { blockedCard } from "../charts/notice";
 import { type Appearance, chartTheme } from "../charts/theme";
 import type { LogRow } from "../core/log";
+import { isBackgroundOff, setBackground } from "../store/background";
 import { type PastAlert, pastAlerts, readLog } from "../store/log-files";
 import { IS_TINYCAST } from "./launcher";
 
@@ -27,6 +28,9 @@ export type Past = {
   /** When the last line was written, or nothing if there is none. */
   last?: number;
   recording: boolean;
+  /** Turned off by the user. */
+  off: boolean;
+  setOff: (off: boolean) => void;
 };
 
 /** Reads the files again every minute, and only while the row is selected. */
@@ -44,8 +48,13 @@ export function usePast(machine: string | undefined, active: boolean): Past {
     const since = now - RANGE[range].ms;
     return { rows: readLog(machine, since), alerts: pastAlerts(machine, since) };
   }, [machine, active, range, now]);
+  const [off, setOff] = useState(false);
+  useEffect(() => {
+    if (active) isBackgroundOff().then(setOff);
+  }, [active, now]);
   const last = rows[rows.length - 1]?.at;
-  return { range, setRange, rows, alerts, now, last, recording: last !== undefined && now - last < STOPPED_MS };
+  const recording = !off && last !== undefined && now - last < STOPPED_MS;
+  return { range, setRange, rows, alerts, now, last, recording, off, setOff };
 }
 
 export async function startRecording() {
@@ -58,6 +67,16 @@ export async function startRecording() {
       message: "Run Check for Problems once from the launcher",
     });
   }
+}
+
+/** The launcher keeps starting it every minute; each run then ends at once. */
+export async function stopRecording() {
+  await setBackground(false);
+  await showToast({
+    style: Toast.Style.Success,
+    title: "Background check is off",
+    message: "No history or notifications until you turn it on",
+  });
 }
 
 type DetailProps = { past: Past; name: string; appearance: Appearance; unit: "c" | "f" };
@@ -88,15 +107,35 @@ export function HistoryDetail({ past, name, appearance, unit }: DetailProps) {
 
 /** Return moves on to the next range. Without any history, it starts the background check. */
 export function HistoryActions({ past }: { past: Past }) {
-  const { range, setRange, recording } = past;
+  const { range, setRange, recording, setOff } = past;
   const others = [...RANGES, ...RANGES].slice(RANGES.indexOf(range) + 1, RANGES.indexOf(range) + RANGES.length);
-  const start = <Action title="Turn on Background Check" icon={Icon.Clock} onAction={startRecording} />;
+  const start = (
+    <Action
+      title="Turn on Background Check"
+      icon={Icon.Clock}
+      onAction={async () => {
+        await startRecording();
+        setOff(false);
+      }}
+    />
+  );
+  const stop = (
+    <Action
+      title="Turn off Background Check"
+      icon={Icon.XMarkCircle}
+      onAction={async () => {
+        await stopRecording();
+        setOff(true);
+      }}
+    />
+  );
   return (
     <>
       {!recording && start}
       {others.map((r) => (
         <Action key={r} title={SHOW[r]} icon={Icon.LineChart} onAction={() => setRange(r)} />
       ))}
+      {recording && stop}
     </>
   );
 }
