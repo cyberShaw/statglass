@@ -1,6 +1,15 @@
 // Raycast widget: one machine over the last hour. This Mac gets a new reading every second while Root Search is open; a
 // machine picked in the Dashboard shows what the background check recorded, and the widget never connects to it.
-import { Action, ActionPanel, Icon, LaunchType, Widget, launchCommand, openCommandPreferences } from "@raycast/api";
+import {
+  Action,
+  ActionPanel,
+  Color,
+  Icon,
+  LaunchType,
+  Widget,
+  launchCommand,
+  openCommandPreferences,
+} from "@raycast/api";
 import { useEffect, useMemo, useState } from "react";
 import { levels } from "../alerts/problems";
 import { type Level, type Metric, accentOf } from "../charts/theme";
@@ -89,16 +98,26 @@ function chartItems(o: {
   charts: Chart[];
   prefs: Prefs;
   now: number;
-  note?: Widget.Accessory;
+  /** How long ago another machine was checked. */
+  age?: string;
 }) {
-  const { machine, prefs, note } = o;
-  // Every chart of another machine names it, since a narrow card shows one chart a page.
-  const named = (title: string) => (machine.id === THIS_MAC.id ? title : `${shortName(machine.name, 10)} ${title}`);
+  const { machine, prefs, age } = o;
+  // Every chart of another machine carries its icon, since a narrow card shows one chart a page. The first also names it.
+  const mark = (first: boolean): Widget.Accessory[] =>
+    age === undefined
+      ? []
+      : [
+          {
+            icon: { source: Icon.HardDrive, tintColor: Color.SecondaryText },
+            ...(first && { text: `${shortName(machine.name)} · ${age}` }),
+            tooltip: `${machine.name}, checked ${age} by the background check, once a minute`,
+          },
+        ];
   return o.charts.map((c, i) => (
     <Widget.Charts.Item
       key={c.key}
       id={c.key}
-      title={named(c.title)}
+      title={c.title}
       points={c.points}
       start={o.now - HOUR_MS}
       end={o.now}
@@ -106,7 +125,7 @@ function chartItems(o: {
       max={c.max}
       color={{ light: accentOf(c.color, "light"), dark: accentOf(c.color, "dark") }}
       accessories={[
-        ...(i === 0 && note ? [note] : []),
+        ...mark(i === 0),
         ...(c.value === undefined ? [] : [levelText(c.show(c.value, prefs), c.level) as Widget.Accessory]),
       ]}
       actions={
@@ -179,11 +198,6 @@ function Remote({ machine, prefs, onLeave }: { machine: WidgetMachine; prefs: Pr
       ? chartsOf({ prefs, rows: seen.rows, s: seen.last?.snapshot, history: seen.last?.history, now, live: false })
       : [];
   const age = seen?.last ? ago(now - seen.last.at) : "";
-  const note: Widget.Accessory = {
-    icon: Icon.Clock,
-    text: age,
-    tooltip: `${machine.name}, checked ${age} by the background check, once a minute`,
-  };
 
   return (
     <Widget.Charts
@@ -202,7 +216,7 @@ function Remote({ machine, prefs, onLeave }: { machine: WidgetMachine; prefs: Pr
         </ActionPanel>
       }
     >
-      {chartItems({ machine, charts, prefs, now, note })}
+      {chartItems({ machine, charts, prefs, now, age })}
       <Widget.EmptyState
         title={gap?.title ?? `Nothing to chart for ${machine.name}`}
         subtitle={gap?.subtitle ?? "Pick other charts in settings, or open the Dashboard"}
