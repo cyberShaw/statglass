@@ -499,6 +499,14 @@
           "default": true
         },
         {
+          "name": "alert-bluetooth",
+          "type": "checkbox",
+          "required": false,
+          "label": "A Bluetooth device runs low",
+          "description": "At 20% or less, and again at 10%. Devices connected to this Mac.",
+          "default": true
+        },
+        {
           "name": "alert-machine",
           "type": "checkbox",
           "required": false,

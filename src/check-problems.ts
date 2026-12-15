@@ -16,7 +16,9 @@ import { notify, run } from "./core/proc";
 import { type Target, parseMachines } from "./remote/target";
 import { isBackgroundOff, setBackground } from "./store/background";
 import { countTraffic, keepTraffic } from "./store/traffic";
-import { writeJson } from "./store/files";
+import { type BluetoothWatch, watchBluetooth } from "./alerts/bluetooth-watch";
+import { readBluetooth } from "./ui/use-bluetooth";
+import { readJson, writeJson } from "./store/files";
 import { type PastAlert, addAlerts, addToLog } from "./store/log-files";
 import {
   type Outcome,
@@ -30,7 +32,8 @@ import {
 } from "./store/readings";
 import { readPrefs } from "./ui/prefs";
 
-const TOPICS: Topic[] = ["cpu", "memory", "disk", "temperature", "battery", "machine"];
+const TOPICS: Topic[] = ["cpu", "memory", "disk", "temperature", "battery", "bluetooth", "machine"];
+const BLUETOOTH_FILE = "bluetooth-watch.json";
 type CommandPrefs = { [K in `alert-${Topic}`]?: boolean } & { remote?: boolean; sound?: boolean };
 
 /** A machine that stays away, or waits for the user, is asked less often. */
@@ -87,6 +90,15 @@ export default async function CheckProblems() {
     ...asked.map((t) => readRemote(t).then((outcome) => ({ t, outcome }))),
   ]);
   judge("local", "this Mac", here, CONFIRM.local);
+  if (topics.has("bluetooth")) {
+    // About 0.1 s of CPU. Only this Mac's own devices.
+    const b = await readBluetooth();
+    if (b.ok) {
+      const r = watchBluetooth(readJson<BluetoothWatch>(BLUETOOTH_FILE) ?? {}, b.value);
+      writeJson(BLUETOOTH_FILE, r.state);
+      told.push(...r.alerts.map((a) => ({ ...a, at: Date.now(), machine: "local" })));
+    }
+  }
   const failed = there.some(({ outcome }) => "failure" in outcome);
   const online = !failed || (await isOnline());
   for (const { t, outcome } of there) {
