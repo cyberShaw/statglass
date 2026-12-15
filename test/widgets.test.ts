@@ -4,7 +4,7 @@ import { confirmed, newWatch } from "../src/alerts/watch";
 import type { LogRow } from "../src/core/log";
 import { emptySample, ok } from "../src/core/snapshot";
 import { derive } from "../src/core/derive";
-import { hourOf, keepRow, machineLine } from "../src/core/widget-data";
+import { WIDGET_KEYS, ago, hourOf, keepRow, machineLine, remoteGap, shortName } from "../src/core/widget-data";
 
 const MIN = 60_000;
 const now = 100 * 60 * MIN;
@@ -64,5 +64,36 @@ describe("a machine in a few words", () => {
     expect(confirmed([busy, full], undefined, 2)).toEqual([full]);
     expect(confirmed([busy], state(1), 2)).toEqual([]);
     expect(confirmed([busy], state(2), 2)).toEqual([busy]);
+  });
+});
+
+describe("Live Stats for another machine", () => {
+  const at = now - 2 * MIN;
+  const gap = (o: Partial<Parameters<typeof remoteGap>[0]>) => remoteGap({ name: "build-mac", off: false, at, now, ...o });
+  it("offers to start the check while it is off or has never run", () => {
+    expect(gap({ off: true })).toMatchObject({ title: "Background check is off", start: true });
+    expect(gap({ at: undefined })).toMatchObject({ title: "build-mac not checked yet", start: true });
+  });
+  it("never draws an old reading as current", () => {
+    expect(gap({ at: now - 20 * MIN })).toEqual({ title: "No recent check for build-mac", subtitle: "Last checked 20m ago" });
+  });
+  it("names a failed check, and draws a good one", () => {
+    expect(gap({ failure: { title: "Cannot connect" } })?.title).toBe("build-mac: Cannot connect");
+    expect(gap({})).toBeUndefined();
+  });
+  it("says how long ago in minutes, then hours", () => {
+    expect([ago(5_000), ago(MIN), ago(119 * MIN), ago(3 * 60 * MIN)]).toEqual([
+      "<1m ago",
+      "1m ago",
+      "119m ago",
+      "3h ago",
+    ]);
+  });
+  it("shortens long names", () => {
+    expect(shortName("office-build-mac")).toBe("office-buil…");
+    expect(shortName("build-mac")).toBe("build-mac");
+  });
+  it("has four charts in every setting, CPU first", () => {
+    for (const keys of Object.values(WIDGET_KEYS)) expect([keys.length, keys[0]]).toEqual([4, "cpu"]);
   });
 });

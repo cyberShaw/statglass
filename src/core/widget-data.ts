@@ -2,7 +2,7 @@
 import type { Problem } from "../alerts/problems";
 import type { Level } from "../charts/theme";
 import { percent } from "./format";
-import type { LogRow } from "./log";
+import type { LogKey, LogRow } from "./log";
 import type { Snapshot } from "./snapshot";
 import { valueOf } from "./snapshot";
 
@@ -10,7 +10,15 @@ export const HOUR_MS = 3600_000;
 /** A hole longer than this breaks the line: the Mac slept, or nothing was recording. */
 const HOLE_MS = 5 * 60_000;
 
-export type WidgetKey = "cpu" | "memory" | "gpu" | "rx";
+export type WidgetKey = Exclude<LogKey, "watts">;
+
+/** The four charts of each Live Stats setting, most important first, as narrow cards show fewer. */
+export const WIDGET_KEYS: Record<"usage" | "network" | "health" | "laptop", WidgetKey[]> = {
+  usage: ["cpu", "memory", "gpu", "rx"],
+  network: ["cpu", "memory", "rx", "tx"],
+  health: ["cpu", "memory", "temperature", "disk"],
+  laptop: ["cpu", "memory", "temperature", "battery"],
+};
 export type WidgetPoint = { time: number; value: number | null };
 
 /** The last hour of one value, ending with the current reading. */
@@ -34,7 +42,36 @@ export function keepRow(own: LogRow[], row: LogRow): LogRow[] {
 
 export type MachineLine = { text: string; note?: string; level: Level };
 /** The check runs every minute, and asks a machine that is away every five. */
-const OLD_MS = 12 * 60_000;
+export const OLD_MS = 12 * 60_000;
+
+/** How long ago, in whole minutes: "<1m ago", "4m ago", "2h ago". */
+export function ago(ms: number): string {
+  const minutes = Math.floor(Math.max(0, ms) / 60_000);
+  if (minutes < 1) return "<1m ago";
+  return minutes < 120 ? `${minutes}m ago` : `${Math.floor(minutes / 60)}h ago`;
+}
+
+/** A machine's name short enough to leave room for a chart's title. */
+export const shortName = (name: string, most = 12) => (name.length > most ? `${name.slice(0, most - 1)}…` : name);
+
+/** Why Live Stats has no charts for a remote machine, or nothing when it can draw them. */
+export type RemoteGap = { title: string; subtitle: string; start?: true };
+export function remoteGap(o: {
+  name: string;
+  off: boolean;
+  at?: number;
+  failure?: { title: string };
+  now: number;
+}): RemoteGap | undefined {
+  if (o.off)
+    return { title: "Background check is off", subtitle: `Press Return to check ${o.name} every minute`, start: true };
+  if (o.at === undefined)
+    return { title: `${o.name} not checked yet`, subtitle: "Press Return to check every minute", start: true };
+  if (o.now - o.at > OLD_MS)
+    return { title: `No recent check for ${o.name}`, subtitle: `Last checked ${ago(o.now - o.at)}` };
+  if (o.failure) return { title: `${o.name}: ${o.failure.title}`, subtitle: `Checked ${ago(o.now - o.at)}` };
+  return undefined;
+}
 
 /** One machine in a few words: what is wrong, or else how busy it is. */
 export function machineLine(o: {
