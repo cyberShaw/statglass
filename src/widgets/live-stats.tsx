@@ -1,6 +1,6 @@
 // Raycast widget: one machine over the last hour. This Mac gets a new reading every second while Root Search is open; a
 // machine picked in the Dashboard shows what the background check recorded, and the widget never connects to it.
-import { Action, ActionPanel, Icon, LaunchType, Widget, launchCommand, openExtensionPreferences } from "@raycast/api";
+import { Action, ActionPanel, Icon, LaunchType, Widget, launchCommand, openCommandPreferences } from "@raycast/api";
 import { useEffect, useMemo, useState } from "react";
 import { levels } from "../alerts/problems";
 import { type Level, type Metric, accentOf } from "../charts/theme";
@@ -189,7 +189,8 @@ function Remote({ machine, prefs, onLeave }: { machine: WidgetMachine; prefs: Pr
             icon={Icon.Desktop}
             onAction={() => setWidgetMachine(THIS_MAC.id).then(onLeave)}
           />
-          <Action title="Open Extension Preferences" icon={Icon.Gear} onAction={openExtensionPreferences} />
+          {/* The chart set is this widget's own setting. */}
+          <Action title="Open Widget Preferences" icon={Icon.Gear} onAction={openCommandPreferences} />
         </ActionPanel>
       }
     >
