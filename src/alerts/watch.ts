@@ -3,7 +3,7 @@ import type { Level } from "../charts/theme";
 import type { Problem, Subject } from "./problems";
 
 /** What the user can turn off. "machine" is a machine that cannot be read. */
-export type Topic = Exclude<Subject, "gpu"> | "machine" | "bluetooth";
+export type Topic = Exclude<Subject, "gpu"> | "machine" | "bluetooth" | "website";
 
 type Seen = {
   /** Checks in a row that found it. */

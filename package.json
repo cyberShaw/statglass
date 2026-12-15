@@ -296,6 +296,14 @@
           "default": true
         },
         {
+          "name": "pane-websites",
+          "type": "checkbox",
+          "required": false,
+          "label": "Websites",
+          "description": "Websites you add: whether they answer, and when their certificates expire. This Mac only.",
+          "default": true
+        },
+        {
           "name": "pane-power",
           "type": "checkbox",
           "required": false,
@@ -512,6 +520,14 @@
           "required": false,
           "label": "A machine cannot be read",
           "description": "After three missed checks in a row, and again when it answers.",
+          "default": true
+        },
+        {
+          "name": "alert-website",
+          "type": "checkbox",
+          "required": false,
+          "label": "A website is down or its certificate expires",
+          "description": "For the websites added in the Dashboard: after three failed checks in a row, and 14, 7, 3 and 1 days before a certificate expires.",
           "default": true
         },
         {
