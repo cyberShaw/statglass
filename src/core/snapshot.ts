@@ -221,6 +221,8 @@ export type Snapshot = Omit<Sample, "at" | "cpu" | "diskIo" | "net"> & {
   cpu: Reading<Cpu>;
   diskIo: Reading<{ read: number; write: number; devices: DiskRate[] }>;
   net: Reading<{ rx: number; tx: number; interfaces: NetRate[] }>;
+  /** Bytes each physical interface has moved since the machine started, for the background check's daily totals. */
+  netCounters?: NetCounter[];
 };
 
 /** A sample with nothing read yet. Collectors start here and fill in what they can. */

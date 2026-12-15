@@ -33,6 +33,7 @@ import { type TailscaleNode, expiryText, pathText } from "../remote/tailscale";
 import { isPhysicalInterface } from "./derive";
 import { clock, duration, memorySize, percent, rate, storageSize, temperature, watts } from "./format";
 import { type History, gpuUsage, hottest } from "./history";
+import type { Bytes, TrafficTotals } from "./traffic";
 import { INTERNET, type PingTrack, ROUTER, pingStats } from "./pings";
 import { IP_SERVICE, type IpService, type PublicIp, countryName } from "./public-ip";
 import { type Cluster, type Container, REASON, type Reading, type Snapshot, valueOf } from "./snapshot";
@@ -122,6 +123,8 @@ export type View = {
   /** Only while the Ports pane is open, but kept for its row afterwards. */
   ports?: Reading<Ports>;
   services?: Reading<Services>;
+  /** Bytes in and out by day, as the background check counted them. Only while the Network pane is open. */
+  traffic?: TrafficTotals;
   /** Docker or Podman, only while the Containers pane is open. */
   containers?: Reading<Containers>;
   /** The machine on the tailnet, as Tailscale on this Mac sees it. Only while the System pane is open. */
@@ -509,6 +512,14 @@ export function paneValue(pane: Pane, v: View): PaneValue {
   }
 }
 
+/** "Dec 16", or "Dec 16, 2025" from another year. Days are kept as "2026-12-16". */
+export function sinceText(day: string, now = Date.now()): string {
+  const [y, m, d] = day.split("-").map(Number);
+  const date = new Date(y, m - 1, d);
+  const sameYear = y === new Date(now).getFullYear();
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(!sameYear && { year: "numeric" }) });
+}
+
 /** A row, with a bar when `fill` (0 to 1) is given, or the heading of a new group. */
 export type Detail = { title: string; text: string; fill?: number } | { heading: string };
 
@@ -643,6 +654,16 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
           Number(isPhysicalInterface(b.iface)) - Number(isPhysicalInterface(a.iface)) || b.rx + b.tx - a.rx - a.tx,
       );
       for (const n of list.slice(0, 6)) add(n.iface, `↓ ${rate(n.rx)}   ↑ ${rate(n.tx)}`);
+      const t = v.traffic;
+      if (t) {
+        // Counted by the background check from the interfaces' own counters.
+        group("Traffic");
+        const both = (b: Bytes) => `↓ ${storageSize(b.rx)}   ↑ ${storageSize(b.tx)}`;
+        add("Today", both(t.today));
+        add("This month", both(t.month));
+        if (t.lastMonth.rx + t.lastMonth.tx > 0) add("Last month", both(t.lastMonth));
+        add("Counted since", sinceText(t.since));
+      }
       const p = v.publicIp;
       if (p) {
         group(`Public address, from ${IP_SERVICE[p.service].name}`);
