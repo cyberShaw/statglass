@@ -12,9 +12,11 @@ import type { PingTrack } from "../src/core/pings";
 import { type Sample, type Snapshot, ok } from "../src/core/snapshot";
 import { parseBluetooth } from "../src/parsers/bluetooth";
 import { parseNetworkInfo } from "../src/parsers/network-info";
+import { parsePowerExtras } from "../src/parsers/power-extras";
 import { type HelperFacts, parseHelper } from "../src/parsers/helper";
 
 const [file, out] = process.argv.slice(2);
+const energy = parsePowerExtras(readFileSync("test/fixtures/extras-power-mac-m5.txt", "utf8"));
 const lan = parseNetworkInfo(readFileSync("test/fixtures/extras-network-mac.txt", "utf8"));
 const bluetooth = ok(parseBluetooth(readFileSync("test/fixtures/bluetooth-handmade.json", "utf8"), "", "")!);
 let facts: HelperFacts | undefined;
@@ -163,6 +165,7 @@ const page = (appearance: "light" | "dark") => {
       pings: tracks,
       publicIp,
       lan,
+      energy,
     };
     return PANES.map((pane) => {
       const c = paneCard(pane, view);

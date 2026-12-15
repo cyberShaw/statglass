@@ -33,9 +33,25 @@ for d in /sys/class/net/*/wireless; do
 done`,
 };
 
+const POWER = {
+  // `top` needs two rounds to measure, so this takes about 1.5 s. Its own row is left out by the parser.
+  mac: `section battery
+ioreg -r -d 1 -w 0 -c AppleSmartBattery | grep -E '"(ExternalConnected|IsCharging|FullyCharged|AdapterDetails|PowerTelemetryData)"'
+section ports
+ioreg -r -d 1 -w 0 -c IOPortFeaturePowerSource | grep -E '"(Description|WinningPowerSourceOption)"'
+section top
+top -o power -l 2 -n 9 -stats pid,command,power 2>/dev/null`,
+  linux: `section supply
+for d in /sys/class/power_supply/*; do
+  [ -r "$d/uevent" ] || continue
+  printf '@@supply %s\\n' "$(basename "$d")"
+  cat "$d/uevent" 2>/dev/null
+done`,
+};
+
 const PARTS: Record<ExtraKind, { mac: string; linux: string }> = {
   network: NETWORK,
-  power: { mac: "", linux: "" },
+  power: POWER,
   ports: { mac: "", linux: "" },
   services: { mac: "", linux: "" },
 };

@@ -24,6 +24,7 @@ import { type Appearance, type Level, type Metric, chartTheme } from "../charts/
 import { type Bluetooth, batteryRows } from "../parsers/bluetooth";
 import { type NetworkInfo, type WifiLink, signalFill, signalWord } from "../parsers/network-info";
 import type { AppTraffic } from "../parsers/nettop";
+import type { PowerExtras } from "../parsers/power-extras";
 import { isPhysicalInterface } from "./derive";
 import { clock, duration, memorySize, percent, rate, storageSize, temperature, watts } from "./format";
 import { type History, gpuUsage, hottest } from "./history";
@@ -105,6 +106,8 @@ export type View = {
   publicIp?: PublicIpState;
   /** The network the machine is on, only while the Network pane is open. */
   lan?: Reading<NetworkInfo>;
+  /** The charger and the energy each process uses, only while the Power pane is open. */
+  energy?: Reading<PowerExtras>;
   /** When a value counts as high. */
   limits?: Limits;
   /** The longest a list of apps or processes may get. */
@@ -551,6 +554,30 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
     case "power": {
       const b = valueOf(s.battery);
       const p = valueOf(s.power);
+      const e = valueOf(v.energy);
+      if (e) {
+        // The score Activity Monitor shows in its Energy tab. It has no unit.
+        group("Highest energy impact");
+        const users = e.users ?? [];
+        // `top` cuts names at 16 letters. The process list has them whole.
+        const full = new Map((valueOf(s.processes) ?? []).map((x) => [x.pid, x.name]));
+        for (const u of users.slice(0, most))
+          add(full.get(u.pid) ?? u.name, u.impact.toFixed(1), u.impact / users[0].impact);
+        if (!users.length && e.usersMissing) add("Each process", e.usersMissing);
+        const c = e.charger;
+        if (c) {
+          group("Charger");
+          add("Name", c.name);
+          add("Port", c.port);
+          if (c.wireless) add("Kind", "Wireless");
+          if (c.volts && c.amps) add("Offers", `${c.volts.toFixed(c.volts % 1 ? 1 : 0)} V at ${c.amps.toFixed(1)} A`);
+          // The card already shows what a Mac's adapter offers.
+          if (c.watts && !b?.adapterWatts) add("Power", watts(c.watts));
+          add("Drawn from it now", c.drawWatts === undefined ? undefined : watts(c.drawWatts));
+          if (!c.name && !c.port && !c.volts && !c.watts && c.drawWatts === undefined)
+            add("Power adapter", "Connected");
+        }
+      }
       group("More readings");
       // The card leaves the GPU out when it charts the whole machine.
       if (p?.cpuWatts === undefined) add("GPU", p?.gpuWatts === undefined ? undefined : watts(p.gpuWatts));
