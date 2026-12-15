@@ -12,13 +12,15 @@ import {
   pathText,
 } from "../src/remote/tailscale";
 import { NO_SYSTEMD, parseServices, serviceCounts } from "../src/parsers/services";
+import { NO_ENGINE, containerCounts, parseContainers, sizeOf } from "../src/parsers/containers";
+import { containerResult, containerScript } from "../src/remote/extras.sh";
 import { PORT_NOTE, parsePorts, portOwners, portsText, scopeOf } from "../src/parsers/ports";
 
 const fixture = (name: string) => readFileSync(`${__dirname}/fixtures/${name}`, "utf8");
 
 describe("the scripts", () => {
   it("never take anything from outside and always say where they end", () => {
-    for (const kind of ["network", "power", "ports", "services"] as const) {
+    for (const kind of ["network", "power", "ports", "services", "containers"] as const) {
       const s = extraScript(kind);
       expect(s).toContain(`@@extras ${kind} `);
       expect(s).toContain("@@done");
@@ -393,5 +395,50 @@ describe("Tailscale path and key expiry", () => {
   it("reads nothing from a stopped Tailscale or broken output", () => {
     expect(parseTailscaleState(JSON.stringify({ BackendState: "Stopped" }))).toBeUndefined();
     expect(parseTailscaleState("not json")).toBeUndefined();
+  });
+});
+
+describe("containers", () => {
+  it("reads Docker's list and adds the running ones' figures", () => {
+    const r = parseContainers(fixture("extras-containers-docker.txt"));
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.value.engine).toBe("docker");
+    const [web, db, worker, old] = r.value.list;
+    expect(web).toMatchObject({ name: "web", image: "nginx:1.27", state: "running", cpu: 0.15, rxBytes: 1200 });
+    expect(web.memoryBytes).toBeCloseTo(12.5 * 1024 ** 2);
+    expect(db.txBytes).toBe(2.1e6);
+    // Exit 1 failed; 137 is how `stop` ends one.
+    expect([worker.exitCode, old.exitCode]).toEqual([1, undefined]);
+    expect(containerCounts(r.value)).toEqual({ running: 2, failed: 1, stopped: 1 });
+  });
+  it("matches Podman's shorter IDs in its figures", () => {
+    const r = parseContainers(fixture("extras-containers-podman.txt"));
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.value.engine).toBe("podman");
+    expect(r.value.list[0]).toMatchObject({ cpu: 1.02, memoryBytes: 20.1e6 });
+  });
+  it("says why there is nothing", () => {
+    expect(parseContainers(fixture("extras-containers-down.txt"))).toEqual({
+      ok: false,
+      reason: "Docker is not running",
+    });
+    expect(parseContainers("@@extras containers Linux\n@@done\n")).toEqual({ ok: false, reason: NO_ENGINE });
+    const denied =
+      "@@extras containers Linux\n@@s ps-docker\npermission denied while trying to connect\n@@exit 1\n@@done\n";
+    expect(parseContainers(denied)).toEqual({ ok: false, reason: "Your user cannot reach Docker" });
+  });
+  it("reads sizes in both kinds of units", () => {
+    expect([sizeOf("0B"), sizeOf("1.5kB"), sizeOf("2GiB"), sizeOf("x")]).toEqual([0, 1500, 2 * 1024 ** 3, undefined]);
+  });
+  it("puts only a fixed verb and a hex ID into a command", () => {
+    const id = "a".repeat(64);
+    expect(containerScript("docker", "restart", id)).toContain(`limit docker restart ${id} 2>&1`);
+    expect(() => containerScript("docker", "stop", "x; rm -rf ~")).toThrow();
+    expect(() => containerScript("sh" as "docker", "stop", id)).toThrow();
+    expect(containerResult("done\n@@exit 0\n")).toEqual({ ok: true, text: "done" });
+    expect(containerResult("Error: no such container\n@@exit 1")).toEqual({
+      ok: false,
+      text: "Error: no such container",
+    });
   });
 });

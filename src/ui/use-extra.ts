@@ -13,6 +13,7 @@ const EVERY_MS: Record<ExtraKind, { local: number; remote: number }> = {
   power: { local: 5_000, remote: 15_000 },
   ports: { local: 5_000, remote: 30_000 },
   services: { local: 15_000, remote: 30_000 },
+  containers: { local: 10_000, remote: 30_000 },
 };
 
 export async function readExtra<T>(
