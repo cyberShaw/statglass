@@ -679,6 +679,19 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
         for (const u of users.slice(0, most))
           add(full.get(u.pid) ?? u.name, u.impact.toFixed(1), u.impact / users[0].impact);
         if (!users.length && e.usersMissing) add("Each process", e.usersMissing);
+        const f = e.performance;
+        if (f) {
+          group("Performance");
+          if (f.lowPower !== undefined) add("Low Power Mode", f.lowPower ? "On, slower to save energy" : "Off");
+          if (f.speedLimit !== undefined && f.speedLimit < 100) add("CPU speed", `Held to ${f.speedLimit}% by heat`);
+          if (f.thermalWarning !== undefined)
+            add("Heat", f.thermalWarning ? `Warning level ${f.thermalWarning}, may slow down` : "No warning");
+          if (f.performanceWarning) add("Performance", `Warning level ${f.performanceWarning}`);
+          add("CPU governor", f.governor);
+          add("Power profile", f.profile);
+          if (f.throttled !== undefined)
+            add("Slowed by heat", f.throttled ? `${f.throttled} times since it started` : "Never since it started");
+        }
         const c = e.charger;
         if (c) {
           group("Charger");

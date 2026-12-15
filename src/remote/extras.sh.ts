@@ -47,6 +47,8 @@ const POWER = {
 ioreg -r -d 1 -w 0 -c AppleSmartBattery | grep -E '"(ExternalConnected|IsCharging|FullyCharged|AdapterDetails|PowerTelemetryData)"'
 section ports
 ioreg -r -d 1 -w 0 -c IOPortFeaturePowerSource | grep -E '"(Description|WinningPowerSourceOption)"'
+section pmset; pmset -g 2>/dev/null | grep -i lowpowermode
+section therm; pmset -g therm 2>/dev/null
 section top
 top -o power -l 2 -n 9 -stats pid,command,power 2>/dev/null`,
   linux: `section supply
@@ -54,7 +56,11 @@ for d in /sys/class/power_supply/*; do
   [ -r "$d/uevent" ] || continue
   printf '@@supply %s\\n' "$(basename "$d")"
   cat "$d/uevent" 2>/dev/null
-done`,
+done
+section governor; cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null
+section profile; cat /sys/firmware/acpi/platform_profile 2>/dev/null
+section throttle
+cat /sys/devices/system/cpu/cpu*/thermal_throttle/core_throttle_count 2>/dev/null | awk '{ s += $1; n++ } END { if (n) print s }'`,
 };
 
 const PORTS = {

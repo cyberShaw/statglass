@@ -14,6 +14,7 @@ import {
 import { NO_SYSTEMD, parseServices, serviceCounts } from "../src/parsers/services";
 import { NO_ENGINE, containerCounts, parseContainers, sizeOf } from "../src/parsers/containers";
 import { containerResult, containerScript } from "../src/remote/extras.sh";
+import { linuxPerformance, macPerformance } from "../src/parsers/power-extras";
 import { PORT_NOTE, parsePorts, portOwners, portsText, scopeOf } from "../src/parsers/ports";
 
 const fixture = (name: string) => readFileSync(`${__dirname}/fixtures/${name}`, "utf8");
@@ -440,5 +441,33 @@ describe("containers", () => {
       ok: false,
       text: "Error: no such container",
     });
+  });
+});
+
+describe("performance limits", () => {
+  it("reads Low Power Mode and the absence of warnings on Apple Silicon", () => {
+    const therm = [
+      "Note: No thermal warning level has been recorded",
+      "Note: No performance warning level has been recorded",
+      "Note: No CPU power status has been recorded",
+    ].join("\n");
+    expect(macPerformance(" lowpowermode         1", therm)).toEqual({
+      lowPower: true,
+      thermalWarning: 0,
+      performanceWarning: 0,
+    });
+  });
+  it("reads an Intel Mac held back by heat", () => {
+    const therm =
+      "CPU_Scheduler_Limit \t= 100\nCPU_Available_CPUs \t= 8\nCPU_Speed_Limit \t= 70\nThermal Warning Level = 2";
+    expect(macPerformance("", therm)).toEqual({ speedLimit: 70, thermalWarning: 2 });
+  });
+  it("reads Linux governors and heat throttling, and nothing from nothing", () => {
+    expect(linuxPerformance("powersave\n", "balanced\n", "12\n")).toEqual({
+      governor: "powersave",
+      profile: "balanced",
+      throttled: 12,
+    });
+    expect(linuxPerformance("", "", "")).toBeUndefined();
   });
 });
