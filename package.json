@@ -193,32 +193,6 @@
           "value": "100"
         }
       ]
-    },
-    {
-      "name": "widgetSet",
-      "type": "dropdown",
-      "required": false,
-      "title": "Live Stats Shows",
-      "description": "The four charts in the Live Stats widget. Pick its machine with Show in Live Stats Widget in the Dashboard.",
-      "default": "usage",
-      "data": [
-        {
-          "title": "CPU, Memory, GPU, Download",
-          "value": "usage"
-        },
-        {
-          "title": "CPU, Memory, Download, Upload",
-          "value": "network"
-        },
-        {
-          "title": "CPU, Memory, Temperature, Disk",
-          "value": "health"
-        },
-        {
-          "title": "CPU, Memory, Temperature, Battery",
-          "value": "laptop"
-        }
-      ]
     }
   ],
   "commands": [
@@ -549,8 +523,36 @@
     {
       "name": "live-stats",
       "title": "Live Stats",
-      "description": "CPU, memory, GPU and network of this Mac over the last hour, live while Raycast is open.",
-      "interval": "2m"
+      "description": "Four charts of one machine over the last hour: this Mac live while Raycast is open, or one picked in the Dashboard.",
+      "interval": "2m",
+      "preferences": [
+        {
+          "name": "widgetSet",
+          "type": "dropdown",
+          "required": false,
+          "title": "Live Stats Shows",
+          "description": "The four charts this widget shows. Pick its machine with Show in Live Stats Widget in the Dashboard.",
+          "default": "usage",
+          "data": [
+            {
+              "title": "CPU, Memory, GPU, Download",
+              "value": "usage"
+            },
+            {
+              "title": "CPU, Memory, Download, Upload",
+              "value": "network"
+            },
+            {
+              "title": "CPU, Memory, Temperature, Disk",
+              "value": "health"
+            },
+            {
+              "title": "CPU, Memory, Temperature, Battery",
+              "value": "laptop"
+            }
+          ]
+        }
+      ]
     },
     {
       "name": "machine-status",
