@@ -13,6 +13,8 @@ export type OpenPort = {
   scope: PortScope;
   pid?: number;
   name?: string;
+  /** Owned by the system itself: a system user, or a program in the system's folders. */
+  system?: boolean;
 };
 
 export type Ports = {
@@ -150,6 +152,15 @@ function merge(rows: OpenPort[]): OpenPort[] {
 }
 
 export function parsePorts(stdout: string): Reading<Ports> {
+  const r = parseAll(stdout);
+  if (!r.ok) return r;
+  const out = splitExtra(stdout, "ports");
+  const system = new Set((out?.sections.get("system") ?? "").split(/\s+/).filter(Boolean).map(Number));
+  for (const p of r.value.list) if (p.pid !== undefined && system.has(p.pid)) p.system = true;
+  return r;
+}
+
+function parseAll(stdout: string): Reading<Ports> {
   const out = splitExtra(stdout, "ports");
   if (!out?.complete) return missing(REASON.unreadable);
   if (out.system === "Darwin") {

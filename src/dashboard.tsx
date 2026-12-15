@@ -100,9 +100,14 @@ async function copyReadings(pane: Pane, view: View) {
 const openCommand = (name: string, context?: Record<string, string>) =>
   launchCommand({ name, type: LaunchType.UserInitiated, context });
 
-/** Owners of the ports other machines can reach, the ones worth ending. Three at most, for Tinycast's short menu. */
+/**
+ * Owners of the ports other machines can reach, the ones worth ending, without the system's own. Three at most, and at the
+ * bottom of the menu, because Tinycast shows only its first five rows.
+ */
 function EndPortOwners({ machine, ports }: { machine: MachineRef; ports: Ports }) {
-  const owners = portOwners(ports.list, ["all", "address"]).filter((o) => o.pid !== undefined && o.name && o.pid > 1);
+  const owners = portOwners(ports.list, ["all", "address"]).filter(
+    (o) => o.pid !== undefined && o.pid > 1 && o.name && !o.ports.some((p) => p.system),
+  );
   if (!owners.length) return null;
   return (
     <ActionPanel.Section title="Open to Other Machines">
@@ -294,11 +299,11 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
                   {pane === "network" && shown && address && (
                     <Action.CopyToClipboard title="Copy Public IP Address" icon={Icon.Globe} content={address} />
                   )}
+                  {/* Tinycast rebuilds every row for each chart frame, so only the selected one carries all its actions. */}
+                  {shown && machine && <MoreActions machine={machine} live={live} offered={!!offer} />}
                   {pane === "ports" && shown && machine && valueOf(ports) && (
                     <EndPortOwners machine={machine} ports={valueOf(ports)!} />
                   )}
-                  {/* Tinycast rebuilds every row for each chart frame, so only the selected one carries all its actions. */}
-                  {shown && machine && <MoreActions machine={machine} live={live} offered={!!offer} />}
                 </ActionPanel>
               }
               keywords={i === 0 ? ["status", "problems"] : undefined}

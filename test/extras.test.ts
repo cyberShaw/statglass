@@ -262,6 +262,25 @@ describe("open ports", () => {
     ).toEqual(["all", "all", "all", "all", "local", "local", "local", "address", "address"]);
   });
 
+  it("marks the ports of the system's own programs, which are never offered for ending", () => {
+    const out = [
+      "@@extras ports Linux",
+      "@@s uid",
+      "1000",
+      "@@s ss",
+      'tcp LISTEN 0 5 0.0.0.0:22 0.0.0.0:* users:(("sshd",pid=900,fd=3))',
+      'tcp LISTEN 0 5 0.0.0.0:3000 0.0.0.0:* users:(("node",pid=1200,fd=3))',
+      "@@s system",
+      "1 2 900 ",
+      "@@done",
+    ].join("\n");
+    const r = parsePorts(out);
+    expect(r.ok && r.value.list.map((p) => [p.name, !!p.system])).toEqual([
+      ["sshd", true],
+      ["node", false],
+    ]);
+  });
+
   it("says when the machine has no tool to ask", () => {
     expect(parsePorts("@@extras ports Linux\n@@s uid\n1000\n@@done").ok).toBe(false);
   });
