@@ -53,6 +53,7 @@ import { LOCAL, machineChoices } from "./ui/machine-dropdown";
 import { MachineForm } from "./ui/machine-form";
 import { type Machine, type MachineRef, nameOf, statusText, useMachine } from "./ui/use-machine";
 import { useSavedMachines } from "./ui/use-saved-machines";
+import { type Pinned, WidgetAction, usePinned } from "./ui/widget-action";
 
 const ICON: Record<Pane, { icon: Icon; metric?: Metric }> = {
   overview: { icon: Icon.Gauge },
@@ -125,7 +126,17 @@ function EndPortOwners({ machine, ports }: { machine: MachineRef; ports: Ports }
 }
 
 /** `offered`: the helper action already comes first. */
-function MoreActions({ machine, live, offered }: { machine: MachineRef; live: Machine; offered: boolean }) {
+function MoreActions({
+  machine,
+  live,
+  offered,
+  pinned,
+}: {
+  machine: MachineRef;
+  live: Machine;
+  offered: boolean;
+  pinned: Pinned;
+}) {
   const remote = machine !== "local";
   return (
     <>
@@ -145,6 +156,7 @@ function MoreActions({ machine, live, offered }: { machine: MachineRef; live: Ma
           shortcut={{ modifiers: ["cmd", "shift"], key: "m" }}
           onAction={() => openCommand("machines")}
         />
+        <WidgetAction machine={machine} pinned={pinned} />
         {!remote && (
           <Action.Open
             title="Open Activity Monitor"
@@ -165,6 +177,7 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
   const { machines, save } = useSavedMachines();
   const { push } = useNavigation();
   const [prefs] = useState(readPrefs);
+  const pinned = usePinned();
   const [first] = useState(() => launchContext ?? firstMachine());
   const [chosen, setChosen] = useState(launchContext?.machine ?? firstMachine()?.id ?? LOCAL);
   // Waits for the saved list, so opening a remote machine never starts with this Mac.
@@ -301,7 +314,7 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
                     <Action.CopyToClipboard title="Copy Public IP Address" icon={Icon.Globe} content={address} />
                   )}
                   {/* Tinycast rebuilds every row for each chart frame, so only the selected one carries all its actions. */}
-                  {shown && machine && <MoreActions machine={machine} live={live} offered={!!offer} />}
+                  {shown && machine && <MoreActions machine={machine} live={live} offered={!!offer} pinned={pinned} />}
                   {pane === "ports" && shown && machine && valueOf(ports) && (
                     <EndPortOwners machine={machine} ports={valueOf(ports)!} />
                   )}
@@ -331,7 +344,9 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
             actions={
               <ActionPanel>
                 <HistoryActions past={past} />
-                {selected === "history" && machine && <MoreActions machine={machine} live={live} offered={false} />}
+                {selected === "history" && machine && (
+                  <MoreActions machine={machine} live={live} offered={false} pinned={pinned} />
+                )}
               </ActionPanel>
             }
           />
