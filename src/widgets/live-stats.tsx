@@ -70,6 +70,12 @@ function chartsOf(o: {
   });
 }
 
+/**
+ * Raycast opens the widget's settings but never answers the call, so awaiting it ends in a "timed out" error toast. Not
+ * awaited, and its error dropped.
+ */
+const openPreferences = () => void openCommandPreferences().catch(() => undefined);
+
 const openDashboard = (m: WidgetMachine, pane?: Pane) =>
   launchCommand({
     name: "dashboard",
@@ -192,7 +198,7 @@ function Remote({ machine, prefs, onLeave }: { machine: WidgetMachine; prefs: Pr
             onAction={() => setWidgetMachine(THIS_MAC.id).then(onLeave)}
           />
           {/* The chart set is this widget's own setting. */}
-          <Action title="Open Widget Preferences" icon={Icon.Gear} onAction={openCommandPreferences} />
+          <Action title="Open Widget Preferences" icon={Icon.Gear} onAction={openPreferences} />
         </ActionPanel>
       }
     >
