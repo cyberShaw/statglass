@@ -2,78 +2,31 @@
 import {
   Action,
   ActionPanel,
-  Alert,
   Color,
   Icon,
   Keyboard,
   type LaunchProps,
   LaunchType,
   List,
-  Toast,
-  confirmAlert,
   launchCommand,
-  showToast,
 } from "@raycast/api";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { emptyIcon } from "./charts/notice";
 import { HOLD_MS, Hold } from "./core/hold";
-import { run } from "./core/proc";
-import {
-  SORT_TITLE,
-  type SortKey,
-  amountText,
-  appBundle,
-  endProcess,
-  isSortKey,
-  listProcesses,
-} from "./core/process-list";
+import { SORT_TITLE, type SortKey, amountText, appBundle, isSortKey, listProcesses } from "./core/process-list";
 import { type Process, valueOf } from "./core/snapshot";
-import { endRemoteProcess } from "./sources/ssh";
 import { APPROVAL_ADVICE, BlockedScreen, type Step } from "./ui/blocked";
 import { fixStep, install } from "./ui/machine-actions";
 import { LOCAL, machineChoices, parseViewId, viewId, viewTitle } from "./ui/machine-dropdown";
 import { type MachineRef, nameOf, statusText, useMachine } from "./ui/use-machine";
 import { firstMachine, readPrefs } from "./ui/prefs";
 import { useScrollWatch } from "./ui/scrolling";
+import { end } from "./ui/end-process";
 import { useMacs, useSavedMachines } from "./ui/use-saved-machines";
 
 /** The helper's own cap. Rows on screen are fewer; a search looks through all of them. */
 const READ_LIMIT = 2000;
 const SHOW_LIMIT = 100;
-
-async function end(machine: MachineRef, p: Process, force: boolean) {
-  const verb = force ? "Force Quit" : "End";
-  const local = machine === "local";
-  const where = local ? "this Mac" : machine.name;
-  const ok = await confirmAlert({
-    title: `${verb} ${p.name} on ${where}?`,
-    message: force
-      ? `Process ${p.pid} stops at once. Unsaved work in it is lost.`
-      : `Process ${p.pid} is asked to quit.${local ? " It may ask you to save first." : ""}`,
-    icon: { source: Icon.XMarkCircle, tintColor: Color.Red },
-    primaryAction: { title: verb, style: Alert.ActionStyle.Destructive },
-  });
-  if (!ok) return;
-  const toast = (style: Toast.Style, title: string, message?: string) => showToast({ style, title, message });
-  if (!local) await toast(Toast.Style.Animated, `Asking ${where}`);
-  const result = local
-    ? await endProcess((file, args) => run(file, args, 5000), p, force)
-    : await endRemoteProcess(machine, p, force);
-  const on = local ? "" : ` on ${where}`;
-  if (typeof result !== "string") await toast(Toast.Style.Failure, result.title, result.advice);
-  else if (result === "sent")
-    await toast(Toast.Style.Success, force ? `Force quit ${p.name}${on}` : `Asked ${p.name}${on} to quit`);
-  else if (result === "gone") await toast(Toast.Style.Success, `${p.name} had already quit`);
-  else if (result === "changed")
-    await toast(Toast.Style.Failure, "Nothing was ended", `Process ${p.pid} now belongs to something else`);
-  else if (result === "refused")
-    await toast(
-      Toast.Style.Failure,
-      `${local ? "macOS" : where} does not let you end ${p.name}`,
-      p.user ? `It belongs to ${p.user}` : undefined,
-    );
-  else await toast(Toast.Style.Failure, `Could not end ${p.name}`);
-}
 
 const showMachines = () => launchCommand({ name: "machines", type: LaunchType.UserInitiated });
 const MachinesAction = () => (

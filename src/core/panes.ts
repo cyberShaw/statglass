@@ -25,6 +25,8 @@ import { type Bluetooth, batteryRows } from "../parsers/bluetooth";
 import { type NetworkInfo, type WifiLink, signalFill, signalWord } from "../parsers/network-info";
 import type { AppTraffic } from "../parsers/nettop";
 import type { PowerExtras } from "../parsers/power-extras";
+import { type OpenPort, type Ports, portOwners, portsText } from "../parsers/ports";
+import { summaryCard } from "../charts/summary";
 import { isPhysicalInterface } from "./derive";
 import { clock, duration, memorySize, percent, rate, storageSize, temperature, watts } from "./format";
 import { type History, gpuUsage, hottest } from "./history";
@@ -43,6 +45,7 @@ export const PANES = [
   "power",
   "bluetooth",
   "sensors",
+  "ports",
   "system",
 ] as const;
 export type Pane = (typeof PANES)[number];
@@ -59,6 +62,7 @@ export const PANE_TITLE: Record<Pane, string> = {
   power: "Power",
   bluetooth: "Bluetooth",
   sensors: "Sensors",
+  ports: "Ports",
   system: "System",
 };
 
@@ -108,6 +112,8 @@ export type View = {
   lan?: Reading<NetworkInfo>;
   /** The charger and the energy each process uses, only while the Power pane is open. */
   energy?: Reading<PowerExtras>;
+  /** Only while the Ports pane is open, but kept for its row afterwards. */
+  ports?: Reading<Ports>;
   /** When a value counts as high. */
   limits?: Limits;
   /** The longest a list of apps or processes may get. */
@@ -234,6 +240,24 @@ export function paneCard(pane: Pane, v: View): Reading<Card> {
           lagMs,
         }),
       );
+    case "ports": {
+      const r = v.ports ?? { ok: false, reason: REASON.collecting };
+      if (!r.ok) return r;
+      const open = countPorts(reachable(r.value.list));
+      const owners = new Set(r.value.list.map((p) => p.pid ?? `${p.proto} ${p.port}`)).size;
+      return card(
+        summaryCard(theme("network"), {
+          value: String(open),
+          unit: open === 1 ? "port" : "ports",
+          note: open ? "Open to other machines" : "None open to other machines",
+          level: "normal",
+          facts: [
+            { label: "Only this machine", value: String(countPorts(r.value.list) - open) },
+            { label: "Programs", value: String(owners) },
+          ],
+        }),
+      );
+    }
     case "system":
       return { ok: false, reason: "" };
   }
@@ -255,6 +279,7 @@ export function paneList(pane: Pane, v: View): Card | undefined {
     disk: "disk",
     network: "network",
     ping: "network",
+    ports: "network",
   };
   // Temperatures are read in plain ink, so that a warm part never looks like a warning.
   const theme = chartTheme(
@@ -272,6 +297,10 @@ function wifiLinkText(w: WifiLink): string | undefined {
   ].filter(Boolean);
   return parts.length ? parts.join(", ") : undefined;
 }
+
+/** Each port once, however many addresses it listens on. */
+const countPorts = (list: OpenPort[]) => new Set(list.map((p) => `${p.proto} ${p.port}`)).size;
+const reachable = (list: OpenPort[]) => list.filter((p) => p.scope !== "local");
 
 /** Two servers at most, so the row stays one line. */
 function dnsText(list: string[]): string | undefined {
@@ -397,6 +426,10 @@ export function paneValue(pane: Pane, v: View): PaneValue {
         list?.length ? temperature(Math.max(...list.map((t) => t.celsius)), v.unit) : undefined,
         level.temperature,
       );
+    }
+    case "ports": {
+      const p = valueOf(v.ports);
+      return say(p && `${countPorts(reachable(p.list))} open`);
     }
     case "system": {
       const boot = valueOf(s.host)?.bootAt;
@@ -601,6 +634,21 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
       for (const d of b.devices) if (d.connected && !d.battery.length) add(d.name, d.kind ?? "Not reported");
       group("Not connected");
       for (const d of b.devices.filter((x) => !x.connected).slice(0, 12)) add(d.name, d.kind ?? "Paired");
+      break;
+    }
+    case "ports": {
+      const p = valueOf(v.ports);
+      if (!p) break;
+      const owner = (o: { name?: string }) => o.name ?? "Owner hidden";
+      group("Open to other machines");
+      for (const o of portOwners(p.list, ["all"]).slice(0, 12)) add(owner(o), portsText(o.ports));
+      group("Open on one network only");
+      for (const o of portOwners(p.list, ["address"]).slice(0, 8))
+        add(`${owner(o)}, ${o.ports[0].address}`, portsText(o.ports));
+      group("Only this machine");
+      for (const o of portOwners(p.list, ["local"]).slice(0, 12)) add(owner(o), portsText(o.ports));
+      group("About this list");
+      add("Not shown", p.note);
       break;
     }
     case "sensors": {

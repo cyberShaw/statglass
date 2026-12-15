@@ -355,6 +355,14 @@
       "default": true
     },
     {
+      "name": "pane-ports",
+      "type": "checkbox",
+      "required": false,
+      "label": "Ports",
+      "description": "Show the Ports row in the Dashboard.",
+      "default": true
+    },
+    {
       "name": "pane-system",
       "type": "checkbox",
       "required": false,

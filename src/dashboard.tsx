@@ -41,6 +41,8 @@ import { usePublicIp } from "./ui/use-public-ip";
 import { useExtra } from "./ui/use-extra";
 import { parseNetworkInfo } from "./parsers/network-info";
 import { parsePowerExtras } from "./parsers/power-extras";
+import { type Ports, parsePorts, portOwners } from "./parsers/ports";
+import { end } from "./ui/end-process";
 import { APPROVAL_ADVICE, BlockedScreen, type Step } from "./ui/blocked";
 import { IS_TINYCAST, levelText } from "./ui/launcher";
 import { isScrolling, useScrollWatch } from "./ui/scrolling";
@@ -61,6 +63,7 @@ const ICON: Record<Pane, { icon: Icon; metric?: Metric }> = {
   power: { icon: Icon.Bolt },
   bluetooth: { icon: Icon.Bluetooth },
   sensors: { icon: Icon.Temperature },
+  ports: { icon: Icon.Plug, metric: "network" },
   system: { icon: Icon.Desktop },
 };
 const SORT: Partial<Record<Pane, SortKey>> = {
@@ -93,6 +96,25 @@ async function copyReadings(pane: Pane, view: View) {
 
 const openCommand = (name: string, context?: Record<string, string>) =>
   launchCommand({ name, type: LaunchType.UserInitiated, context });
+
+/** Owners of the ports other machines can reach, the ones worth ending. Three at most, for Tinycast's short menu. */
+function EndPortOwners({ machine, ports }: { machine: MachineRef; ports: Ports }) {
+  const owners = portOwners(ports.list, ["all", "address"]).filter((o) => o.pid !== undefined && o.name && o.pid > 1);
+  if (!owners.length) return null;
+  return (
+    <ActionPanel.Section title="Open to Other Machines">
+      {owners.slice(0, 3).map((o) => (
+        <Action
+          key={o.pid}
+          title={`End ${o.name} (Port ${o.ports[0].port})…`}
+          icon={Icon.XMarkCircle}
+          style={Action.Style.Destructive}
+          onAction={() => end(machine, { pid: o.pid!, name: o.name! }, false)}
+        />
+      ))}
+    </ActionPanel.Section>
+  );
+}
 
 /** `offered`: the helper action already comes first. */
 function MoreActions({ machine, live, offered }: { machine: MachineRef; live: Machine; offered: boolean }) {
@@ -156,12 +178,13 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
   const publicIp = usePublicIp(prefs.publicIp, machine === LOCAL && selected === "network");
   const lan = useExtra(machine, "network", selected === "network", parseNetworkInfo);
   const energy = useExtra(machine, "power", selected === "power", parsePowerExtras);
+  const ports = useExtra(machine, "ports", selected === "ports", parsePorts);
   const view = useMemo(() => {
     if (!latest) return undefined;
     const tracks = pings();
     updatePingScale(latest.scales, tracks, latest.snapshot.receivedAt);
-    return { ...latest, apps, bluetooth, publicIp, pings: tracks, lan, energy };
-  }, [latest, apps, bluetooth, publicIp, lan, energy]);
+    return { ...latest, apps, bluetooth, publicIp, pings: tracks, lan, energy, ports };
+  }, [latest, apps, bluetooth, publicIp, lan, energy, ports]);
   const fix: ReactNode = machine && machine !== LOCAL && <FixAction target={machine} status={status} />;
 
   const choices = machineChoices(machines, chosen, first?.name);
@@ -265,6 +288,9 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
                   )}
                   {pane === "network" && shown && address && (
                     <Action.CopyToClipboard title="Copy Public IP Address" icon={Icon.Globe} content={address} />
+                  )}
+                  {pane === "ports" && shown && machine && valueOf(ports) && (
+                    <EndPortOwners machine={machine} ports={valueOf(ports)!} />
                   )}
                   {/* Tinycast rebuilds every row for each chart frame, so only the selected one carries all its actions. */}
                   {shown && machine && <MoreActions machine={machine} live={live} offered={!!offer} />}
