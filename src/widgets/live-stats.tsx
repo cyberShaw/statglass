@@ -80,10 +80,10 @@ function chartsOf(o: {
 }
 
 /**
- * Raycast opens the widget's settings but never answers the call, so awaiting it ends in a "timed out" error toast. Not
- * awaited, and its error dropped.
+ * Raycast opens the widget's settings but never answers the call, so it fails after 5 s with a "timed out" toast. Waited for,
+ * since an action that returns at once ends before the request is sent, but its error dropped.
  */
-const openPreferences = () => void openCommandPreferences().catch(() => undefined);
+const openPreferences = () => openCommandPreferences().catch(() => undefined);
 
 const openDashboard = (m: WidgetMachine, pane?: Pane) =>
   launchCommand({
