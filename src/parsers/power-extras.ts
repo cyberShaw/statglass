@@ -24,7 +24,52 @@ export type PowerExtras = {
   users?: EnergyUser[];
   /** Why there is no list of users. */
   usersMissing?: string;
+  performance?: Performance;
 };
+
+/** What holds the machine back on purpose: a power mode, heat, or a slow CPU governor. */
+export type Performance = {
+  lowPower?: boolean;
+  /** Percent of full speed the CPU is held to. Intel Macs only. */
+  speedLimit?: number;
+  /** Above 0 when macOS has recorded a thermal or a performance warning. */
+  thermalWarning?: number;
+  performanceWarning?: number;
+  /** Linux: the cpufreq governor, such as "powersave", and the platform profile, such as "balanced". */
+  governor?: string;
+  profile?: string;
+  /** Linux: how often the cores were slowed by heat since the machine started. */
+  throttled?: number;
+};
+
+const level = (text: string, name: string) => {
+  const m = new RegExp(`${name} warning level\\D*(\\d+)`, "i").exec(text);
+  return m ? Number(m[1]) : undefined;
+};
+
+/** `pmset -g` and `pmset -g therm`. "No … warning level has been recorded" means none. */
+export function macPerformance(pmset: string, therm: string): Performance | undefined {
+  const low = /^\s*lowpowermode\s+(\d)/m.exec(pmset);
+  const speed = /CPU_Speed_Limit\s*=\s*(\d+)/.exec(therm);
+  const p: Performance = {
+    ...(low && { lowPower: low[1] === "1" }),
+    ...(speed && { speedLimit: Number(speed[1]) }),
+    thermalWarning: /no thermal warning level/i.test(therm) ? 0 : level(therm, "thermal"),
+    performanceWarning: /no performance warning level/i.test(therm) ? 0 : level(therm, "performance"),
+  };
+  const known = Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined)) as Performance;
+  return Object.keys(known).length ? known : undefined;
+}
+
+export function linuxPerformance(governor: string, profile: string, throttle: string): Performance | undefined {
+  const count = Number(throttle.trim());
+  const p: Performance = {
+    ...(governor.trim() && { governor: governor.trim().split("\n")[0] }),
+    ...(profile.trim() && { profile: profile.trim() }),
+    ...(throttle.trim() && Number.isFinite(count) && { throttled: count }),
+  };
+  return Object.keys(p).length ? p : undefined;
+}
 
 const LINUX_USERS = "Not measured on Linux";
 
@@ -117,8 +162,13 @@ export function parsePowerExtras(stdout: string): Reading<PowerExtras> {
     return ok({
       charger: macCharger(s("battery"), s("ports")),
       users,
+      performance: macPerformance(s("pmset"), s("therm")),
       ...(users.length ? {} : { usersMissing: REASON.unreadable }),
     });
   }
-  return ok({ charger: linuxCharger(s("supply")), usersMissing: LINUX_USERS });
+  return ok({
+    charger: linuxCharger(s("supply")),
+    usersMissing: LINUX_USERS,
+    performance: linuxPerformance(s("governor"), s("profile"), s("throttle")),
+  });
 }
