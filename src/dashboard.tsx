@@ -10,7 +10,7 @@ import {
   LaunchType,
   List,
   launchCommand,
-  openExtensionPreferences,
+  openCommandPreferences,
   showHUD,
   useNavigation,
 } from "@raycast/api";
@@ -152,7 +152,8 @@ function MoreActions({ machine, live, offered }: { machine: MachineRef; live: Ma
             target="/System/Applications/Utilities/Activity Monitor.app"
           />
         )}
-        <Action title="Open Extension Preferences" icon={Icon.Gear} onAction={openExtensionPreferences} />
+        {/* Rows, ping and the public address are the Dashboard's own settings. */}
+        <Action title="Open Command Preferences" icon={Icon.Gear} onAction={openCommandPreferences} />
       </ActionPanel.Section>
     </>
   );

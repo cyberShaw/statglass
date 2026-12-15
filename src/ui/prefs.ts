@@ -1,4 +1,5 @@
-// The extension's settings, read once per command.
+// The settings, read once per command. A command sees the extension's and its own: the Dashboard's rows, ping and public
+// address, and Processes' first sorting, are each read only there, and fall back to their defaults elsewhere.
 import { Cache, getPreferenceValues } from "@raycast/api";
 import { type LimitChoice, type Limits, limitsFrom } from "../alerts/limits";
 import { DEFAULT_ROWS, PANES, type Pane } from "../core/panes";
@@ -13,6 +14,7 @@ type Raw = LimitChoice & {
   firstSort?: string;
   publicIp?: string;
   pingHost?: string;
+  widgetSet?: string;
 } & { [K in `pane-${string}`]?: boolean };
 
 export type Prefs = {
@@ -20,7 +22,7 @@ export type Prefs = {
   unit: "c" | "f";
   rows: number;
   limits: Limits;
-  /** The panes to list. Overview always is. */
+  /** The panes to list. The core ones always are. */
   panes: Set<Pane>;
   history: boolean;
   firstSort: SortKey;
@@ -28,7 +30,15 @@ export type Prefs = {
   publicIp?: IpService;
   /** The host on the internet to ping. */
   pingHost: string;
+  /** The four charts in the Live Stats widget. */
+  widgetSet: WidgetSet;
 };
+
+export const WIDGET_SETS = ["usage", "network", "health", "laptop"] as const;
+export type WidgetSet = (typeof WIDGET_SETS)[number];
+const isWidgetSet = (v: unknown): v is WidgetSet => WIDGET_SETS.includes(v as WidgetSet);
+/** Rows every Dashboard lists, with no setting to hide them. */
+const ALWAYS = new Set<Pane>(["overview", "cpu", "memory", "disk", "network", "system"]);
 
 const PING_HOST = "1.1.1.1";
 
@@ -39,11 +49,12 @@ export function readPrefs(): Prefs {
     unit: raw.temperatureUnit === "f" ? "f" : "c",
     rows: Number(raw.listRows) || DEFAULT_ROWS,
     limits: limitsFrom(raw),
-    panes: new Set(PANES.filter((p) => p === "overview" || raw[`pane-${p}`] !== false)),
+    panes: new Set(PANES.filter((p) => ALWAYS.has(p) || raw[`pane-${p}`] !== false)),
     history: raw["pane-history"] !== false,
     publicIp: isIpService(raw.publicIp) ? raw.publicIp : undefined,
     pingHost: raw.pingHost?.trim() || PING_HOST,
     firstSort: isSortKey(raw.firstSort) ? raw.firstSort : "cpu",
+    widgetSet: isWidgetSet(raw.widgetSet) ? raw.widgetSet : "usage",
   };
 }
 

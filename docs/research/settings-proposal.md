@@ -292,3 +292,10 @@ Checked against the code: the moved settings are read only where section 2 says 
    (`bg-checks-remotes`); "not checked yet" covers it.
 3. **Settings actions in the Dashboard must open the Dashboard's own settings** (`openCommandPreferences`) once rows, ping and
    public IP live there; extension settings keep motion, units and limits.
+
+## Decisions (user, 2026-12-15)
+
+1. The five core row switches (CPU, Memory, Disk, Network, System) are removed; those rows always show.
+2. Live Stats figures: one dropdown, "Live Stats Shows" (`widgetSet`), with four fixed sets, instead of eight checkboxes.
+3. Pinning a remote machine while the background check is off only warns; the widget offers to turn it on.
+4. The machine name and age go on the first chart only, with the full name in its tooltip.
