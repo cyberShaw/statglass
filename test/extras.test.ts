@@ -3,6 +3,14 @@ import { describe, expect, it } from "vitest";
 import { extraScript, splitExtra } from "../src/remote/extras.sh";
 import { macDns, parseNetworkInfo, signalFill, signalWord } from "../src/parsers/network-info";
 import { parsePowerExtras, portName } from "../src/parsers/power-extras";
+import {
+  expiryLevel,
+  expiryText,
+  expiryWarning,
+  findPeer,
+  parseTailscaleState,
+  pathText,
+} from "../src/remote/tailscale";
 import { NO_SYSTEMD, parseServices, serviceCounts } from "../src/parsers/services";
 import { PORT_NOTE, parsePorts, portOwners, portsText, scopeOf } from "../src/parsers/ports";
 
@@ -295,5 +303,76 @@ describe("services", () => {
 
   it("says so where there is no systemd", () => {
     expect(parseServices(fixture("extras-services-alpine.txt"))).toEqual({ ok: false, reason: NO_SYSTEMD });
+  });
+});
+
+describe("Tailscale path and key expiry", () => {
+  // Made up, with the field names of `tailscale status --json` 1.102.
+  const peer = (name: string, extra: Record<string, unknown>) => ({
+    HostName: name,
+    DNSName: `${name}.tail0000.ts.net.`,
+    TailscaleIPs: [`100.64.0.${name.length}`, "fd7a:115c:a1e0::1"],
+    Online: true,
+    Active: true,
+    CurAddr: "",
+    Relay: "fra",
+    PeerRelay: "",
+    KeyExpiry: "2027-01-01T00:00:00Z",
+    ...extra,
+  });
+  const json = JSON.stringify({
+    BackendState: "Running",
+    Self: { HostName: "this-mac", DNSName: "this-mac.tail0000.ts.net.", TailscaleIPs: ["100.64.0.1"], CurAddr: "" },
+    Peer: {
+      a: peer("direct", { CurAddr: "10.20.30.5:41641" }),
+      b: peer("relayed", {}),
+      c: peer("asleep", { Online: false }),
+      d: peer("quiet", { Active: false }),
+      e: peer("hopped", { PeerRelay: "100.64.0.9:7777" }),
+      f: peer("forever", { KeyExpiry: undefined }),
+      g: "not a peer",
+    },
+  });
+  const state = parseTailscaleState(json)!;
+  const now = Date.parse("2026-12-15T12:00:00Z");
+
+  it("tells a direct link from a relayed one, and says when it cannot know", () => {
+    expect(state.peers.map((p) => [p.name, pathText(p.path)])).toEqual([
+      ["direct", "Direct, 10.20.30.5:41641"],
+      ["relayed", "Relayed through FRA"],
+      ["asleep", "Offline"],
+      ["quiet", "Idle, no traffic lately"],
+      ["hopped", "Through a peer relay"],
+      ["forever", "Relayed through FRA"],
+    ]);
+    expect(state.self?.name).toBe("this-mac");
+    expect(state.self?.keyExpiry).toBeUndefined();
+  });
+
+  it("finds a saved machine by name, full name or the address its alias points to", () => {
+    expect(findPeer(state, ["DIRECT"])?.name).toBe("direct");
+    expect(findPeer(state, ["relayed.tail0000.ts.net"])?.name).toBe("relayed");
+    expect(findPeer(state, ["build-mac", "100.64.0.6"])?.name).toBe("direct");
+    expect(findPeer(state, ["elsewhere"])).toBeUndefined();
+  });
+
+  it("warns two weeks before a key expires", () => {
+    const at = (days: number) => now + days * 86_400_000;
+    expect([at(60), at(10), at(-1), undefined].map((e) => expiryLevel(e, now))).toEqual([
+      "normal",
+      "high",
+      "critical",
+      "normal",
+    ]);
+    expect(expiryWarning(at(10), now)).toBe("Key expires in 10d");
+    expect(expiryWarning(at(-1), now)).toBe("Key expired");
+    expect(expiryWarning(at(60), now)).toBeUndefined();
+    expect(expiryText(state.peers[0].keyExpiry, now)).toBe("In 17 days, 1 Jan 2027");
+    expect(expiryText(undefined, now)).toBe("Never");
+  });
+
+  it("reads nothing from a stopped Tailscale or broken output", () => {
+    expect(parseTailscaleState(JSON.stringify({ BackendState: "Stopped" }))).toBeUndefined();
+    expect(parseTailscaleState("not json")).toBeUndefined();
   });
 });

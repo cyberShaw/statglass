@@ -28,6 +28,7 @@ import type { PowerExtras } from "../parsers/power-extras";
 import { type OpenPort, type Ports, portOwners, portsText } from "../parsers/ports";
 import { summaryCard } from "../charts/summary";
 import { type Services, serviceCounts } from "../parsers/services";
+import { type TailscaleNode, expiryText, pathText } from "../remote/tailscale";
 import { isPhysicalInterface } from "./derive";
 import { clock, duration, memorySize, percent, rate, storageSize, temperature, watts } from "./format";
 import { type History, gpuUsage, hottest } from "./history";
@@ -118,6 +119,8 @@ export type View = {
   /** Only while the Ports pane is open, but kept for its row afterwards. */
   ports?: Reading<Ports>;
   services?: Reading<Services>;
+  /** The machine on the tailnet, as Tailscale on this Mac sees it. Only while the System pane is open. */
+  tailscale?: { node: TailscaleNode; self: boolean };
   /** When a value counts as high. */
   limits?: Limits;
   /** The longest a list of apps or processes may get. */
@@ -503,6 +506,17 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
       add("Architecture", host?.arch);
       add("Cores", cpu?.cores.length ? String(cpu.cores.length) : undefined);
       add("Memory", s.memory.ok ? memorySize(s.memory.value.total) : undefined);
+      if (v.tailscale) {
+        const { node, self } = v.tailscale;
+        group("Tailscale");
+        add("Name", node.dnsName ?? node.name);
+        add(
+          "Address",
+          node.ips.find((ip) => !ip.includes(":")),
+        );
+        if (!self) add("Path from this Mac", pathText(node.path));
+        add("Key expires", expiryText(node.keyExpiry, s.receivedAt));
+      }
       for (const d of valueOf(s.health) ?? []) {
         group("Disk health");
         add("Disk", d.model ?? d.device);

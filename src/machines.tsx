@@ -29,6 +29,8 @@ import { FixAction, HelperAction, TerminalAction } from "./ui/machine-actions";
 import { MachineForm } from "./ui/machine-form";
 import { type MachineRef, nameOf, statusText, useMachine } from "./ui/use-machine";
 import { type Found, discover, useSavedMachines } from "./ui/use-saved-machines";
+import { type TailscaleNode, type TailscaleState, expiryLevel, expiryWarning, pathText } from "./remote/tailscale";
+import { useTailscale, useTailscaleNode } from "./ui/use-tailscale";
 
 /** Every machine at once, so each is read less often than on its own screen. */
 const PACE = { intervalSec: 3, ticks: 10 };
@@ -63,6 +65,21 @@ function accessories(view: View | undefined, status: Status): List.Item.Accessor
   ];
 }
 
+/** Only what needs a look: a relayed link, which is slower, and a key that is about to expire. */
+function tailscaleTags(node: TailscaleNode | undefined): List.Item.Accessory[] {
+  if (!node) return [];
+  const now = Date.now();
+  const tags: List.Item.Accessory[] = [];
+  if (node.path.kind === "relay")
+    tags.push({
+      tag: { value: "Relayed", color: Color.SecondaryText },
+      tooltip: `${pathText(node.path)}: slower than a direct link`,
+    });
+  const warning = expiryWarning(node.keyExpiry, now);
+  if (warning) tags.push({ ...levelTag(warning, expiryLevel(node.keyExpiry, now)), tooltip: "Tailscale key" });
+  return tags;
+}
+
 type Edit = {
   onAdd: () => void;
   onEdit?: () => void;
@@ -72,8 +89,18 @@ type Edit = {
   onFirst: () => void;
 };
 
-function MachineRow({ machine, onAdd, onEdit, onRemove, first, several, onFirst }: { machine: MachineRef } & Edit) {
+function MachineRow({
+  machine,
+  tailscale,
+  onAdd,
+  onEdit,
+  onRemove,
+  first,
+  several,
+  onFirst,
+}: { machine: MachineRef; tailscale?: TailscaleState } & Edit) {
   const { view, status, hello, restart } = useMachine(machine, { processLimit: 40, pace: PACE });
+  const node = useTailscaleNode(tailscale, machine)?.node;
   const remote = machine === "local" ? undefined : machine;
   return (
     <List.Item
@@ -83,6 +110,7 @@ function MachineRow({ machine, onAdd, onEdit, onRemove, first, several, onFirst 
       icon={{ source: remote ? Icon.HardDrive : Icon.Desktop, tintColor: Color.SecondaryText }}
       accessories={[
         ...(first && several ? [{ icon: Icon.Star, tooltip: "Statglass opens with this machine" }] : []),
+        ...tailscaleTags(node),
         ...accessories(view, status),
       ]}
       actions={
@@ -129,6 +157,7 @@ function MachineRow({ machine, onAdd, onEdit, onRemove, first, several, onFirst 
 export default function Machines() {
   const { machines, save, remove } = useSavedMachines();
   const [found, setFound] = useState<Found[]>();
+  const tailscale = useTailscale(true);
   const { push } = useNavigation();
   useEffect(() => {
     discover().then(setFound, () => setFound([]));
@@ -163,6 +192,7 @@ export default function Machines() {
       <List.Section title="Your Machines">
         <MachineRow
           machine="local"
+          tailscale={tailscale}
           onAdd={() => add()}
           several={!!machines?.length}
           first={!!machines && !machines.some((m) => m.id === first?.id)}
@@ -172,6 +202,7 @@ export default function Machines() {
           <MachineRow
             key={m.id}
             machine={m}
+            tailscale={tailscale}
             several
             first={first?.id === m.id}
             onFirst={() => openFirst({ id: m.id, name: m.name })}
