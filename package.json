@@ -531,7 +531,7 @@
           "type": "dropdown",
           "required": false,
           "title": "Live Stats Shows",
-          "description": "The four charts this widget shows. Pick its machine with Show in Live Stats Widget in the Dashboard.",
+          "description": "The four charts this widget shows. Pick its machine in the Dashboard: ⌘K, Set Live Stats Widget to…",
           "default": "usage",
           "data": [
             {

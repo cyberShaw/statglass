@@ -36,7 +36,13 @@ export function WidgetAction({ machine, pinned }: { machine: MachineRef; pinned:
   if (IS_TINYCAST || pinned.id === undefined) return null;
   const id = machine === "local" ? THIS_MAC.id : machine.id;
   if (pinned.id !== id)
-    return <Action title="Show in Live Stats Widget" icon={Icon.Pin} onAction={() => pinned.pin(machine)} />;
+    return (
+      <Action
+        title={`Set Live Stats Widget to ${nameOf(machine)}`}
+        icon={Icon.Pin}
+        onAction={() => pinned.pin(machine)}
+      />
+    );
   if (id === THIS_MAC.id) return null;
-  return <Action title="Show This Mac in Live Stats Widget" icon={Icon.Desktop} onAction={() => pinned.pin("local")} />;
+  return <Action title="Set Live Stats Widget to This Mac" icon={Icon.Desktop} onAction={() => pinned.pin("local")} />;
 }
