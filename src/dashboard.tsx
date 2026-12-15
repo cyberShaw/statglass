@@ -38,6 +38,8 @@ import { useAppTraffic } from "./ui/use-app-traffic";
 import { useBluetooth } from "./ui/use-bluetooth";
 import { usePings } from "./ui/use-pings";
 import { usePublicIp } from "./ui/use-public-ip";
+import { useExtra } from "./ui/use-extra";
+import { parseNetworkInfo } from "./parsers/network-info";
 import { APPROVAL_ADVICE, BlockedScreen, type Step } from "./ui/blocked";
 import { IS_TINYCAST, levelText } from "./ui/launcher";
 import { isScrolling, useScrollWatch } from "./ui/scrolling";
@@ -151,12 +153,13 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
   const bluetooth = useBluetooth(shows("bluetooth"), selected === "bluetooth");
   const pings = usePings(selected === "ping", prefs.pingHost, machines);
   const publicIp = usePublicIp(prefs.publicIp, machine === LOCAL && selected === "network");
+  const lan = useExtra(machine, "network", selected === "network", parseNetworkInfo);
   const view = useMemo(() => {
     if (!latest) return undefined;
     const tracks = pings();
     updatePingScale(latest.scales, tracks, latest.snapshot.receivedAt);
-    return { ...latest, apps, bluetooth, publicIp, pings: tracks };
-  }, [latest, apps, bluetooth, publicIp]);
+    return { ...latest, apps, bluetooth, publicIp, pings: tracks, lan };
+  }, [latest, apps, bluetooth, publicIp, lan]);
   const fix: ReactNode = machine && machine !== LOCAL && <FixAction target={machine} status={status} />;
 
   const choices = machineChoices(machines, chosen, first?.name);
@@ -205,6 +208,8 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
   }
 
   const address = publicIp?.ip?.v4 ?? publicIp?.ip?.v6;
+  const lanInfo = valueOf(lan);
+  const localAddress = lanInfo?.v4[0] ?? lanInfo?.v6[0];
   return (
     <List
       isShowingDetail
@@ -252,6 +257,9 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
                       shortcut={Keyboard.Shortcut.Common.Copy}
                       onAction={() => copyReadings(pane, view)}
                     />
+                  )}
+                  {pane === "network" && shown && localAddress && (
+                    <Action.CopyToClipboard title="Copy Local IP Address" icon={Icon.Network} content={localAddress} />
                   )}
                   {pane === "network" && shown && address && (
                     <Action.CopyToClipboard title="Copy Public IP Address" icon={Icon.Globe} content={address} />

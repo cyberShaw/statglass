@@ -110,6 +110,16 @@ async function once(target: Target, script: string, timeoutMs: number, ssh = SSH
   return explainSshError(r.stderr, r.code);
 }
 
+/** Runs one of the fixed scripts in `src/remote/extras.sh.ts`. Gives its output, or a connection problem in words. */
+export function runRemoteScript(
+  target: Target,
+  script: string,
+  timeoutMs: number,
+  ssh?: string,
+): Promise<string | Trouble> {
+  return once(target, script, timeoutMs, ssh);
+}
+
 export async function endRemoteProcess(
   target: Target,
   p: Pick<Process, "pid" | "name">,
