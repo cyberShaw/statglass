@@ -1,0 +1,7 @@
+@@extras containers Darwin
+
+@@s ps-docker
+Cannot connect to the Docker daemon at unix:///Users/me/.docker/run/docker.sock. Is the docker daemon running?
+@@exit 1
+
+@@done

@@ -28,6 +28,7 @@ import type { PowerExtras } from "../parsers/power-extras";
 import { type OpenPort, type Ports, portOwners, portsText } from "../parsers/ports";
 import { summaryCard } from "../charts/summary";
 import { type Services, serviceCounts } from "../parsers/services";
+import { type Containers, ENGINE_NAME, containerCounts } from "../parsers/containers";
 import { type TailscaleNode, expiryText, pathText } from "../remote/tailscale";
 import { isPhysicalInterface } from "./derive";
 import { clock, duration, memorySize, percent, rate, storageSize, temperature, watts } from "./format";
@@ -49,6 +50,7 @@ export const PANES = [
   "sensors",
   "ports",
   "services",
+  "containers",
   "system",
 ] as const;
 export type Pane = (typeof PANES)[number];
@@ -67,6 +69,7 @@ export const PANE_TITLE: Record<Pane, string> = {
   sensors: "Sensors",
   ports: "Ports",
   services: "Services",
+  containers: "Containers",
   system: "System",
 };
 
@@ -119,6 +122,8 @@ export type View = {
   /** Only while the Ports pane is open, but kept for its row afterwards. */
   ports?: Reading<Ports>;
   services?: Reading<Services>;
+  /** Docker or Podman, only while the Containers pane is open. */
+  containers?: Reading<Containers>;
   /** The machine on the tailnet, as Tailscale on this Mac sees it. Only while the System pane is open. */
   tailscale?: { node: TailscaleNode; self: boolean };
   /** When a value counts as high. */
@@ -283,6 +288,31 @@ export function paneCard(pane: Pane, v: View): Reading<Card> {
           facts: [
             { label: "Running", value: String(n.running) },
             { label: "All services", value: String(r.value.list.length) },
+          ],
+        }),
+      );
+    }
+    case "containers": {
+      const r = v.containers ?? { ok: false, reason: REASON.collecting };
+      if (!r.ok) return r;
+      const n = containerCounts(r.value);
+      const running = r.value.list.filter((c) => c.cpu !== undefined || c.memoryBytes !== undefined);
+      const cpu = running.reduce((t, c) => t + (c.cpu ?? 0), 0);
+      const memory = running.reduce((t, c) => t + (c.memoryBytes ?? 0), 0);
+      return card(
+        summaryCard(theme("memory"), {
+          value: String(n.running),
+          unit: "running",
+          note: n.failed
+            ? n.failed === 1
+              ? "One container stopped with an error"
+              : `${n.failed} containers stopped with an error`
+            : `${r.value.list.length} ${ENGINE_NAME[r.value.engine]} containers in all`,
+          level: n.failed ? "high" : "normal",
+          word: "Needs a look",
+          facts: [
+            { label: "CPU", value: running.length ? percent(cpu) : "–" },
+            { label: "Memory", value: running.length ? memorySize(memory) : "–" },
           ],
         }),
       );
@@ -464,6 +494,12 @@ export function paneValue(pane: Pane, v: View): PaneValue {
       const x = valueOf(v.services);
       if (!x) return say(undefined);
       const n = serviceCounts(x);
+      return n.failed ? say(`${n.failed} failed`, "high") : say(`${n.running} running`);
+    }
+    case "containers": {
+      const x = valueOf(v.containers);
+      if (!x) return say(undefined);
+      const n = containerCounts(x);
       return n.failed ? say(`${n.failed} failed`, "high") : say(`${n.running} running`);
     }
     case "system": {
@@ -706,6 +742,32 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
       // launchd tells a user only about that user's own services.
       if (x.manager === "launchd") add("Not shown", "Services of the system itself");
       add("Watch only", "Starting and stopping is left to you");
+      break;
+    }
+    case "containers": {
+      const x = valueOf(v.containers);
+      if (!x) break;
+      const n = containerCounts(x);
+      const running = x.list
+        .filter((c) => c.state === "running" || c.state === "restarting" || c.state === "paused")
+        .sort((a, b) => (b.cpu ?? 0) - (a.cpu ?? 0));
+      group("Running");
+      for (const c of running.slice(0, 15)) {
+        const figures = [
+          c.cpu === undefined ? undefined : `${percent(c.cpu)} CPU`,
+          c.memoryBytes === undefined ? undefined : memorySize(c.memoryBytes),
+        ].filter(Boolean);
+        add(c.name, c.state === "running" ? figures.join(", ") || "Running" : c.status, (c.cpu ?? 0) / 100);
+      }
+      group("Stopped with an error");
+      for (const c of x.list.filter((c) => c.exitCode !== undefined || c.state === "dead").slice(0, 10))
+        add(c.name, c.status);
+      group("Stopped");
+      const stopped = x.list.filter((c) => !running.includes(c) && c.exitCode === undefined && c.state !== "dead");
+      for (const c of stopped.slice(0, 8)) add(c.name, c.status);
+      if (stopped.length > 8) add("And more", `${stopped.length - 8} others`);
+      group("About this list");
+      add("Engine", `${ENGINE_NAME[x.engine]}, ${n.running + n.failed + n.stopped} containers`);
       break;
     }
     case "sensors": {

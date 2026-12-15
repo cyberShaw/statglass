@@ -2,7 +2,15 @@
 // charger, its open ports and its services. The same fixed text runs on this Mac (`/bin/sh -s`) and over SSH, so both go
 // through one parser. Nothing the user typed is ever put into them. Pure.
 
-export type ExtraKind = "network" | "power" | "ports" | "services";
+export type Engine = "docker" | "podman";
+export const ENGINES: readonly Engine[] = ["docker", "podman"];
+/** The fields of one line, separated by `@@`, which no name, image or status contains. */
+const PS_FORMAT = "{{.ID}}@@{{.Names}}@@{{.Image}}@@{{.State}}@@{{.Status}}";
+const STATS_FORMAT = "{{.ID}}@@{{.Name}}@@{{.CPUPerc}}@@{{.MemUsage}}@@{{.MemPerc}}@@{{.NetIO}}";
+/** IDs are hex, the only thing about a container that is ever put into a command. */
+export const isContainerId = (id: string) => /^[0-9a-f]{12,64}$/.test(id);
+
+export type ExtraKind = "network" | "power" | "ports" | "services" | "containers";
 
 /** Asks CoreWLAN for the signal without the network's name, which would need Location access. About 50 ms. */
 const WIFI_JS =
@@ -75,11 +83,28 @@ section systemd; systemctl list-units --type=service --all --no-pager --plain --
 fi`,
 };
 
+/**
+ * Docker or Podman, whichever answers first. A stuck daemon makes the CLI wait forever, and macOS has no \`timeout\`, so
+ * each call is ended after 8 s. \`stats\` measures for about two seconds.
+ */
+const ENGINE_PATH = `PATH=$PATH:/opt/homebrew/bin:$HOME/.docker/bin:$HOME/.orbstack/bin:/Applications/Docker.app/Contents/Resources/bin
+limit() { "$@" & p=$!; ( sleep \${LIMIT:-8}; kill $p ) >/dev/null 2>&1 & w=$!; wait $p; s=$?; kill $w >/dev/null 2>&1; return $s; }`;
+const CONTAINERS_SH = `${ENGINE_PATH}
+for c in docker podman; do
+  command -v $c >/dev/null 2>&1 || continue
+  section "ps-$c"
+  out=$(limit $c ps -a --no-trunc --format '${PS_FORMAT}' 2>&1); s=$?
+  printf '%s\\n@@exit %s\\n' "$out" "$s"
+  if [ "$s" = 0 ]; then section "stats-$c"; limit $c stats --no-stream --no-trunc --format '${STATS_FORMAT}' 2>/dev/null; break; fi
+done`;
+const CONTAINERS = { mac: CONTAINERS_SH, linux: CONTAINERS_SH };
+
 const PARTS: Record<ExtraKind, { mac: string; linux: string }> = {
   network: NETWORK,
   power: POWER,
   ports: PORTS,
   services: SERVICES,
+  containers: CONTAINERS,
 };
 
 /** Every section starts with a line of its own, and `@@done` says the script got to the end. */
@@ -129,4 +154,30 @@ export function splitExtra(stdout: string, kind: ExtraKind): ExtraOutput | undef
   }
   close();
   return { system, sections, complete };
+}
+
+export type ContainerVerb = "start" | "stop" | "restart" | "logs";
+
+/**
+ * One container action. Only a fixed engine and verb and a hex ID go into it, so nothing else can be run. Ends with
+ * `@@exit` and the code, which SSH would not pass on.
+ */
+export function containerScript(engine: Engine, verb: ContainerVerb, id: string): string {
+  if (!ENGINES.includes(engine) || !isContainerId(id)) throw new Error("Not a container");
+  const command = verb === "logs" ? `logs --tail 200 ${id}` : `${verb} ${id}`;
+  return `LC_ALL=C
+export LC_ALL
+PATH=/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/bin:$PATH
+# Stopping waits up to 10 s for the program to quit.
+LIMIT=${verb === "logs" ? 8 : 25}
+${ENGINE_PATH}
+limit ${engine} ${command} 2>&1
+printf '\\n@@exit %s\\n' "$?"
+`;
+}
+
+/** The output, and whether the engine said it worked. */
+export function containerResult(stdout: string): { ok: boolean; text: string } {
+  const m = /\n?@@exit (\d+)\s*$/.exec(stdout);
+  return { ok: !!m && m[1] === "0", text: (m ? stdout.slice(0, m.index) : stdout).trim() };
 }

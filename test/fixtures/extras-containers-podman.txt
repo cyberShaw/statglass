@@ -1,0 +1,10 @@
+@@extras containers Linux
+
+@@s ps-podman
+1aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@@web@@docker.io/library/nginx:1.27@@running@@Up 5 minutes
+@@exit 0
+
+@@s stats-podman
+1aaaaaaaaaaa@@web@@1.02%@@20.1MB / 2.08GB@@0.97%@@3.4kB / 1.1kB
+
+@@done

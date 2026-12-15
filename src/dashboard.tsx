@@ -43,6 +43,8 @@ import { parseNetworkInfo } from "./parsers/network-info";
 import { parsePowerExtras } from "./parsers/power-extras";
 import { type Ports, parsePorts, portOwners } from "./parsers/ports";
 import { parseServices } from "./parsers/services";
+import { parseContainers } from "./parsers/containers";
+import { ContainerActions } from "./ui/container-actions";
 import { useTailscale, useTailscaleNode } from "./ui/use-tailscale";
 import { end } from "./ui/end-process";
 import { APPROVAL_ADVICE, BlockedScreen, type Step } from "./ui/blocked";
@@ -68,6 +70,7 @@ const ICON: Record<Pane, { icon: Icon; metric?: Metric }> = {
   sensors: { icon: Icon.Temperature },
   ports: { icon: Icon.Plug, metric: "network" },
   services: { icon: Icon.Gear },
+  containers: { icon: Icon.Box, metric: "memory" },
   system: { icon: Icon.Desktop },
 };
 const SORT: Partial<Record<Pane, SortKey>> = {
@@ -202,13 +205,14 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
   const energy = useExtra(machine, "power", selected === "power", parsePowerExtras);
   const ports = useExtra(machine, "ports", selected === "ports", parsePorts);
   const services = useExtra(machine, "services", selected === "services", parseServices);
+  const containers = useExtra(machine, "containers", selected === "containers", parseContainers);
   const tailscale = useTailscaleNode(useTailscale(selected === "system"), machine);
   const view = useMemo(() => {
     if (!latest) return undefined;
     const tracks = pings();
     updatePingScale(latest.scales, tracks, latest.snapshot.receivedAt);
-    return { ...latest, apps, bluetooth, publicIp, pings: tracks, lan, energy, ports, services, tailscale };
-  }, [latest, apps, bluetooth, publicIp, lan, energy, ports, services, tailscale?.node]);
+    return { ...latest, apps, bluetooth, publicIp, pings: tracks, lan, energy, ports, services, containers, tailscale };
+  }, [latest, apps, bluetooth, publicIp, lan, energy, ports, services, containers, tailscale?.node]);
   const fix: ReactNode = machine && machine !== LOCAL && <FixAction target={machine} status={status} />;
 
   const choices = machineChoices(machines, chosen, first?.name);
@@ -317,6 +321,9 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
                   {shown && machine && <MoreActions machine={machine} live={live} offered={!!offer} pinned={pinned} />}
                   {pane === "ports" && shown && machine && valueOf(ports) && (
                     <EndPortOwners machine={machine} ports={valueOf(ports)!} />
+                  )}
+                  {pane === "containers" && shown && machine && valueOf(containers) && (
+                    <ContainerActions machine={machine} containers={valueOf(containers)!} />
                   )}
                 </ActionPanel>
               }

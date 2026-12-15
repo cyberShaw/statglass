@@ -336,6 +336,14 @@
           "default": true
         },
         {
+          "name": "pane-containers",
+          "type": "checkbox",
+          "required": false,
+          "label": "Containers",
+          "description": "Docker or Podman containers, with their logs, start, stop and restart.",
+          "default": true
+        },
+        {
           "name": "pane-history",
           "type": "checkbox",
           "required": false,
