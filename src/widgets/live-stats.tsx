@@ -86,11 +86,13 @@ function chartItems(o: {
   note?: Widget.Accessory;
 }) {
   const { machine, prefs, note } = o;
+  // Every chart of another machine names it, since a narrow card shows one chart a page.
+  const named = (title: string) => (machine.id === THIS_MAC.id ? title : `${shortName(machine.name, 10)} ${title}`);
   return o.charts.map((c, i) => (
     <Widget.Charts.Item
       key={c.key}
       id={c.key}
-      title={c.title}
+      title={named(c.title)}
       points={c.points}
       start={o.now - HOUR_MS}
       end={o.now}
@@ -172,8 +174,8 @@ function Remote({ machine, prefs, onLeave }: { machine: WidgetMachine; prefs: Pr
       : [];
   const age = seen?.last ? ago(now - seen.last.at) : "";
   const note: Widget.Accessory = {
-    icon: Icon.HardDrive,
-    text: `${shortName(machine.name)} · ${age}`,
+    icon: Icon.Clock,
+    text: age,
     tooltip: `${machine.name}, checked ${age} by the background check, once a minute`,
   };
 
