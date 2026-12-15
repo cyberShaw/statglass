@@ -55,11 +55,16 @@ const PORTS = {
   mac: `tcp=$(netstat -anv -p tcp 2>/dev/null | grep LISTEN)
 section tcp; printf '%s\\n' "$tcp"
 section udp; netstat -anv -p udp 2>/dev/null
-if [ -z "$tcp" ]; then section lsof; lsof -nP -FpcPn -iTCP -sTCP:LISTEN -iUDP 2>/dev/null; fi`,
+if [ -z "$tcp" ]; then section lsof; lsof -nP -FpcPn -iTCP -sTCP:LISTEN -iUDP 2>/dev/null; fi
+# The system's own programs, by where they live or by a system user, so they are never offered for ending.
+section system
+ps -axo pid=,uid=,comm= 2>/dev/null | awk '$2 < 500 || $3 ~ /^\\/(System|usr\\/libexec|usr\\/sbin|sbin|Library\\/Apple)\\// {print $1}' | tr '\\n' ' '`,
   // Without root, ss leaves out the owners of other users' ports.
   linux: `section uid; id -u
 if command -v ss >/dev/null 2>&1; then section ss; ss -tulnp 2>/dev/null
-else section netstat; netstat -tulnp 2>/dev/null || netstat -tuln 2>/dev/null; fi`,
+else section netstat; netstat -tulnp 2>/dev/null || netstat -tuln 2>/dev/null; fi
+section system
+ps -eo pid=,uid= 2>/dev/null | awk '$2 < 1000 {print $1}' | tr '\\n' ' '`,
 };
 
 const SERVICES = {
