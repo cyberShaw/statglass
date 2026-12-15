@@ -179,8 +179,9 @@ export default function WorldClock() {
       <List.Section title="Here">{row("This Mac", HOME)}</List.Section>
       <List.Section title="Elsewhere">
         {cities?.map((c, i) => row(c.name, c.zone, i))}
-        {/* A row and not an empty screen, whose actions Tinycast leaves out. */}
-        {cities?.length === 0 && (
+        {/* Always a row at the end, so adding is not hidden in the actions. A row and not an empty screen, whose actions
+            Tinycast leaves out. */}
+        {cities && (
           <List.Item
             id="add"
             title="Add City…"
