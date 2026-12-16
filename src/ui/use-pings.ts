@@ -24,7 +24,7 @@ const EVERY_S = { near: 1, machine: 2 };
 async function locate(t: Target): Promise<{ host?: string; note?: string }> {
   const r = await run("/usr/bin/ssh", ["-G", "--", t.host], 5000);
   const { host, via } = parseSshRoute(r.stdout);
-  if (via) return { note: "Reached through another machine" };
+  if (via) return { note: "Via another machine" };
   if (host?.includes(":")) return { note: "IPv6 is not measured" };
   return host && canPing(host) ? { host } : { note: "Name not found" };
 }
@@ -94,7 +94,7 @@ export function usePings(active: boolean, internet: string, machines: Target[] |
     const list = JSON.parse(targets) as Target[];
     tracks.current = tracks.current.filter((t) => [ROUTER, INTERNET].includes(t.id) || list.some((m) => m.id === t.id));
     keepAsking(track(INTERNET, "Internet"), EVERY_S.near, async () =>
-      canPing(internet) ? { host: internet } : { note: "Check the ping host in the settings" },
+      canPing(internet) ? { host: internet } : { note: "Fix address in settings" },
     );
     keepAsking(track(ROUTER, "Router"), EVERY_S.near, async () => {
       const { gateway } = parseRoute((await run("/sbin/route", ["-n", "get", "default"], 3000)).stdout);

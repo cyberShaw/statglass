@@ -58,8 +58,8 @@ const CURL_ERROR: Record<number, string> = {
   7: "Refused the connection",
   28: "No answer in 10 s",
   35: "Secure connection failed",
-  51: "Certificate is for another name",
-  60: "Certificate not trusted",
+  51: "Wrong cert name",
+  60: "Certificate mismatch",
 };
 
 export function parseCurl(url: string, stdout: string, exit: number | null, at: number): WebsiteCheck {
@@ -99,7 +99,7 @@ export function websiteText(c: WebsiteCheck, now: number): string {
     c.certProblem && days !== undefined && days < 0
       ? "certificate expired"
       : c.certProblem
-        ? "certificate not trusted"
+        ? "bad certificate"
         : days === undefined
           ? undefined
           : `certificate ${days === 1 ? "1 day" : `${days} days`}`;
