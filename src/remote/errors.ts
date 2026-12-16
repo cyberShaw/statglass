@@ -9,7 +9,7 @@ export function explainSshError(
   if (s.includes("remote host identification has changed"))
     return result(
       "Host key changed",
-      "The machine may be reinstalled or spoofed. Verify its identity before connecting.",
+      "It may have been reinstalled, or be another machine. Check before connecting.",
       "host-key-changed",
       false,
     );

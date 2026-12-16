@@ -4,6 +4,7 @@ import { Action, ActionPanel, Alert, Color, Detail, Icon, List, Toast, confirmAl
 import { useEffect, useState } from "react";
 import { memorySize, percent } from "../core/format";
 import { valueOf } from "../core/snapshot";
+import { shortName } from "../core/widget-data";
 import { type Container, type Containers, ENGINE_NAME, parseContainers } from "../parsers/containers";
 import { type ContainerVerb, containerResult, containerScript } from "../remote/extras.sh";
 import { runWithInput } from "../sources/lines";
@@ -42,12 +43,12 @@ async function change(machine: MachineRef, x: Containers, verb: Exclude<Containe
     if (!ok) return;
   }
   const [doing, done] = PAST[verb];
-  const toast = await showToast({ style: Toast.Style.Animated, title: `${doing} ${c.name}` });
+  const toast = await showToast({ style: Toast.Style.Animated, title: `${doing} ${shortName(c.name, 16)}` });
   const r = await runVerb(machine, x, verb, c);
   toast.style = r.ok ? Toast.Style.Success : Toast.Style.Failure;
-  toast.title = r.ok ? `${done} ${c.name}` : `Could not ${verb} ${c.name}`;
+  toast.title = r.ok ? `${done} ${shortName(c.name, 16)}` : `Could not ${verb} ${shortName(c.name, 14)}`;
   // The engine says why it refused in its last line.
-  toast.message = r.ok ? "The list updates within a few seconds" : r.text.split("\n").pop()?.slice(0, 120);
+  toast.message = r.ok ? "Updates in seconds" : r.text.split("\n").pop()?.slice(0, 24);
 }
 
 function Logs({ machine, x, c }: { machine: MachineRef; x: Containers; c: Container }) {
