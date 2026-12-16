@@ -36,7 +36,7 @@ export function BlockedScreen({ kind, title, advice, steps, isLoading, dropdown 
       advice,
     });
     return (
-      <List isShowingDetail searchBarAccessory={dropdown} searchBarPlaceholder="What next?">
+      <List isShowingDetail searchBarAccessory={dropdown} searchBarPlaceholder="Filter actions">
         <List.Section title="What You Can Do">
           {steps.map((s, i) => (
             <List.Item

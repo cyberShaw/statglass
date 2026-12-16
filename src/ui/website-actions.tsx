@@ -19,8 +19,8 @@ function AddWebsite({ onAdd }: { onAdd: (url: string) => Promise<void> }) {
             icon={Icon.Plus}
             onSubmit={async ({ address }: { address: string }) => {
               const url = websiteUrl(address);
-              if (!url) return setError("A web address, such as example.com or https://example.com/health");
-              if ((await savedWebsites()).includes(url)) return setError(`${websiteName(url)} is already watched`);
+              if (!url) return setError("Enter a web address");
+              if ((await savedWebsites()).includes(url)) return setError("Already watched");
               await onAdd(url);
               await showToast({ style: Toast.Style.Success, title: `Watching ${websiteName(url)}` });
               pop();
@@ -32,10 +32,10 @@ function AddWebsite({ onAdd }: { onAdd: (url: string) => Promise<void> }) {
       <Form.TextField
         id="address"
         title="Address"
-        placeholder="example.com"
+        placeholder="example.com or https://…"
         error={error}
         onChange={() => setError(undefined)}
-        info="Checked from this Mac once a minute: whether it answers, how fast, and when its certificate expires. Only the site itself sees the request."
+        info="Domain or http/https URL. Checked every minute from this Mac; only the site sees it."
       />
     </Form>
   );
