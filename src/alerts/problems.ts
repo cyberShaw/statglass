@@ -20,6 +20,8 @@ export const SUSTAINED_MS = 30_000;
 /** A large disk at 95% can still have plenty of room, so a lot of free space lowers the level. */
 const ROOMY_BYTES = 100e9;
 
+const short = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+
 const top = (list: Process[] | undefined, key: (p: Process) => number) =>
   list?.length ? list.reduce((a, b) => (key(b) > key(a) ? b : a)) : undefined;
 
@@ -82,11 +84,15 @@ export function problems(s: Snapshot, h: History, unit: "c" | "f" = "c", limits:
 
   const volume = mainVolume(valueOf(s.volumes), limits);
   const bad = valueOf(s.health)?.find((d) => d.failing || d.lifePercent <= 5);
-  if (bad) add("disk", "Disk is failing", `${bad.model ?? bad.device} reports a problem. Back up now`);
-  else if (volume) add("disk", "Disk almost full", `${volume.name} has ${storageSize(volume.available)} free`);
+  if (bad) add("disk", "Disk is failing", `${short(bad.model ?? bad.device, 18)} is failing, back up`);
+  else if (volume) add("disk", "Disk almost full", `${short(volume.name, 16)}: ${storageSize(volume.available)} free`);
 
   const hog = top(list, (p) => p.memory);
-  add("memory", "Memory is short", hog ? `${hog.name} uses ${memorySize(hog.memory)}` : "Close something large");
+  add(
+    "memory",
+    "Memory is short",
+    hog ? `${short(hog.name, 20)} uses ${memorySize(hog.memory)}` : "Close something large",
+  );
 
   const heat = sustained(h.cpuTemp, SUSTAINED_MS);
   const busy = top(list, (p) => p.cpu);
@@ -98,7 +104,7 @@ export function problems(s: Snapshot, h: History, unit: "c" | "f" = "c", limits:
     "CPU is busy",
     // Percent of one core, as process lists show it.
     busy && busy.cpu >= 50
-      ? `${busy.name} uses ${Math.round(busy.cpu)}% of a core`
+      ? `${short(busy.name, 20)}: ${Math.round(busy.cpu)}% CPU`
       : `${percent(load ?? 0)} for 30 seconds`,
   );
 

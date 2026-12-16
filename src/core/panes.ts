@@ -250,7 +250,7 @@ export function paneCard(pane: Pane, v: View): Reading<Card> {
     }
     case "sensors":
       if (!s.temperatures.ok) return s.temperatures;
-      if (!s.temperatures.value.length) return { ok: false, reason: "No temperature sensors found" };
+      if (!s.temperatures.value.length) return { ok: false, reason: "No sensors found" };
       return card(
         sensorsCard(theme("cpu"), {
           temperatures: s.temperatures.value,
@@ -290,8 +290,8 @@ export function paneCard(pane: Pane, v: View): Reading<Card> {
           unit: "failed",
           note: n.failed
             ? n.failed === 1
-              ? "One service stopped with an error"
-              : "Services that stopped with an error"
+              ? "1 service failed"
+              : "Services stopped with errors"
             : `No ${r.value.manager} service has failed`,
           level: n.failed ? "high" : "normal",
           word: "Needs a look",
@@ -350,8 +350,8 @@ export function paneCard(pane: Pane, v: View): Reading<Card> {
           unit: "running",
           note: n.failed
             ? n.failed === 1
-              ? "One container stopped with an error"
-              : `${n.failed} containers stopped with an error`
+              ? "1 container failed"
+              : `${n.failed} containers failed`
             : `${r.value.list.length} ${ENGINE_NAME[r.value.engine]} containers in all`,
           level: n.failed ? "high" : "normal",
           word: "Needs a look",
@@ -757,7 +757,7 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
           if (f.lowPower !== undefined) add("Low Power Mode", f.lowPower ? "On, slower to save energy" : "Off");
           if (f.speedLimit !== undefined && f.speedLimit < 100) add("CPU speed", `Held to ${f.speedLimit}% by heat`);
           if (f.thermalWarning !== undefined)
-            add("Heat", f.thermalWarning ? `Warning level ${f.thermalWarning}, may slow down` : "No warning");
+            add("Heat", f.thermalWarning ? `Level ${f.thermalWarning}, may slow down` : "No warning");
           if (f.performanceWarning) add("Performance", `Warning level ${f.performanceWarning}`);
           add("CPU governor", f.governor);
           add("Power profile", f.profile);
@@ -825,8 +825,8 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
       for (const f of x.list.filter((f) => f.state === "failed").slice(0, 20)) add(f.name, f.detail ?? "Failed");
       group("About this list");
       // launchd tells a user only about that user's own services.
-      if (x.manager === "launchd") add("Not shown", "Services of the system itself");
-      add("Watch only", "Starting and stopping is left to you");
+      if (x.manager === "launchd") add("Not shown", "System services");
+      add("Watch only", "Manage outside Statglass");
       break;
     }
     case "websites": {
