@@ -361,11 +361,11 @@ describe("Tailscale path and key expiry", () => {
   it("tells a direct link from a relayed one, and says when it cannot know", () => {
     expect(state.peers.map((p) => [p.name, pathText(p.path)])).toEqual([
       ["direct", "Direct, 10.20.30.5:41641"],
-      ["relayed", "Relayed through FRA"],
+      ["relayed", "Relayed via FRA"],
       ["asleep", "Offline"],
-      ["quiet", "Idle, no traffic lately"],
-      ["hopped", "Through a peer relay"],
-      ["forever", "Relayed through FRA"],
+      ["quiet", "Idle"],
+      ["hopped", "Via peer relay"],
+      ["forever", "Relayed via FRA"],
     ]);
     expect(state.self?.name).toBe("this-mac");
     expect(state.self?.keyExpiry).toBeUndefined();
@@ -426,7 +426,7 @@ describe("containers", () => {
     expect(parseContainers("@@extras containers Linux\n@@done\n")).toEqual({ ok: false, reason: NO_ENGINE });
     const denied =
       "@@extras containers Linux\n@@s ps-docker\npermission denied while trying to connect\n@@exit 1\n@@done\n";
-    expect(parseContainers(denied)).toEqual({ ok: false, reason: "Your user cannot reach Docker" });
+    expect(parseContainers(denied)).toEqual({ ok: false, reason: "No permission for Docker" });
   });
   it("reads sizes in both kinds of units", () => {
     expect([sizeOf("0B"), sizeOf("1.5kB"), sizeOf("2GiB"), sizeOf("x")]).toEqual([0, 1500, 2 * 1024 ** 3, undefined]);

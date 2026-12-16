@@ -104,7 +104,7 @@ function addStats(list: Container[], text: string): Container[] {
 function failure(engine: Engine, text: string, exit: number): string {
   const name = ENGINE_NAME[engine];
   if (exit === 143 || exit === 137) return `${name} did not answer`;
-  if (/permission denied/i.test(text)) return `Your user cannot reach ${name}`;
+  if (/permission denied/i.test(text)) return `No permission for ${name}`;
   if (/cannot connect|is the docker daemon running|connection refused|no such file or directory/i.test(text))
     return `${name} is not running`;
   return `${name} could not be read`;

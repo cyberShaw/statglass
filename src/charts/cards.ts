@@ -171,7 +171,7 @@ export function diskCard(t: ChartTheme, c: DiskCard): Card {
         { label: "Write", value: rate(c.io.write) },
       ]
     : [];
-  const note = `${storageSize(c.main.available)} free on ${c.main.name}`;
+  const note = `${storageSize(c.main.available)} free, ${c.main.name}`;
   const word = c.health?.failing ? "Failing" : undefined;
   const y = PARTS_Y + 14;
   return card(

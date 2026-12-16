@@ -13,8 +13,8 @@ export const valueOf = <T>(r: Reading<T> | undefined): T | undefined => (r?.ok ?
 /** Reasons shown to the user, kept here so the same problem always reads the same way. */
 export const REASON = {
   collecting: "Collecting",
-  notReported: "Not reported by this machine",
-  needsHelper: "Needs the Statglass helper",
+  notReported: "Not reported",
+  needsHelper: "Needs the helper",
   noBattery: "No battery",
   noFans: "No fans",
   noGpu: "No supported GPU found",

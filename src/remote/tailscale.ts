@@ -124,11 +124,11 @@ export function pathText(p: TailscalePath): string {
     case "direct":
       return `Direct, ${p.address}`;
     case "relay":
-      return `Relayed through ${p.region.toUpperCase()}`;
+      return `Relayed via ${p.region.toUpperCase()}`;
     case "peer-relay":
-      return "Through a peer relay";
+      return "Via peer relay";
     case "idle":
-      return "Idle, no traffic lately";
+      return "Idle";
     case "offline":
       return "Offline";
   }
