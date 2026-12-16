@@ -9,6 +9,20 @@
   "platforms": [
     "macOS"
   ],
+  "keywords": [
+    "system monitor",
+    "server monitor",
+    "ssh",
+    "docker",
+    "tailscale",
+    "homelab",
+    "processes",
+    "ports",
+    "alerts",
+    "widgets",
+    "activity monitor",
+    "stats"
+  ],
   "categories": [
     "System",
     "Developer Tools"
