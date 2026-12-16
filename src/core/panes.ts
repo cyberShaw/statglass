@@ -684,10 +684,8 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
       break;
     }
     case "network": {
-      group("Using the network");
-      for (const a of (v.apps ?? []).slice(0, most)) add(a.name, `↓ ${rate(a.rx)}   ↑ ${rate(a.tx)}`);
-      // High in the list, so it shows without scrolling. Counted by the background check from the interfaces' own
-      // counters; Tinycast never runs that check, so there it says why it is empty.
+      // First, so it shows without scrolling: the apps below can fill the pane. Counted by the background check from
+      // the interfaces' own counters; Tinycast never runs that check, so there it says why it is empty.
       group("Traffic");
       const t = v.traffic;
       if (t) {
@@ -697,6 +695,8 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
         if (t.lastMonth.rx + t.lastMonth.tx > 0) add("Last month", both(t.lastMonth));
         add("Counted since", sinceText(t.since));
       } else add("Not counted yet", "Background check counts it");
+      group("Using the network");
+      for (const a of (v.apps ?? []).slice(0, most)) add(a.name, `↓ ${rate(a.rx)}   ↑ ${rate(a.tx)}`);
       const lan = valueOf(v.lan);
       if (lan) {
         group("This network");
