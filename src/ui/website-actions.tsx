@@ -64,6 +64,7 @@ function WebsiteList() {
     <List navigationTitle="Websites" isLoading={!websites} searchBarPlaceholder="Search websites">
       <List.EmptyView
         title="No websites yet"
+        description="Add a site to check uptime and certificates"
         icon={Icon.Globe}
         actions={websites && <ActionPanel>{<AddWebsiteAction websites={websites} />}</ActionPanel>}
       />
