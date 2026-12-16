@@ -58,8 +58,8 @@ const CURL_ERROR: Record<number, string> = {
   7: "Refused the connection",
   28: "No answer in 10 s",
   35: "Secure connection failed",
-  51: "Wrong cert name",
-  60: "Certificate mismatch",
+  51: "Certificate name mismatch",
+  60: "Certificate not trusted",
 };
 
 export function parseCurl(url: string, stdout: string, exit: number | null, at: number): WebsiteCheck {
