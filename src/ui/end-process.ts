@@ -13,7 +13,7 @@ export async function end(machine: MachineRef, p: Ending, force: boolean) {
   const verb = force ? "Force Quit" : "End";
   const local = machine === "local";
   const where = local ? "this Mac" : machine.name;
-  const processName = p.name.length > 20 ? `${p.name.slice(0, 19)}…` : p.name;
+  const processName = shortName(p.name, 20);
   const shortWhere = shortName(where, 12);
   const ok = await confirmAlert({
     title: `${verb} ${p.name} on ${where}?`,

@@ -48,7 +48,8 @@ async function change(machine: MachineRef, x: Containers, verb: Exclude<Containe
   toast.style = r.ok ? Toast.Style.Success : Toast.Style.Failure;
   toast.title = r.ok ? `${done} ${shortName(c.name, 16)}` : `Could not ${verb} ${shortName(c.name, 14)}`;
   // The engine says why it refused in its last line.
-  toast.message = r.ok ? "Updates in seconds" : r.text.split("\n").pop()?.slice(0, 24);
+  const reason = r.text.split("\n").pop() ?? "";
+  toast.message = r.ok ? "Updates in seconds" : reason.length > 40 ? "See its logs" : reason;
 }
 
 function Logs({ machine, x, c }: { machine: MachineRef; x: Containers; c: Container }) {

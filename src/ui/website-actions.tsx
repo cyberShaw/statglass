@@ -2,6 +2,7 @@
 import { Action, ActionPanel, Color, Form, Icon, Keyboard, List, Toast, showToast, useNavigation } from "@raycast/api";
 import { useState } from "react";
 import type { Level } from "../charts/theme";
+import { shortName } from "../core/widget-data";
 import { websiteLevel, websiteName, websiteText, websiteUrl } from "../core/websites";
 import { savedWebsites } from "../store/websites";
 import { type Websites, useWebsites } from "./use-websites";
@@ -22,7 +23,7 @@ function AddWebsite({ onAdd }: { onAdd: (url: string) => Promise<void> }) {
               if (!url) return setError("Enter a web address");
               if ((await savedWebsites()).includes(url)) return setError("Already watched");
               await onAdd(url);
-              await showToast({ style: Toast.Style.Success, title: `Watching ${websiteName(url).slice(0, 26)}` });
+              await showToast({ style: Toast.Style.Success, title: `Watching ${shortName(websiteName(url), 26)}` });
               pop();
             }}
           />
@@ -88,7 +89,7 @@ function WebsiteList() {
                     await websites.remove(url);
                     await showToast({
                       style: Toast.Style.Success,
-                      title: `Stopped watching ${websiteName(url).slice(0, 26)}`,
+                      title: `Stopped watching ${shortName(websiteName(url), 26)}`,
                     });
                   }}
                 />
