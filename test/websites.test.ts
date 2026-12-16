@@ -14,6 +14,11 @@ describe("website addresses", () => {
     expect(websiteUrl("ftp://example.com")).toBeUndefined();
     expect(websiteUrl("-o /tmp/x")).toBeUndefined();
     expect(websiteUrl("intranet")).toBeUndefined();
+    expect(websiteUrl("localhost:8765")).toBe("http://localhost:8765/");
+    expect(websiteUrl("10.20.30.20/health")).toBe("http://10.20.30.20/health");
+    expect(websiteUrl("nas.local")).toBe("http://nas.local/");
+    expect(websiteUrl("https://localhost:8443")).toBe("https://localhost:8443/");
+    expect(websiteUrl("172.32.0.1")).toBe("https://172.32.0.1/");
     expect(websiteName("https://example.com/health")).toBe("example.com/health");
   });
 });

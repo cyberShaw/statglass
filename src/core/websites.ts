@@ -19,13 +19,23 @@ export type WebsiteCheck = {
 export const CERT_WARN_DAYS = 14;
 const DAY_MS = 86_400_000;
 
-/** "example.com" or "https://example.com/health"; http and https only. Undefined when it is no web address. */
+/** localhost, a .local name, or a private IPv4 address. */
+const LOCAL_HOST =
+  /^(localhost|.+\.local|127\.\d+\.\d+\.\d+|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/;
+
+/**
+ * "example.com" or "https://example.com/health"; http and https only, https unless the site is local. Undefined when it
+ * is no web address.
+ */
 export function websiteUrl(text: string): string | undefined {
   const t = text.trim();
   if (!t || /\s/.test(t)) return undefined;
   try {
-    const url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(t) ? t : `https://${t}`);
+    const scheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(t);
+    const url = new URL(scheme ? t : `https://${t}`);
     if (url.protocol !== "https:" && url.protocol !== "http:") return undefined;
+    // Without a scheme, a site on this Mac or the local network rarely has a certificate.
+    if (!scheme && LOCAL_HOST.test(url.hostname)) url.protocol = "http:";
     if (!url.hostname.includes(".") && url.hostname !== "localhost") return undefined;
     return url.toString();
   } catch {
