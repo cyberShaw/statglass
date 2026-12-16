@@ -22,7 +22,7 @@ const SAY: Record<HelperResult, string> = {
 export async function install(target: Target, update: boolean, onDone: () => void) {
   const verb = update ? "Update" : "Install";
   const ok = await confirmAlert({
-    title: `${verb} the helper on ${target.name}?`,
+    title: `${verb} helper on ${target.name}?`,
     message:
       `This copies one small program to ~/${HELPER_FOLDER} on ${target.name}. It adds temperatures, fans, power, clock ` +
       "speeds and the load of each core. It runs only while you are watching, without admin rights, and you can remove it here.",
@@ -50,8 +50,8 @@ export async function install(target: Target, update: boolean, onDone: () => voi
 
 async function remove(target: Target, onDone: () => void) {
   const ok = await confirmAlert({
-    title: `Remove the helper from ${target.name}?`,
-    message: `This deletes it from ~/${HELPER_FOLDER}. The machine stays in Statglass, with fewer readings.`,
+    title: `Remove helper from ${target.name}?`,
+    message: `Deletes ~/${HELPER_FOLDER}. ${target.name} stays in Statglass with fewer readings.`,
     icon: Icon.Trash,
     primaryAction: { title: "Remove Helper", style: Alert.ActionStyle.Destructive },
   });
