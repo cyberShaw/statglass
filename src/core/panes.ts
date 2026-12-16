@@ -141,7 +141,7 @@ export type View = {
 };
 /** Rows in each list, unless the user chose another number. */
 export const DEFAULT_ROWS = 5;
-export const NO_WEBSITES = "Add a website to see whether it answers and when its certificate expires";
+export const NO_WEBSITES = "No websites watched yet";
 const LEVEL_RANK: Record<Level, number> = { normal: 0, high: 1, critical: 2 };
 
 /** The fastest core type this machine has, with its speed. */
@@ -322,8 +322,8 @@ export function paneCard(pane: Pane, v: View): Reading<Card> {
           unit: `of ${w.list.length} up`,
           note: down.length
             ? down.length === 1
-              ? `${websiteName(down[0].url)} does not answer`
-              : `${down.length} websites do not answer`
+              ? `${websiteName(down[0].url)} is down`
+              : `${down.length} websites are down`
             : "Every website answers",
           level: worst,
           word: worst === "critical" ? "Down" : "Needs a look",
@@ -838,7 +838,7 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
         add(websiteName(url), c ? websiteText(c, s.receivedAt) : "Checking");
       }
       group("About this list");
-      add("Checked from", "This Mac, once a minute while the row is open or the background check runs");
+      add("Checked from", "This Mac, once a minute");
       break;
     }
     case "containers": {
