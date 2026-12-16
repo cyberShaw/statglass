@@ -1,0 +1,30 @@
+name: Feature request
+description: Suggest something Statglass could show or do.
+labels: ["enhancement", "triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to know or do?
+      description: The question you want answered at a glance, or the task you want to do. Start with the problem, not the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could Statglass help?
+      description: Where it would show (Dashboard row, Machines, Processes, a widget, an alert) and what it would say.
+  - type: dropdown
+    id: machines
+    attributes:
+      label: Which machines?
+      multiple: true
+      options:
+        - This Mac
+        - Remote Linux machines
+        - Remote Macs
+  - type: textarea
+    id: today
+    attributes:
+      label: What do you use today?
+      description: Another app or a command you run by hand, if any.

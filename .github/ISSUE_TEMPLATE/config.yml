@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/cyberShaw/statglass/security/advisories/new
+    about: Please report security problems privately, not in a public issue.
+  - name: Ask a question
+    url: https://github.com/cyberShaw/statglass/discussions
+    about: Questions and ideas that are not a bug or a concrete feature.
