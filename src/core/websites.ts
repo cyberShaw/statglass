@@ -97,7 +97,7 @@ export function websiteText(c: WebsiteCheck, now: number): string {
   const days = certDays(c, now);
   const cert =
     c.certProblem && days !== undefined && days < 0
-      ? "certificate expired"
+      ? "expired certificate"
       : c.certProblem
         ? "bad certificate"
         : days === undefined
