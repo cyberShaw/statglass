@@ -34,6 +34,8 @@ describe("a website check", () => {
     const c = parseCurl("https://nope.invalid/", curl("000", "0.01", "0"), 6, now);
     expect([c.error, websiteLevel(c, now)]).toEqual(["Name not found", "critical"]);
     expect(parseCurl("https://x.example/", curl("000", "0", "1"), 60, now)).toMatchObject({ certProblem: true });
+    expect(parseCurl("https://x.example/", "", 60, now).error).toBe("Certificate not trusted");
+    expect(parseCurl("https://x.example/", "", 51, now).error).toBe("Certificate name mismatch");
   });
   it("warns before a certificate expires, and on server errors", () => {
     const soon = parseCurl(
