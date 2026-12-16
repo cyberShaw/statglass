@@ -4,7 +4,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSyn
 import { createHash } from "crypto";
 import { tmpdir } from "os";
 import { join } from "path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { type Snapshot, valueOf } from "../src/core/snapshot";
 import { type Hello, parseHello } from "../src/remote/collect.sh";
 import { endScript, parseEnd } from "../src/remote/end.sh";
@@ -136,6 +136,8 @@ describe.skipIf(!mac)("a Mac without the helper", () => {
 });
 
 describe.skipIf(!mac || !existsSync(HELPER))("the helper on a Mac", () => {
+  // One failure must not leave a helper behind for the next test.
+  afterEach(() => rmSync(folder(), { recursive: true, force: true }));
   const bytes = () => readFileSync(HELPER);
   const good = () => ({
     base64: bytes().toString("base64"),
@@ -147,7 +149,8 @@ describe.skipIf(!mac || !existsSync(HELPER))("the helper on a Mac", () => {
     expect(readdirSync(folder())).toEqual([HELPER_FILE]);
     const { snapshots, hello } = await watch(ssh, 2);
     expect(hello?.helper).toBe("current");
-    expect(valueOf(snapshots[1].temperatures)?.length).toBeGreaterThan(0);
+    // A reading, not temperatures: virtual Macs, such as CI runners, have no sensors.
+    expect(valueOf(snapshots[1].cpu)).toBeDefined();
     expect(await removeHelper(target, ssh)).toBe("removed");
     expect(existsSync(folder())).toBe(false);
   }, 60_000);
