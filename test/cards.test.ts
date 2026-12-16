@@ -265,3 +265,19 @@ describe("rows in each list", () => {
     expect(named(8)).toBe(8);
   });
 });
+
+describe("the Network list's Traffic group", () => {
+  const headings = (v: View) => paneDetails("network", v).flatMap((d) => ("heading" in d ? [d.heading] : []));
+  it("comes before This network and Connections, so it shows without scrolling", () => {
+    const t = { rx: 2e9, tx: 1e9 };
+    const v = { ...realView(), traffic: { today: t, month: t, lastMonth: { rx: 0, tx: 0 }, since: "2026-12-16" } };
+    const list = headings(v);
+    expect(list.indexOf("Traffic")).toBeLessThan(list.indexOf("Connections"));
+    expect(paneDetails("network", v)).toContainEqual(expect.objectContaining({ title: "Today" }));
+  });
+  it("says why it is empty before the background check has counted anything", () => {
+    expect(paneDetails("network", realView())).toContainEqual(
+      expect.objectContaining({ title: "Not counted yet", text: "Background check counts it" }),
+    );
+  });
+});

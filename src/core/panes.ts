@@ -686,6 +686,17 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
     case "network": {
       group("Using the network");
       for (const a of (v.apps ?? []).slice(0, most)) add(a.name, `↓ ${rate(a.rx)}   ↑ ${rate(a.tx)}`);
+      // High in the list, so it shows without scrolling. Counted by the background check from the interfaces' own
+      // counters; Tinycast never runs that check, so there it says why it is empty.
+      group("Traffic");
+      const t = v.traffic;
+      if (t) {
+        const both = (b: Bytes) => `↓ ${storageSize(b.rx)}   ↑ ${storageSize(b.tx)}`;
+        add("Today", both(t.today));
+        add("This month", both(t.month));
+        if (t.lastMonth.rx + t.lastMonth.tx > 0) add("Last month", both(t.lastMonth));
+        add("Counted since", sinceText(t.since));
+      } else add("Not counted yet", "Background check counts it");
       const lan = valueOf(v.lan);
       if (lan) {
         group("This network");
@@ -706,16 +717,6 @@ export function paneDetails(pane: Pane, v: View): Detail[] {
           Number(isPhysicalInterface(b.iface)) - Number(isPhysicalInterface(a.iface)) || b.rx + b.tx - a.rx - a.tx,
       );
       for (const n of list.slice(0, 6)) add(n.iface, `↓ ${rate(n.rx)}   ↑ ${rate(n.tx)}`);
-      const t = v.traffic;
-      if (t) {
-        // Counted by the background check from the interfaces' own counters.
-        group("Traffic");
-        const both = (b: Bytes) => `↓ ${storageSize(b.rx)}   ↑ ${storageSize(b.tx)}`;
-        add("Today", both(t.today));
-        add("This month", both(t.month));
-        if (t.lastMonth.rx + t.lastMonth.tx > 0) add("Last month", both(t.lastMonth));
-        add("Counted since", sinceText(t.since));
-      }
       const p = v.publicIp;
       if (p) {
         group(`Public address, from ${IP_SERVICE[p.service].name}`);
