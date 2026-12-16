@@ -375,7 +375,7 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
             id="history"
             title="History"
             icon={{ source: Icon.LineChart, tintColor: Color.SecondaryText }}
-            accessories={[{ text: RANGE[past.range].short }]}
+            accessories={[{ text: IS_TINYCAST ? "Raycast only" : RANGE[past.range].short }]}
             keywords={["alerts", "past", "week", "day", "hour"]}
             detail={
               selected === "history" ? (
