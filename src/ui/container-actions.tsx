@@ -130,7 +130,13 @@ function ContainerList({ machine, first }: { machine: MachineRef; first: Contain
   const down = x.list.filter((c) => !isUp(c));
   return (
     <List navigationTitle={`Containers on ${nameOf(machine)}`} searchBarPlaceholder="Search containers">
-      {reading && !reading.ok && <List.EmptyView title={reading.reason} icon={Icon.Box} />}
+      {reading && !reading.ok && (
+        <List.EmptyView
+          title={reading.reason}
+          description="Start Docker or Podman, or check connection"
+          icon={Icon.Box}
+        />
+      )}
       <List.Section title="Running">
         {up.map((c) => (
           <ContainerItem key={c.id} machine={machine} x={x} c={c} />

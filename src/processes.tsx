@@ -240,6 +240,7 @@ export default function Processes({ launchContext }: LaunchProps<{ launchContext
       <List.EmptyView
         icon={all ? Icon.MagnifyingGlass : emptyIcon("waiting")}
         title={all ? "No matching processes" : "Reading processes"}
+        description={all ? "Clear search to see all processes" : undefined}
       />
       {machine && (
         <List.Section

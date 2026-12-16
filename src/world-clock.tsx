@@ -100,7 +100,7 @@ function AddCity({ onAdd }: { onAdd: (c: City) => Promise<void> }) {
           />
         );
       })}
-      <List.EmptyView icon={Icon.Globe} title="No city found" description="Try a larger city in the same time zone." />
+      <List.EmptyView icon={Icon.Globe} title="No city found" description="Try a larger city in the same time zone" />
     </List>
   );
 }
