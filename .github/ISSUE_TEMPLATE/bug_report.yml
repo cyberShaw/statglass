@@ -1,0 +1,84 @@
+name: Bug report
+description: Something in Statglass is wrong or broken.
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please remove anything private before you submit: host names, IP addresses, user names and
+        paths. Use a made-up name such as `build-mac` for your machines.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Dashboard
+        2. Pick a remote machine
+        3. Select the Network row
+    validations:
+      required: true
+  - type: dropdown
+    id: launcher
+    attributes:
+      label: Launcher
+      options:
+        - Raycast
+        - Tinycast
+        - Both
+    validations:
+      required: true
+  - type: dropdown
+    id: command
+    attributes:
+      label: Where
+      options:
+        - Dashboard
+        - Machines
+        - Processes
+        - World Clock
+        - Check for Problems (background check, history, alerts)
+        - Live Stats widget
+        - Machines widget
+        - Settings
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: machine
+    attributes:
+      label: Which machine shows the problem?
+      options:
+        - This Mac
+        - A remote Linux machine
+        - A remote Mac without the helper
+        - A remote Mac with the helper
+        - Not machine specific
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: macOS version and Mac model. For a remote machine, its OS too.
+      placeholder: macOS 27.2, MacBook Pro M5; remote Debian 13
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or error text
+      description: A screenshot or the text of any error toast helps a lot. Check it for private details first.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I removed host names, IP addresses, user names and other private details.
+          required: true
