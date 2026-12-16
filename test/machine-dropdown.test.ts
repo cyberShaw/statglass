@@ -7,7 +7,10 @@ const buildMac = { id: "ssh:build-mac", name: "build-mac", host: "build-mac" };
 
 describe("machine dropdown", () => {
   it("always holds the chosen machine, also before the saved ones are read", () => {
-    expect(machineChoices(undefined, "ssh:build-mac", "build-mac").map((c) => c.id)).toEqual(["local", "ssh:build-mac"]);
+    expect(machineChoices(undefined, "ssh:build-mac", "build-mac").map((c) => c.id)).toEqual([
+      "local",
+      "ssh:build-mac",
+    ]);
     expect(machineChoices([buildMac], "ssh:build-mac").map((c) => c.name)).toEqual(["This Mac", "build-mac"]);
     expect(machineChoices(undefined, "local")).toHaveLength(1);
   });
