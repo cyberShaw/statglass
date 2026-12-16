@@ -44,10 +44,10 @@ import { parsePowerExtras } from "./parsers/power-extras";
 import { type Ports, parsePorts, portOwners } from "./parsers/ports";
 import { parseServices } from "./parsers/services";
 import { parseContainers } from "./parsers/containers";
-import { ContainerActions } from "./ui/container-actions";
+import { ShowContainersAction } from "./ui/container-actions";
 import { trafficOf } from "./store/traffic";
 import { useWebsites } from "./ui/use-websites";
-import { AddWebsiteAction, WebsiteActions } from "./ui/website-actions";
+import { AddWebsiteAction, ShowWebsitesAction } from "./ui/website-actions";
 import { useTailscale, useTailscaleNode } from "./ui/use-tailscale";
 import { end } from "./ui/end-process";
 import { APPROVAL_ADVICE, BlockedScreen, type Step } from "./ui/blocked";
@@ -316,9 +316,13 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
               actions={
                 <ActionPanel>
                   {shown && fix}
-                  {/* With nothing added, adding is the row's first action. */}
+                  {/* With nothing added, adding is the row's first action; after that, the list with each one's actions. */}
                   {pane === "websites" && shown && websites && !websites.list.length && (
                     <AddWebsiteAction websites={websites} />
+                  )}
+                  {pane === "websites" && shown && websites && websites.list.length > 0 && <ShowWebsitesAction />}
+                  {pane === "containers" && shown && machine && !!valueOf(containers)?.list.length && (
+                    <ShowContainersAction machine={machine} containers={valueOf(containers)!} />
                   )}
                   {shown && offer && machine && machine !== LOCAL && (
                     <HelperAction target={machine} hello={live.hello} onDone={restart} />
@@ -353,10 +357,6 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
                   )}
                   {pane === "websites" && shown && websites && websites.list.length > 0 && (
                     <AddWebsiteAction websites={websites} />
-                  )}
-                  {pane === "websites" && shown && websites && <WebsiteActions websites={websites} />}
-                  {pane === "containers" && shown && machine && valueOf(containers) && (
-                    <ContainerActions machine={machine} containers={valueOf(containers)!} />
                   )}
                 </ActionPanel>
               }

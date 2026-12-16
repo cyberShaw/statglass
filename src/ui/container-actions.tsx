@@ -1,10 +1,14 @@
-// The Containers row's actions: logs, start, stop and restart, on this Mac or over SSH. Stopping asks first.
-import { Action, ActionPanel, Alert, Color, Detail, Icon, Toast, confirmAlert, showToast } from "@raycast/api";
+// The Containers row's list: each container with its logs, start, stop and restart, on this Mac or over SSH. Stopping
+// asks first.
+import { Action, ActionPanel, Alert, Color, Detail, Icon, List, Toast, confirmAlert, showToast } from "@raycast/api";
 import { useEffect, useState } from "react";
-import { type Container, type Containers, ENGINE_NAME } from "../parsers/containers";
+import { memorySize, percent } from "../core/format";
+import { valueOf } from "../core/snapshot";
+import { type Container, type Containers, ENGINE_NAME, parseContainers } from "../parsers/containers";
 import { type ContainerVerb, containerResult, containerScript } from "../remote/extras.sh";
 import { runWithInput } from "../sources/lines";
 import { runRemoteScript } from "../sources/ssh";
+import { useExtra } from "./use-extra";
 import { type MachineRef, nameOf } from "./use-machine";
 
 const isUp = (c: Container) => c.state === "running" || c.state === "restarting" || c.state === "paused";
@@ -69,39 +73,75 @@ function Logs({ machine, x, c }: { machine: MachineRef; x: Containers; c: Contai
   );
 }
 
-/** Low in the menu, because Tinycast shows only its first five rows. */
-export function ContainerActions({ machine, containers: x }: { machine: MachineRef; containers: Containers }) {
-  if (!x.list.length) return null;
+const memoryText = (c: Container) => (c.memoryBytes === undefined ? undefined : memorySize(c.memoryBytes));
+
+/** One container: its logs, and the changes that fit its state. */
+function ContainerItem({ machine, x, c }: { machine: MachineRef; x: Containers; c: Container }) {
+  const up = isUp(c);
+  const failed = !up && (c.exitCode !== undefined || c.state === "dead");
+  return (
+    <List.Item
+      title={c.name}
+      subtitle={c.image}
+      icon={{ source: Icon.Box, tintColor: up ? Color.Green : failed ? Color.Orange : Color.SecondaryText }}
+      accessories={
+        c.state === "running"
+          ? [
+              ...(c.cpu === undefined ? [] : [{ text: `${percent(c.cpu)} CPU` }]),
+              ...(memoryText(c) ? [{ text: memoryText(c) }] : []),
+            ]
+          : [{ text: c.status }]
+      }
+      actions={
+        <ActionPanel>
+          <Action.Push title="Show Logs" icon={Icon.Document} target={<Logs machine={machine} x={x} c={c} />} />
+          {up && (
+            <Action
+              title="Restart Container"
+              icon={Icon.ArrowClockwise}
+              onAction={() => change(machine, x, "restart", c)}
+            />
+          )}
+          {up && <Action title="Stop Container" icon={Icon.Stop} onAction={() => change(machine, x, "stop", c)} />}
+          {!up && <Action title="Start Container" icon={Icon.Play} onAction={() => change(machine, x, "start", c)} />}
+          <Action.CopyToClipboard title="Copy Container ID" content={c.id} />
+        </ActionPanel>
+      }
+    />
+  );
+}
+
+/** Every container, kept fresh while open, so a stop or start shows within a few seconds. */
+function ContainerList({ machine, first }: { machine: MachineRef; first: Containers }) {
+  const reading = useExtra(machine, "containers", true, parseContainers);
+  // Until the first fresh answer, the Dashboard's; after that, empty with the reason if the engine stopped answering.
+  const x = reading === undefined ? first : (valueOf(reading) ?? { ...first, list: [] });
   const up = x.list.filter(isUp);
   const down = x.list.filter((c) => !isUp(c));
   return (
-    <ActionPanel.Section title="Containers">
-      <ActionPanel.Submenu title="Show Logs" icon={Icon.Document}>
-        {x.list.map((c) => (
-          <Action.Push key={c.id} title={c.name} target={<Logs machine={machine} x={x} c={c} />} />
+    <List navigationTitle={`Containers on ${nameOf(machine)}`} searchBarPlaceholder="Search containers">
+      {reading && !reading.ok && <List.EmptyView title={reading.reason} icon={Icon.Box} />}
+      <List.Section title="Running">
+        {up.map((c) => (
+          <ContainerItem key={c.id} machine={machine} x={x} c={c} />
         ))}
-      </ActionPanel.Submenu>
-      {up.length > 0 && (
-        <ActionPanel.Submenu title="Restart Container" icon={Icon.ArrowClockwise}>
-          {up.map((c) => (
-            <Action key={c.id} title={c.name} onAction={() => change(machine, x, "restart", c)} />
-          ))}
-        </ActionPanel.Submenu>
-      )}
-      {up.length > 0 && (
-        <ActionPanel.Submenu title="Stop Container" icon={Icon.Stop}>
-          {up.map((c) => (
-            <Action key={c.id} title={c.name} onAction={() => change(machine, x, "stop", c)} />
-          ))}
-        </ActionPanel.Submenu>
-      )}
-      {down.length > 0 && (
-        <ActionPanel.Submenu title="Start Container" icon={Icon.Play}>
-          {down.map((c) => (
-            <Action key={c.id} title={c.name} onAction={() => change(machine, x, "start", c)} />
-          ))}
-        </ActionPanel.Submenu>
-      )}
-    </ActionPanel.Section>
+      </List.Section>
+      <List.Section title="Stopped">
+        {down.map((c) => (
+          <ContainerItem key={c.id} machine={machine} x={x} c={c} />
+        ))}
+      </List.Section>
+    </List>
+  );
+}
+
+/** Opens the list, where each container has its own actions: Tinycast flattens submenus into one menu. */
+export function ShowContainersAction({ machine, containers }: { machine: MachineRef; containers: Containers }) {
+  return (
+    <Action.Push
+      title="Show Containers"
+      icon={Icon.Box}
+      target={<ContainerList machine={machine} first={containers} />}
+    />
   );
 }
