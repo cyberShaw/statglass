@@ -20,7 +20,7 @@ export function usePinned(): Pinned {
     const next = machine === "local" ? THIS_MAC.id : machine.id;
     await setWidgetMachine(next);
     setId(next);
-    const title = `Widget shows ${shortName(nameOf(machine))}`;
+    const title = `Live Stats shows ${shortName(nameOf(machine))}`;
     // Only a warning: starting a check every minute is the user's call, which the widget offers too.
     const waiting = next !== THIS_MAC.id && ((await isBackgroundOff()) || !latest(next));
     await showToast(
