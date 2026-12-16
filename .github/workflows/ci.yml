@@ -24,11 +24,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # First: it compiles the Swift helper and writes the type declarations the typecheck and tests need.
+      - run: npm run build
       - run: npm test
       - run: npm run typecheck
       - run: npm run test:jsc
       - run: npm run lint
-      - run: npm run build
       - name: Store export stays clean
         run: |
           node scripts/export-store.mjs "$RUNNER_TEMP/store"
