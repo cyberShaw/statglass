@@ -3,6 +3,7 @@ import { Action, ActionPanel, Color, Form, Icon, Keyboard, List, Toast, showToas
 import { useState } from "react";
 import type { Level } from "../charts/theme";
 import { websiteLevel, websiteName, websiteText, websiteUrl } from "../core/websites";
+import { savedWebsites } from "../store/websites";
 import { type Websites, useWebsites } from "./use-websites";
 
 function AddWebsite({ onAdd }: { onAdd: (url: string) => Promise<void> }) {
@@ -19,6 +20,7 @@ function AddWebsite({ onAdd }: { onAdd: (url: string) => Promise<void> }) {
             onSubmit={async ({ address }: { address: string }) => {
               const url = websiteUrl(address);
               if (!url) return setError("A web address, such as example.com or https://example.com/health");
+              if ((await savedWebsites()).includes(url)) return setError(`${websiteName(url)} is already watched`);
               await onAdd(url);
               await showToast({ style: Toast.Style.Success, title: `Watching ${websiteName(url)}` });
               pop();
