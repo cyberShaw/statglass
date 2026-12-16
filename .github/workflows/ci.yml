@@ -13,6 +13,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  style:
+    # Quick, and on Linux, which has more free runners than macOS.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx eslint src
+      - run: npx prettier --check src test .github README.md CONTRIBUTING.md
+
   check:
     # macOS: the tests run macOS commands, the smoke test uses JavaScriptCore, and the build compiles the Swift helper.
     runs-on: macos-latest
