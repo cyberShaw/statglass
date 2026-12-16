@@ -316,11 +316,16 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
               actions={
                 <ActionPanel>
                   {shown && fix}
-                  {/* With nothing added, adding is the row's first action; after that, the list with each one's actions. */}
+                  {/* The row's own actions come first: with nothing added, adding; after that, the list, then adding. */}
                   {pane === "websites" && shown && websites && !websites.list.length && (
                     <AddWebsiteAction websites={websites} />
                   )}
-                  {pane === "websites" && shown && websites && websites.list.length > 0 && <ShowWebsitesAction />}
+                  {pane === "websites" && shown && websites && websites.list.length > 0 && (
+                    <>
+                      <ShowWebsitesAction />
+                      <AddWebsiteAction websites={websites} />
+                    </>
+                  )}
                   {pane === "containers" && shown && machine && !!valueOf(containers)?.list.length && (
                     <ShowContainersAction machine={machine} containers={valueOf(containers)!} />
                   )}
@@ -354,9 +359,6 @@ export default function Dashboard({ launchContext }: LaunchProps<{ launchContext
                   {shown && machine && <MoreActions machine={machine} live={live} offered={!!offer} pinned={pinned} />}
                   {pane === "ports" && shown && machine && valueOf(ports) && (
                     <EndPortOwners machine={machine} ports={valueOf(ports)!} />
-                  )}
-                  {pane === "websites" && shown && websites && websites.list.length > 0 && (
-                    <AddWebsiteAction websites={websites} />
                   )}
                 </ActionPanel>
               }

@@ -102,9 +102,17 @@ function ContainerItem({ machine, x, c }: { machine: MachineRef; x: Containers; 
               onAction={() => change(machine, x, "restart", c)}
             />
           )}
-          {up && <Action title="Stop Container" icon={Icon.Stop} onAction={() => change(machine, x, "stop", c)} />}
           {!up && <Action title="Start Container" icon={Icon.Play} onAction={() => change(machine, x, "start", c)} />}
           <Action.CopyToClipboard title="Copy Container ID" content={c.id} />
+          {/* Last, as every action that ends something. */}
+          {up && (
+            <Action
+              title="Stop Container"
+              icon={Icon.Stop}
+              style={Action.Style.Destructive}
+              onAction={() => change(machine, x, "stop", c)}
+            />
+          )}
         </ActionPanel>
       }
     />
