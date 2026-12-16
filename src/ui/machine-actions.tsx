@@ -12,11 +12,11 @@ import { HELPER } from "./helper";
 const SAY: Record<HelperResult, string> = {
   installed: "",
   removed: "",
-  "not-mac": "This machine is not a Mac",
-  "no-folder": "The folder in its Library could not be changed",
-  damaged: "The copy arrived damaged. Try again",
-  "cannot-run": "It does not run on that Mac, so nothing was installed",
-  unknown: "The machine gave no clear answer",
+  "not-mac": "Not a Mac",
+  "no-folder": "Cannot write Library",
+  damaged: "Damaged copy, try again",
+  "cannot-run": "Cannot run on that Mac",
+  unknown: "No clear answer",
 };
 
 export async function install(target: Target, update: boolean, onDone: () => void) {
@@ -30,7 +30,7 @@ export async function install(target: Target, update: boolean, onDone: () => voi
     primaryAction: { title: `${verb} Helper` },
   });
   if (!ok) return;
-  const toast = await showToast({ style: Toast.Style.Animated, title: `Copying the helper to ${target.name}` });
+  const toast = await showToast({ style: Toast.Style.Animated, title: "Installing helper…" });
   const fail = (message: string) => {
     toast.style = Toast.Style.Failure;
     toast.title = "The helper was not installed";
@@ -42,9 +42,9 @@ export async function install(target: Target, update: boolean, onDone: () => voi
   ]);
   if (file.code !== 0 || sum.code !== 0) return fail("It could not be read on this Mac");
   const r = await installHelper(target, { base64: file.stdout, sha256: sum.stdout.slice(0, 64) });
-  if (r !== "installed") return fail(typeof r === "string" ? SAY[r] : `${r.title}. ${r.advice}`);
+  if (r !== "installed") return fail(typeof r === "string" ? SAY[r] : r.title);
   toast.style = Toast.Style.Success;
-  toast.title = `The helper is on ${target.name}`;
+  toast.title = `Installed helper on ${target.name}`;
   onDone();
 }
 
@@ -56,12 +56,12 @@ async function remove(target: Target, onDone: () => void) {
     primaryAction: { title: "Remove Helper", style: Alert.ActionStyle.Destructive },
   });
   if (!ok) return;
-  const toast = await showToast({ style: Toast.Style.Animated, title: `Removing the helper from ${target.name}` });
+  const toast = await showToast({ style: Toast.Style.Animated, title: "Removing helper…" });
   const r = await removeHelper(target);
   const done = r === "removed";
   toast.style = done ? Toast.Style.Success : Toast.Style.Failure;
-  toast.title = done ? `The helper is gone from ${target.name}` : "The helper was not removed";
-  toast.message = done ? undefined : typeof r === "string" ? SAY[r] : `${r.title}. ${r.advice}`;
+  toast.title = done ? `Removed helper from ${target.name}` : "Helper not removed";
+  toast.message = done ? undefined : typeof r === "string" ? SAY[r] : r.title;
   if (done) onDone();
 }
 
@@ -83,7 +83,7 @@ export function HelperAction({ target, hello, onDone }: { target: Target; hello?
 /** Opens the app the user chose for ssh links, normally Terminal. */
 async function openTerminal(target: Target) {
   const r = await run("/usr/bin/open", [sshUrl(target)], 10_000);
-  if (r.code !== 0) await showToast({ style: Toast.Style.Failure, title: "No app opens SSH links on this Mac" });
+  if (r.code !== 0) await showToast({ style: Toast.Style.Failure, title: "No app opens SSH links" });
 }
 
 export const TerminalAction = ({ target }: { target: Target }) => (

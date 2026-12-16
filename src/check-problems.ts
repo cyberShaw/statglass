@@ -127,13 +127,13 @@ export default async function CheckProblems() {
   const single = urgent.length > 3 ? urgent.slice(0, 2) : urgent;
   for (const a of single) await notify(a.title, a.detail, "", sound);
   if (urgent.length > single.length)
-    await notify("Statglass", `${urgent.length - single.length} more problems. Open the Dashboard to see them.`);
+    await notify("Statglass", `${urgent.length - single.length} more problems. Open Dashboard to view.`);
 
   const count = 1 + remotes.length;
   const state = wrong ? (wrong === 1 ? "1 needs attention" : `${wrong} need attention`) : "all clear";
   await updateCommandMetadata({ subtitle: `Statglass, ${state} at ${when(Date.now(), Date.now())}` });
   if (byHand) {
     const where = count === 1 ? "this Mac" : `${count} machines`;
-    await showHUD(`Checked ${where}: ${state}. Statglass now checks every minute`);
+    await showHUD(`Checked ${where}: ${state}`);
   }
 }
