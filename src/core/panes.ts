@@ -38,6 +38,7 @@ import { type WebsiteCheck, certDays, isDown, websiteLevel, websiteName, website
 import { INTERNET, type PingTrack, ROUTER, pingStats } from "./pings";
 import { IP_SERVICE, type IpService, type PublicIp, countryName } from "./public-ip";
 import { type Cluster, type Container, REASON, type Reading, type Snapshot, valueOf } from "./snapshot";
+import { shortName } from "./widget-data";
 
 export const PANES = [
   "overview",
@@ -322,7 +323,7 @@ export function paneCard(pane: Pane, v: View): Reading<Card> {
           unit: `of ${w.list.length} up`,
           note: down.length
             ? down.length === 1
-              ? `${websiteName(down[0].url)} is down`
+              ? `${shortName(websiteName(down[0].url), 34)} is down`
               : `${down.length} websites are down`
             : "Every website answers",
           level: worst,

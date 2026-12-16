@@ -25,8 +25,8 @@ export type Ports = {
 
 /** Shown after "Not shown". */
 export const PORT_NOTE = {
-  owners: "Owners of other users' ports",
-  own: "Ports of other users' programs",
+  owners: "Other users' port owners",
+  own: "Other users' ports",
 };
 
 const WIDEST: PortScope[] = ["all", "address", "local"];
