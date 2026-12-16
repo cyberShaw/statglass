@@ -174,9 +174,8 @@ export default function Machines() {
   };
   const confirmRemove = async (m: Target) => {
     const ok = await confirmAlert({
-      title: `Remove ${m.name} from Statglass?`,
-      message:
-        "Its history here is deleted. Nothing changes on the machine itself. If you installed the helper there, remove that first.",
+      title: `Remove ${m.name}?`,
+      message: "Deletes saved history here. Nothing changes on the machine. Remove its helper first if installed.",
       icon: Icon.Trash,
       primaryAction: { title: "Remove", style: Alert.ActionStyle.Destructive },
     });
