@@ -63,13 +63,17 @@ export function remoteGap(o: {
   failure?: { title: string };
   now: number;
 }): RemoteGap | undefined {
-  if (o.off)
-    return { title: "Background check is off", subtitle: `Press Return to check ${o.name} every minute`, start: true };
+  if (o.off) return { title: "Background check is off", subtitle: "Press Return to check every minute", start: true };
   if (o.at === undefined)
-    return { title: `${o.name} not checked yet`, subtitle: "Press Return to check every minute", start: true };
+    return {
+      title: `${shortName(o.name, 10)} not checked yet`,
+      subtitle: "Press Return to check every minute",
+      start: true,
+    };
   if (o.now - o.at > OLD_MS)
-    return { title: `No recent check for ${o.name}`, subtitle: `Last checked ${ago(o.now - o.at)}` };
-  if (o.failure) return { title: `${o.name}: ${o.failure.title}`, subtitle: `Checked ${ago(o.now - o.at)}` };
+    return { title: `${shortName(o.name, 12)} check is old`, subtitle: `Last checked ${ago(o.now - o.at)}` };
+  if (o.failure)
+    return { title: `${shortName(o.name, 10)}: ${o.failure.title}`, subtitle: `Checked ${ago(o.now - o.at)}` };
   return undefined;
 }
 

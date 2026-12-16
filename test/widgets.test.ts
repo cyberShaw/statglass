@@ -75,7 +75,7 @@ describe("Live Stats for another machine", () => {
     expect(gap({ at: undefined })).toMatchObject({ title: "build-mac not checked yet", start: true });
   });
   it("never draws an old reading as current", () => {
-    expect(gap({ at: now - 20 * MIN })).toEqual({ title: "No recent check for build-mac", subtitle: "Last checked 20m ago" });
+    expect(gap({ at: now - 20 * MIN })).toEqual({ title: "build-mac check is old", subtitle: "Last checked 20m ago" });
   });
   it("names a failed check, and draws a good one", () => {
     expect(gap({ failure: { title: "Cannot connect" } })?.title).toBe("build-mac: Cannot connect");

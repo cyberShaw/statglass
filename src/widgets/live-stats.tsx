@@ -110,7 +110,7 @@ function chartItems(o: {
           {
             icon: { source: Icon.HardDrive, tintColor: Color.SecondaryText },
             ...(first && { text: `${shortName(machine.name)} · ${age}` }),
-            tooltip: `${machine.name}, checked ${age} by the background check, once a minute`,
+            tooltip: `${machine.name}, checked ${age} (every minute)`,
           },
         ];
   return o.charts.map((c, i) => (
@@ -218,8 +218,8 @@ function Remote({ machine, prefs, onLeave }: { machine: WidgetMachine; prefs: Pr
     >
       {chartItems({ machine, charts, prefs, now, age })}
       <Widget.EmptyState
-        title={gap?.title ?? `Nothing to chart for ${machine.name}`}
-        subtitle={gap?.subtitle ?? "Pick other charts in settings, or open the Dashboard"}
+        title={gap?.title ?? `No charts for ${shortName(machine.name)}`}
+        subtitle={gap?.subtitle ?? "Pick charts in settings or open Dashboard"}
       />
     </Widget.Charts>
   );
