@@ -12,6 +12,8 @@ import {
   launchCommand,
   openCommandPreferences,
   showHUD,
+  showToast,
+  Toast,
   useNavigation,
 } from "@raycast/api";
 import { type ReactNode, useMemo, useState } from "react";
@@ -102,7 +104,9 @@ function paneText(pane: Pane, all: View): string {
 /** Written only when asked for: as a ready-made text, every pane's readings would travel with each chart frame. */
 async function copyReadings(pane: Pane, view: View) {
   await Clipboard.copy(paneText(pane, view));
-  await showHUD(`Copied ${PANE_TITLE[pane]} readings`);
+  // Tinycast keeps its window open, where a HUD does not show; a toast does.
+  if (IS_TINYCAST) await showToast({ style: Toast.Style.Success, title: `Copied ${PANE_TITLE[pane]} readings` });
+  else await showHUD(`Copied ${PANE_TITLE[pane]} readings`);
 }
 
 const openCommand = (name: string, context?: Record<string, string>) =>
