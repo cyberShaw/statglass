@@ -52,7 +52,7 @@ export function MachineForm({
         id="host"
         title="Host"
         placeholder="box, box.local or 10.20.30.20"
-        info="A name from your SSH settings, a host name or an IP address."
+        info="SSH alias, machine name, or IP address"
         defaultValue={initial?.host}
         error={errors.host}
         onChange={clear("host")}
@@ -62,6 +62,7 @@ export function MachineForm({
         id="user"
         title="Username"
         placeholder="From your SSH settings"
+        info="Letters, numbers, dots, dashes, and underscores"
         defaultValue={initial?.user}
         error={errors.user}
         onChange={clear("user")}
@@ -70,6 +71,7 @@ export function MachineForm({
         id="port"
         title="Port"
         placeholder="From your SSH settings"
+        info="Port 1 to 65535, or leave blank for SSH default"
         defaultValue={initial?.port ? String(initial.port) : undefined}
         error={errors.port}
         onChange={clear("port")}

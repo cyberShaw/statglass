@@ -14,13 +14,11 @@ const bareHost = (host: string) => /^\[(.+)\]$/.exec(host)?.[1] ?? host;
 /** A plain message for the form, or undefined when the machine can be used. Only known-safe characters are allowed. */
 export function validateTarget(t: Target): string | undefined {
   const host = bareHost(t.host);
-  if (!host) return "Enter a host name or address.";
-  if (host.includes("@")) return "Put the username in its own field, not in the host.";
-  if (!NAME.test(host) && !IPV6.test(host))
-    return "Use a host name, SSH alias or IP address, without spaces or symbols.";
-  if (t.user !== undefined && !USER.test(t.user)) return "Use only letters, numbers, dots, dashes and underscores.";
-  if (t.port !== undefined && !(Number.isInteger(t.port) && t.port >= 1 && t.port <= 65535))
-    return "Enter a port from 1 to 65535.";
+  if (!host) return "Enter a host or IP";
+  if (host.includes("@")) return "Use Username field";
+  if (!NAME.test(host) && !IPV6.test(host)) return "No spaces or symbols";
+  if (t.user !== undefined && !USER.test(t.user)) return "Invalid characters";
+  if (t.port !== undefined && !(Number.isInteger(t.port) && t.port >= 1 && t.port <= 65535)) return "Use 1 to 65535";
   return undefined;
 }
 
