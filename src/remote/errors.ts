@@ -9,7 +9,7 @@ export function explainSshError(
   if (s.includes("remote host identification has changed"))
     return result(
       "Host key changed",
-      "This can mean the machine was reinstalled, or that something is pretending to be it. Find out why before connecting.",
+      "The machine may be reinstalled or spoofed. Verify its identity before connecting.",
       "host-key-changed",
       false,
     );
@@ -30,12 +30,7 @@ export function explainSshError(
       false,
     );
   if (s.includes("permission denied"))
-    return result(
-      "Sign-in was refused",
-      "Check the username, and that this machine accepts one of your SSH keys.",
-      "auth",
-      false,
-    );
+    return result("Sign-in refused", "Check the username and make sure your SSH key is accepted.", "auth", false);
   if (s.includes("too many authentication failures"))
     return result(
       "Too many SSH keys tried",
@@ -74,8 +69,8 @@ export function explainSshError(
     .replace(/[\r\n\t]+/g, " ")
     .replace(/\s+/g, " ")
     .trim()
-    .slice(0, 120);
-  return result("SSH failed", clean || `SSH exited with code ${exitCode ?? "unknown"}.`, "unknown");
+    .slice(0, 90);
+  return result("SSH failed", clean || `SSH stopped unexpectedly (code ${exitCode ?? "?"}).`, "unknown");
 }
 
 export function unsupported(system: string) {

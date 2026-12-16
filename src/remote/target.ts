@@ -15,7 +15,7 @@ const bareHost = (host: string) => /^\[(.+)\]$/.exec(host)?.[1] ?? host;
 export function validateTarget(t: Target): string | undefined {
   const host = bareHost(t.host);
   if (!host) return "Enter a host or IP";
-  if (host.includes("@")) return "Use Username field";
+  if (host.includes("@")) return "Use the Username field";
   if (!NAME.test(host) && !IPV6.test(host)) return "No spaces or symbols";
   if (t.user !== undefined && !USER.test(t.user)) return "Invalid characters";
   if (t.port !== undefined && !(Number.isInteger(t.port) && t.port >= 1 && t.port <= 65535)) return "Use 1 to 65535";
