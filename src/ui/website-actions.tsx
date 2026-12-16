@@ -1,8 +1,9 @@
-// The Websites row's actions: add one, open one, or stop watching one.
-import { Action, ActionPanel, Form, Icon, Keyboard, Toast, showToast, useNavigation } from "@raycast/api";
+// The Websites row's actions: add one, or open the list, where each can be opened or no longer watched.
+import { Action, ActionPanel, Color, Form, Icon, Keyboard, List, Toast, showToast, useNavigation } from "@raycast/api";
 import { useState } from "react";
-import { websiteName, websiteUrl } from "../core/websites";
-import type { Websites } from "./use-websites";
+import type { Level } from "../charts/theme";
+import { websiteLevel, websiteName, websiteText, websiteUrl } from "../core/websites";
+import { type Websites, useWebsites } from "./use-websites";
 
 function AddWebsite({ onAdd }: { onAdd: (url: string) => Promise<void> }) {
   const { pop } = useNavigation();
@@ -49,21 +50,52 @@ export function AddWebsiteAction({ websites }: { websites: Websites }) {
   );
 }
 
-/** Low in the menu, because Tinycast shows only its first five rows. */
-export function WebsiteActions({ websites }: { websites: Websites }) {
-  if (!websites.list.length) return null;
+const TINT: Record<Level, Color> = { normal: Color.Green, high: Color.Orange, critical: Color.Red };
+
+/** Every website with its last check, and its own actions: Tinycast flattens submenus into one menu. */
+function WebsiteList() {
+  // The Dashboard underneath keeps checking; this shows its results.
+  const websites = useWebsites(true, false);
+  const now = Date.now();
   return (
-    <ActionPanel.Section title="Websites">
-      <ActionPanel.Submenu title="Open Website" icon={Icon.Globe}>
-        {websites.list.map((url) => (
-          <Action.OpenInBrowser key={url} title={websiteName(url)} url={url} />
-        ))}
-      </ActionPanel.Submenu>
-      <ActionPanel.Submenu title="Stop Watching" icon={Icon.XMarkCircle}>
-        {websites.list.map((url) => (
-          <Action key={url} title={websiteName(url)} onAction={() => websites.remove(url)} />
-        ))}
-      </ActionPanel.Submenu>
-    </ActionPanel.Section>
+    <List navigationTitle="Websites" isLoading={!websites} searchBarPlaceholder="Search websites">
+      <List.EmptyView
+        title="No websites yet"
+        icon={Icon.Globe}
+        actions={websites && <ActionPanel>{<AddWebsiteAction websites={websites} />}</ActionPanel>}
+      />
+      {websites?.list.map((url) => {
+        const c = websites.checks[url];
+        return (
+          <List.Item
+            key={url}
+            title={websiteName(url)}
+            icon={{ source: Icon.Globe, tintColor: c ? TINT[websiteLevel(c, now)] : Color.SecondaryText }}
+            accessories={[{ text: c ? websiteText(c, now) : "Checking" }]}
+            actions={
+              <ActionPanel>
+                <Action.OpenInBrowser url={url} />
+                <AddWebsiteAction websites={websites} />
+                <Action.CopyToClipboard title="Copy Address" content={url} shortcut={Keyboard.Shortcut.Common.Copy} />
+                <Action
+                  title="Stop Watching"
+                  icon={Icon.XMarkCircle}
+                  style={Action.Style.Destructive}
+                  shortcut={Keyboard.Shortcut.Common.Remove}
+                  onAction={async () => {
+                    await websites.remove(url);
+                    await showToast({ style: Toast.Style.Success, title: `Stopped watching ${websiteName(url)}` });
+                  }}
+                />
+              </ActionPanel>
+            }
+          />
+        );
+      })}
+    </List>
   );
+}
+
+export function ShowWebsitesAction() {
+  return <Action.Push title="Show Websites" icon={Icon.Globe} target={<WebsiteList />} />;
 }
