@@ -90,8 +90,11 @@ export function HistoryDetail({ past, name, appearance, unit }: DetailProps) {
     if (!main)
       return blockedCard(t, {
         kind: "helper",
-        title: "No history yet",
-        advice: `The background check logs a reading every minute and alerts on problems. Press Return to turn it on.`,
+        // Tinycast never runs background commands, so there it would stay empty for good.
+        title: IS_TINYCAST ? "History is Raycast only" : "No history yet",
+        advice: IS_TINYCAST
+          ? "Tinycast does not run background checks, so history and alerts work only in Raycast."
+          : `The background check logs a reading every minute and alerts on problems. Press Return to turn it on.`,
       }).image(0, mode);
     const list = detailsCard(chartTheme(appearance, "power"), [
       ...(recording || !last ? [] : [{ heading: "Not recording" }, { title: "Last reading", text: when(last, now) }]),
@@ -131,7 +134,7 @@ export function HistoryActions({ past }: { past: Past }) {
   );
   return (
     <>
-      {!recording && start}
+      {!recording && !IS_TINYCAST && start}
       {others.map((r) => (
         <Action key={r} title={SHOW[r]} icon={Icon.LineChart} onAction={() => setRange(r)} />
       ))}
