@@ -1,6 +1,7 @@
 // The Dashboard's action that picks the machine the Live Stats widget shows. Raycast only: Tinycast has no widgets.
 import { Action, Icon, Toast, showToast } from "@raycast/api";
 import { useEffect, useState } from "react";
+import { shortName } from "../core/widget-data";
 import { isBackgroundOff } from "../store/background";
 import { latest } from "../store/readings";
 import { THIS_MAC, setWidgetMachine, widgetMachine } from "../store/widget-machine";
@@ -19,12 +20,12 @@ export function usePinned(): Pinned {
     const next = machine === "local" ? THIS_MAC.id : machine.id;
     await setWidgetMachine(next);
     setId(next);
-    const title = `Live Stats now shows ${nameOf(machine)}`;
+    const title = `Widget shows ${shortName(nameOf(machine))}`;
     // Only a warning: starting a check every minute is the user's call, which the widget offers too.
     const waiting = next !== THIS_MAC.id && ((await isBackgroundOff()) || !latest(next));
     await showToast(
       waiting
-        ? { style: Toast.Style.Success, title, message: "Turn on the background check in History to update it" }
+        ? { style: Toast.Style.Success, title, message: "Turn on background check in History" }
         : { style: Toast.Style.Success, title },
     );
   };

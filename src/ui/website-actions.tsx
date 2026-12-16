@@ -22,7 +22,7 @@ function AddWebsite({ onAdd }: { onAdd: (url: string) => Promise<void> }) {
               if (!url) return setError("Enter a web address");
               if ((await savedWebsites()).includes(url)) return setError("Already watched");
               await onAdd(url);
-              await showToast({ style: Toast.Style.Success, title: `Watching ${websiteName(url)}` });
+              await showToast({ style: Toast.Style.Success, title: `Watching ${websiteName(url).slice(0, 26)}` });
               pop();
             }}
           />
@@ -86,7 +86,10 @@ function WebsiteList() {
                   shortcut={Keyboard.Shortcut.Common.Remove}
                   onAction={async () => {
                     await websites.remove(url);
-                    await showToast({ style: Toast.Style.Success, title: `Stopped watching ${websiteName(url)}` });
+                    await showToast({
+                      style: Toast.Style.Success,
+                      title: `Stopped watching ${websiteName(url).slice(0, 26)}`,
+                    });
                   }}
                 />
               </ActionPanel>

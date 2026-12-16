@@ -63,8 +63,8 @@ export async function startRecording() {
   } catch {
     await showToast({
       style: Toast.Style.Failure,
-      title: "The background check did not start",
-      message: "Run Check for Problems once from the launcher",
+      title: "Could not start check",
+      message: "Run Check for Problems",
     });
   }
 }
@@ -74,8 +74,8 @@ export async function stopRecording() {
   await setBackground(false);
   await showToast({
     style: Toast.Style.Success,
-    title: "Background check is off",
-    message: "No history or notifications until you turn it on",
+    title: "Background check off",
+    message: "History and alerts paused",
   });
 }
 
@@ -90,8 +90,8 @@ export function HistoryDetail({ past, name, appearance, unit }: DetailProps) {
     if (!main)
       return blockedCard(t, {
         kind: "helper",
-        title: `No history of ${name} yet`,
-        advice: `The background check writes down one reading a minute, and tells you when something stays wrong. Press Return to turn it on.`,
+        title: "No history yet",
+        advice: `The background check logs a reading every minute and alerts on problems. Press Return to turn it on.`,
       }).image(0, mode);
     const list = detailsCard(chartTheme(appearance, "power"), [
       ...(recording || !last ? [] : [{ heading: "Not recording" }, { title: "Last reading", text: when(last, now) }]),
