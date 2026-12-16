@@ -69,7 +69,8 @@ describe("a machine in a few words", () => {
 
 describe("Live Stats for another machine", () => {
   const at = now - 2 * MIN;
-  const gap = (o: Partial<Parameters<typeof remoteGap>[0]>) => remoteGap({ name: "build-mac", off: false, at, now, ...o });
+  const gap = (o: Partial<Parameters<typeof remoteGap>[0]>) =>
+    remoteGap({ name: "build-mac", off: false, at, now, ...o });
   it("offers to start the check while it is off or has never run", () => {
     expect(gap({ off: true })).toMatchObject({ title: "Background check is off", start: true });
     expect(gap({ at: undefined })).toMatchObject({ title: "build-mac not checked yet", start: true });
