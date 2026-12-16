@@ -10,3 +10,16 @@ compiled_raycast_swift/
 *.jsonl
 .DS_Store
 .raycast-build-*/
+
+# Internal working notes and agent files: kept on disk, never published
+HANDOFF.md
+DESIGN.md
+PRODUCT.md
+docs/HANDOFF-*.md
+docs/NEXT-SESSION.md
+docs/CHECKLIST*.md
+docs/PLAN.md
+spike/
+.agents/
+.claude/
+skills-lock.json
