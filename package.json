@@ -613,6 +613,7 @@
     "build": "ray build -e dist",
     "build:tinycast": "ray build -e dist -o build-tinycast",
     "dev": "ray develop",
+    "export-store": "node scripts/export-store.mjs",
     "format": "prettier --write src test scripts",
     "glyphs": "node scripts/build-glyphs.mjs",
     "lint": "ray lint",
