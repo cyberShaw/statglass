@@ -24,7 +24,7 @@ const FILES = [
   "LICENSE",
   "THIRD_PARTY_NOTICES.md",
 ];
-const REQUIRED = new Set(["package.json", "README.md", "CHANGELOG.md", "LICENSE"]);
+const REQUIRED = new Set(["package.json", "README.md", "store/README.md", "CHANGELOG.md", "LICENSE"]);
 // Never shipped, even if tracked inside a shipped folder.
 const BLOCKED = [
   /(^|\/)\.raycast-swift-build\//,
@@ -94,6 +94,9 @@ const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
 pkg.scripts = SCRIPTS;
 for (const name of DEV_ONLY) delete pkg.devDependencies?.[name];
 fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + "\n");
+
+// README.md: the Store's own version. The one at the root is the GitHub page, with a build section the Store refuses.
+fs.copyFileSync(path.join(root, "store", "README.md"), path.join(out, "README.md"));
 
 // tsconfig.json: only the extension's own code.
 const tsPath = path.join(out, "tsconfig.json");
