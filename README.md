@@ -63,7 +63,7 @@ npm run dev
 
 Statglass then appears in Raycast. Search for **Dashboard**.
 
-**Tinycast** runs Statglass too. Run `npm run build:tinycast` and add the `build-tinycast` folder in Tinycast's settings.
+**Tinycast 0.19 or earlier** runs Statglass too. Later versions drop Raycast extensions. Run `npm run build:tinycast` and add the `build-tinycast` folder in Tinycast's settings.
 Widgets and the background check (history, traffic and alerts) are Raycast only.
 
 ## Add a machine
