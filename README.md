@@ -86,18 +86,31 @@ No account and no analytics. Statglass contacts only what you point it at: your 
 ping host (1.1.1.1 unless you change it) while the Ping row is open. The public IP lookup stays off until you pick a
 service. It never asks for or stores a password or key.
 
-## Compared with System Monitor
+## Compared with other extensions
 
-[System Monitor](https://www.raycast.com/hossammourad/raycast-system-monitor) is a good, simple look at this Mac's
-current values. Statglass is for when you want more:
+Raycast has some good monitors already. Each does one job well, and Statglass brings those jobs together for
+every machine you use:
 
-|                                                | System Monitor | Statglass |
-| ---------------------------------------------- | :------------: | :-------: |
-| This Mac's CPU, memory, disk, network, battery |       ✓        |     ✓     |
-| Live charts, GPU load, watts, clock speeds     |                |     ✓     |
-| History and alerts                             |                |     ✓     |
-| End processes                                  |                |     ✓     |
-| Remote Linux and Mac machines over SSH         |                |     ✓     |
+- [System Monitor](https://www.raycast.com/hossammourad/raycast-system-monitor) gives a clear look at this Mac's
+  current values, with a menu bar item and a widget.
+- [Lemniscate](https://www.raycast.com/zhassulan_abdrakhmanov/lemniscate-system-monitor) charts CPU and memory live
+  and lets you end busy processes.
+- [Mac Performance Monitor](https://www.raycast.com/SARRAF/mac-performance-monitor) shows charts and history that its
+  companion Mac app records.
+- [GPU Fleet Monitor](https://www.raycast.com/kazzart/gpu-fleet-monitor) shows GPU and CPU use across your SSH hosts.
+
+|                                      | System Monitor | Lemniscate | Mac Performance Monitor | GPU Fleet Monitor |   Statglass    |
+| ------------------------------------ | :------------: | :--------: | :---------------------: | :---------------: | :------------: |
+| Live stats for this Mac              |       ✓        |     ✓      |            ✓            |                   |       ✓        |
+| Live charts                          |                |     ✓      |            ✓            |                   |       ✓        |
+| GPU load and watts                   |                |            |            ✓            |     Load only     |       ✓        |
+| History                              |                |            |            ✓            |                   |       ✓        |
+| Alerts                               |                |            |                         |                   |       ✓        |
+| End processes                        |                |     ✓      |            ✓            |                   |       ✓        |
+| Remote machines over SSH             |                |            |                         |    GPU and CPU    | Linux and Mac  |
+| Widgets                              |       ✓        |            |            ✓            |                   |       ✓        |
+| Menu bar                             |       ✓        |            |                         |                   | 🔜 Coming soon |
+| Works without installing another app |       ✓        |     ✓      |                         |         ✓         |       ✓        |
 
 ## Contributing
 
