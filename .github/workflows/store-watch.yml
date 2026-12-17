@@ -1,0 +1,53 @@
+name: Store watch
+
+# Weekly: has Statglass changed in raycast/extensions since the last `npm run sync-store -- --apply`?
+# If so, open one issue (labeled store-sync) asking to bring the changes back. No secrets: it only reads a public repo.
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compare with the Store
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          name=$(jq -r .name package.json)
+          dir="extensions/$name"
+          latest=$(gh api "repos/raycast/extensions/commits?path=$dir&per_page=1" --jq '.[0].sha // empty')
+          if [ -z "$latest" ]; then
+            echo "$name is not in raycast/extensions yet."
+            exit 0
+          fi
+          synced=$(jq -r '.commit // empty' store/upstream.json 2>/dev/null || true)
+          if [ "$latest" = "$synced" ]; then
+            echo "In sync with raycast/extensions@${latest:0:7}."
+            exit 0
+          fi
+          open=$(gh issue list --label store-sync --state open --json number --jq 'length')
+          if [ "$open" != "0" ]; then
+            echo "An open store-sync issue already asks for this."
+            exit 0
+          fi
+          since=""
+          if [ -n "$synced" ]; then
+            since=$(gh api "repos/raycast/extensions/commits/$synced" --jq .commit.committer.date)
+          fi
+          list=$(gh api "repos/raycast/extensions/commits?path=$dir&per_page=30${since:+&since=$since}" \
+            --jq '.[] | select(.sha != "'"$synced"'") | "- [`\(.sha[0:7])`](\(.html_url)) \(.commit.committer.date[0:10]) \(.commit.message | split("\n")[0])"')
+          gh label create store-sync --color 5319e7 --description "Changes in raycast/extensions to bring back" 2>/dev/null || true
+          body=$(printf '%s\n\n%s\n\n%s\n' \
+            "Statglass changed in [raycast/extensions](https://github.com/raycast/extensions/tree/main/$dir) since the last sync:" \
+            "$list" \
+            'Bring the changes back with `npm run sync-store -- --apply`, review with `git diff`, and commit. Closing this issue is fine once `store/upstream.json` records the new commit.')
+          gh issue create --title "Bring back Store changes from raycast/extensions" --label store-sync --body "$body"
