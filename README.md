@@ -1,45 +1,114 @@
-# Statglass
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/hero-dark.svg">
+    <img src=".github/readme/hero-light.svg" width="100%" alt="Statglass, a Raycast extension: live stats, history and alerts for this Mac and every machine you reach over SSH. Beside it, real CPU, GPU and memory cards from a Mac.">
+  </picture>
+</p>
 
-Statglass shows live stats for this Mac and the other machines you look after over SSH, with charts, history and alerts.
+<p align="center">
+  <a href="https://github.com/cyberShaw/statglass/actions/workflows/ci.yml"><img src="https://github.com/cyberShaw/statglass/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <img src="https://img.shields.io/badge/macOS-13%2B-15171C?logo=apple&logoColor=white" alt="macOS 13 or later">
+  <img src="https://img.shields.io/badge/Raycast-extension-FF6363?logo=raycast&logoColor=white" alt="Raycast extension">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0FB69D" alt="MIT license"></a>
+</p>
 
-<!-- screenshot: media/dashboard.png -->
+<p align="center">
+  <b>Is something wrong, and what is causing it?</b><br>
+  Statglass answers in a couple of seconds, for the Mac in front of you and the machines you look after.
+</p>
 
-## What you get
+## Why Statglass
 
-- **Dashboard:** CPU, GPU, memory, disk, network, power and sensors, with live charts. Optional rows show Bluetooth batteries, ping, ports, services, Docker or Podman containers, and websites. The overview puts the worst problem first.
-- **Machines:** See each machine's state. Add machines from your SSH settings or Tailscale network.
-- **Processes:** Search and sort by CPU, memory, GPU or disk use. End a process after confirming.
-- **World Clock:** See the time in the cities you choose.
-- **Check for Problems:** Run it once to start a check every minute. It records history and sends alerts when a problem persists. Turn it off from History in the Dashboard.
-- **Widgets:** Live Stats shows four charts for one machine. Machines shows the last state seen by the background check.
+**Every machine in one place.** A headless Mac in a closet, a home server, a cloud box: if `ssh name` works, Statglass
+can watch it. Nothing gets installed there. No account, no server of ours, no agent.
 
-Tinycast also runs Statglass, except widgets and the background check, so history, traffic and alerts are unavailable there.
+**The worst problem first.** The overview says what needs attention and which process is behind it, before you read a
+single chart.
 
-## Remote machines
+**Live now, history later.** Charts move every second while you look. A background check keeps a week of history and
+alerts you when something stays wrong, not on every short spike.
 
-Statglass uses this Mac's `ssh`, `~/.ssh/config` and keys. SSH key login must work without a prompt. Statglass runs SSH in batch mode and never asks for or stores a password or key. It can suggest machines from SSH settings and your Tailscale network.
+**Deep on Macs.** GPU load, power in watts, clock speeds, sensors and disk health come from a small Swift helper. On
+remote Macs it is optional, installed only when you ask, and removed the same way.
 
-There is no agent to install on Linux or macOS machines. On a remote Mac, you can optionally install a small helper from Dashboard, Machines or Processes for GPU, power and disk details. Statglass installs it only when you ask and removes it the same way.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/rows-dark.svg">
+    <img src=".github/readme/rows-light.svg" width="100%" alt="Six Statglass cards: an overview naming the worst problem first, network traffic, power and charger, ping to the router, the internet and saved machines, Bluetooth batteries, and failed services.">
+  </picture>
+</p>
 
-## Settings worth knowing
+## What's inside
 
-- **Chart Motion** defaults to Balanced. Choose Smooth or Off. Smooth redraws twice as often and uses more CPU. On battery, Smooth switches to Balanced.
-- **Temperature Unit** defaults to Celsius. Fahrenheit is available.
-- **Ping** checks `1.1.1.1` once a second while the Ping row is open. You can choose another domain or IPv4 address.
-- **Public IP Address** is off by default. You can opt in to Cloudflare or ipify. The lookup runs at most every 15 minutes while the Network row is open.
-- **Alerts** are all on by default, once the background check runs. CPU, temperature, memory and disk limits can be changed in settings.
+| Command                | What it does                                                                                                                                                                  |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Dashboard**          | CPU, GPU, memory, disk, network, power and sensors with live charts. Optional rows for ping, ports, services, Docker and Podman containers, websites and Bluetooth batteries. |
+| **Machines**           | Every machine's state at a glance. Adds machines from your `~/.ssh/config` and your Tailscale network.                                                                        |
+| **Processes**          | Search and sort by CPU, memory, GPU or disk, here or on any machine. End one after a confirmation that names the machine.                                                     |
+| **Check for Problems** | Runs every minute in the background: a week of history, and alerts for busy CPUs, full disks, heat, low batteries, unreachable machines and expiring certificates.            |
+| **Widgets**            | Live Stats (four charts of one machine) and Machines, in Raycast.                                                                                                             |
+| **World Clock**        | The time in the cities you pick.                                                                                                                                              |
 
-## How it differs from System Monitor
+## Install
 
-System Monitor shows this Mac's current values. Statglass adds live charts, GPU load, power and clock speeds, history, alerts for sustained problems, process control, and remote Linux and Mac machines over SSH. It needs no account, server or agent.
+Statglass is on its way to the Raycast Store. Until then, run it from source (you need Node.js 22 and Xcode for the
+Swift helper):
+
+```bash
+git clone https://github.com/cyberShaw/statglass.git
+cd statglass
+npm install
+npm run dev
+```
+
+Statglass then appears in Raycast. Search for **Dashboard**.
+
+**Tinycast** runs Statglass too. Run `npm run build:tinycast` and add the `build-tinycast` folder in Tinycast's settings.
+Widgets and the background check (history, traffic and alerts) are Raycast only.
+
+## Add a machine
+
+Statglass uses your Mac's own `ssh`, your `~/.ssh/config` and your keys. Any host that logs in without a prompt works:
+
+```ssh-config
+Host home-server
+  HostName 192.0.2.10
+  User me
+```
+
+Open **Machines**: hosts from your SSH config and Tailscale show up as suggestions. Add one, and every screen can show it.
+Linux and macOS machines are read with their built-in commands. On a remote Mac, **Install Helper** adds GPU, power and
+disk details.
 
 ## Privacy
 
-Statglass has no account and sends no analytics. It contacts the machines and websites you add, plus the ping address while the Ping row is open. Public IP lookup stays off until you choose Cloudflare or ipify. The selected service sees this Mac's address, as it would when you visit its website.
+No account and no analytics. Statglass contacts only what you point it at: your machines, the websites you add, and the
+ping host (1.1.1.1 unless you change it) while the Ping row is open. The public IP lookup stays off until you pick a
+service. It never asks for or stores a password or key.
+
+## Compared with System Monitor
+
+[System Monitor](https://www.raycast.com/hossammourad/raycast-system-monitor) is a good, simple look at this Mac's
+current values. Statglass is for when you want more:
+
+|                                                | System Monitor | Statglass |
+| ---------------------------------------------- | :------------: | :-------: |
+| This Mac's CPU, memory, disk, network, battery |       ✓        |     ✓     |
+| Live charts, GPU load, watts, clock speeds     |                |     ✓     |
+| History and alerts                             |                |     ✓     |
+| End processes                                  |                |     ✓     |
+| Remote Linux and Mac machines over SSH         |                |     ✓     |
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. Start with an [issue](https://github.com/cyberShaw/statglass/issues/new/choose),
+and see [CONTRIBUTING.md](CONTRIBUTING.md) for the setup, the checks and the house rules.
 
 ## Credits
 
-Parts of the Swift helper are ported from [Stats](https://github.com/exelban/stats) (MIT). The CPU and memory power fallback on macOS 27 follows [mactop](https://github.com/metaspartan/mactop) (MIT). Chart numerals and titles use outlines from [Space Grotesk](https://github.com/floriankarsten/space-grotesk), licensed under SIL OFL 1.1. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Parts of the Swift helper are ported from [Stats](https://github.com/exelban/stats). The power fallback on macOS 27
+follows [mactop](https://github.com/metaspartan/mactop). The charts use outlines of
+[Space Grotesk](https://github.com/floriankarsten/space-grotesk). Details in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## License
 

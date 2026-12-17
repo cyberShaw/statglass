@@ -634,6 +634,7 @@
     "test": "vitest run",
     "test:jsc": "node scripts/jsc-smoke.mjs",
     "typecheck": "tsc --noEmit",
+    "readme-art": "esbuild scripts/readme-art.ts --bundle --platform=node --outfile=dist/readme-art.cjs --log-level=error && node dist/readme-art.cjs",
     "samples": "esbuild scripts/render-samples.ts --bundle --platform=node --outfile=dist/render-samples.cjs --log-level=error && node dist/render-samples.cjs"
   }
 }
