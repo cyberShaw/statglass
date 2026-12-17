@@ -46,7 +46,7 @@ jobs:
       - run: npm run lint
       - name: Store export stays clean
         run: |
-          node scripts/export-store.mjs "$RUNNER_TEMP/store"
+          node scripts/export-store.mjs "$RUNNER_TEMP/store" --plain
           cd "$RUNNER_TEMP/store"
           npm install --no-audit --no-fund
           npm run build

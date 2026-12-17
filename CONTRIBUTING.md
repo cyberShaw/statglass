@@ -45,5 +45,21 @@ CI runs the same checks on every pull request.
 
 ## Releasing (maintainer)
 
-`npm run export-store` writes a clean copy for the Raycast Store, without tests, docs or binaries. Publish it with
-`npm run publish` from that folder.
+This repo is the source. The Raycast Store gets a copy in
+[raycast/extensions](https://github.com/raycast/extensions), which Raycast and other people can change too: the merge
+fills in the changelog date, staff update dependencies across all extensions, and anyone can open a pull request there.
+Bring those changes back before each release, so a publish never undoes them.
+
+1. **Bring back Store changes:** `npm run sync-store` shows what the Store changed since the last sync or publish, and
+   `npm run sync-store -- --apply` copies it here and records the Store commit in `store/upstream.json`. Files changed on
+   both sides, and `package.json`, are printed as diffs to carry over by hand. Review with `git diff` and commit as
+   `chore(store): bring back changes from raycast/extensions`.
+2. **Export:** `npm run export-store` updates the Store folder, `../statglass-store`. It is its own git repo, kept
+   between releases, so Raycast's publish tool can tag each publish there. If it holds a change that is not in this
+   repo yet, the export stops and names the files: go back to step 1.
+3. **Check it:** in the Store folder, `npm install && npm run build && npm run lint`.
+4. **Publish:** `npm run publish` from the Store folder opens or updates the pull request on raycast/extensions. If it
+   asks you to run `npx @raycast/api@latest pull-contributions`, do so there; after step 1 the merge holds nothing new.
+
+Once a week the **Store watch** workflow compares raycast/extensions with `store/upstream.json`, and opens an issue
+labeled `store-sync` when there is something to bring back.
