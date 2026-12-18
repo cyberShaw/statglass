@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_LIMITS, limitsFrom } from "../src/alerts/limits";
 import { levels, type Problem } from "../src/alerts/problems";
-import { CLEAR_MS, QUIET_MS, type Topic, type WatchState, watch } from "../src/alerts/watch";
+import { CLEAR_MS, EARLIER_MS, QUIET_MS, type Topic, type WatchState, earlier, watch } from "../src/alerts/watch";
 import { RANGE, historyCard } from "../src/charts/history";
 import { chartTheme } from "../src/charts/theme";
 import { LOG_KEYS, type LogRow, formatRow, logRow, parseRows, summarize } from "../src/core/log";
@@ -28,6 +28,21 @@ function play(steps: (Problem[] | "away")[], topics = ALL, gap = MIN) {
     return r.alerts.map((a) => a.title);
   });
 }
+
+describe("earlier findings", () => {
+  const at = 1e12;
+  const state = (count: number): WatchState => ({ at, seen: { cpu: { count, at } }, toldAt: {}, misses: 0 });
+  const reading = { cpu: 88, cpuTemp: 70, memory: 40 };
+  it("passes on only what lasted enough checks in a row", () => {
+    expect(earlier(reading, state(2), 2, at + 1000)).toEqual({ cpu: 88 });
+    expect(earlier(reading, state(1), 2, at + 1000)).toBeUndefined();
+    expect(earlier(reading, state(2), 3, at + 1000)).toBeUndefined();
+  });
+  it("forgets a check that is too old", () => {
+    expect(earlier(reading, state(5), 2, at + EARLIER_MS + 1)).toBeUndefined();
+    expect(earlier(reading, undefined, 2, at)).toBeUndefined();
+  });
+});
 
 describe("alerts", () => {
   it("tells about a full disk once, and again only when it gets worse", () => {
