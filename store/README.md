@@ -38,4 +38,5 @@ service. It never asks for or stores a password or key.
 Parts of the Swift helper are ported from [Stats](https://github.com/exelban/stats). The power fallback on macOS 27
 follows [mactop](https://github.com/metaspartan/mactop). The charts use outlines of
 [Space Grotesk](https://github.com/floriankarsten/space-grotesk). Source and issues:
-[github.com/cyberShaw/statglass](https://github.com/cyberShaw/statglass).
+[github.com/cyberShaw/statglass](https://github.com/cyberShaw/statglass). If it helps you, you can
+[sponsor it](https://github.com/sponsors/cyberShaw) or [buy me a coffee](https://buymeacoffee.com/cybershaw).
