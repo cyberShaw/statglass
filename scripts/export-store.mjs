@@ -33,6 +33,8 @@ const KEEP = new Set([
   "compiled_raycast_swift",
   ".DS_Store",
 ]);
+// Build output the Swift build leaves inside shipped folders: kept, ignored and never shipped, at any depth.
+const BUILD_DIRS = new Set([".raycast-swift-build", "compiled_raycast_swift", ".build", ".swiftpm"]);
 
 // What goes in: whole folders (only files git tracks) and single files.
 const FOLDERS = ["src", "assets", "swift", "metadata"];
@@ -93,12 +95,12 @@ function isMachO(file) {
   return [0xfeedface, 0xfeedfacf, 0xcefaedfe, 0xcffaedfe, 0xcafebabe, 0xbebafeca].includes(magic);
 }
 
-// Every file in a folder, as relative paths, leaving out what KEEP names at the top.
+// Every file in a folder, as relative paths, leaving out what KEEP names at the top and build output anywhere.
 function walk(dir, base = dir) {
   const files = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (dir === base && KEEP.has(entry.name)) continue;
-    if (entry.name === ".DS_Store") continue;
+    if (entry.name === ".DS_Store" || (entry.isDirectory() && BUILD_DIRS.has(entry.name))) continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) files.push(...walk(full, base));
     else files.push(path.relative(base, full));
@@ -140,6 +142,11 @@ function stage(to) {
   pkg.scripts = SCRIPTS;
   for (const name of DEV_ONLY) delete pkg.devDependencies?.[name];
   fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + "\n");
+  // package-lock.json: drop the dev-only packages too, so `npm install` there leaves it as it is.
+  execFileSync("npm", ["install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund"], {
+    cwd: to,
+    stdio: ["ignore", "ignore", "inherit"],
+  });
 
   // README.md: the Store's own version. The one at the root is the GitHub page, with a build section the Store refuses.
   fs.copyFileSync(path.join(root, "store", "README.md"), path.join(to, "README.md"));
@@ -189,10 +196,17 @@ function exportGit(staging, count) {
     fs.mkdirSync(out, { recursive: true });
     git(out, "init", "-q", "-b", "main");
     fs.writeFileSync(path.join(out, ".git", MARK), "Made by scripts/export-store.mjs.\n");
-    // Ignored here without a .gitignore, which `ray publish` would copy into the Store.
-    const ignored = [...KEEP].filter((k) => k !== ".git").map((k) => `/${k}`);
-    fs.appendFileSync(path.join(out, ".git", "info", "exclude"), [...ignored, ".DS_Store"].join("\n") + "\n");
   }
+  // Ignored here without a .gitignore, which `ray publish` would copy into the Store. Added to folders made
+  // by older versions of this script too.
+  const excludePath = path.join(out, ".git", "info", "exclude");
+  const exclude = fs.existsSync(excludePath) ? fs.readFileSync(excludePath, "utf8").split("\n") : [];
+  const wanted = [
+    ...[...KEEP].filter((k) => k !== ".git").map((k) => `/${k}`),
+    ".DS_Store",
+    ...[...BUILD_DIRS].map((d) => `${d}/`),
+  ].filter((line) => !exclude.includes(line));
+  if (wanted.length) fs.appendFileSync(excludePath, wanted.join("\n") + "\n");
 
   if (git(out, "status", "--porcelain")) fail(`${out} has uncommitted changes; commit or discard them first`);
 
