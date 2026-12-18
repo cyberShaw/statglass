@@ -30,6 +30,16 @@ describe("problems", () => {
     expect(sustained(flat(50, 10), 30_000)).toBeUndefined();
   });
 
+  it("takes the background check's word until it has half a minute of its own", () => {
+    const busy = { cpu: 90, cpuTemp: 99 };
+    expect(levels(snap(), { cpu: flat(90, 10) }, undefined, busy).cpu).toBe("high");
+    expect(problems(snap(), {}, "c", undefined, busy).map((p) => p.title)).toEqual(["Running hot", "CPU is busy"]);
+    // A load that ended just before the screen opened does not linger.
+    expect(levels(snap(), { cpu: flat(5, 10) }, undefined, busy).cpu).toBe("normal");
+    // Once its own readings cover the time, they decide: the load has gone.
+    expect(levels(snap(), { cpu: flat(5, 40) }, undefined, busy).cpu).toBe("normal");
+  });
+
   it("trusts macOS about memory, not the share in use", () => {
     const memory = { total: 100, used: 99, available: 1 };
     expect(levels(snap({ memory: ok({ ...memory, pressure: "normal" }) }), { memory: flat(99, 60) }).memory).toBe(
