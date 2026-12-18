@@ -4,7 +4,17 @@ import { confirmed, newWatch } from "../src/alerts/watch";
 import type { LogRow } from "../src/core/log";
 import { emptySample, ok } from "../src/core/snapshot";
 import { derive } from "../src/core/derive";
-import { WIDGET_KEYS, ago, hourOf, keepRow, machineLine, remoteGap, shortName } from "../src/core/widget-data";
+import {
+  WIDGET_KEYS,
+  WIDGET_ROWS,
+  ago,
+  byConcern,
+  hourOf,
+  keepRow,
+  machineLine,
+  remoteGap,
+  shortName,
+} from "../src/core/widget-data";
 
 const MIN = 60_000;
 const now = 100 * 60 * MIN;
@@ -64,6 +74,17 @@ describe("a machine in a few words", () => {
     expect(confirmed([busy, full], undefined, 2)).toEqual([full]);
     expect(confirmed([busy], state(1), 2)).toEqual([]);
     expect(confirmed([busy], state(2), 2)).toEqual([busy]);
+  });
+});
+
+describe("the Machines widget's order", () => {
+  it("puts machines in trouble first and keeps the rest in order, up to a full widget", () => {
+    const row = (id: string, level: "normal" | "high" | "critical") => ({ id, level });
+    const rows = [row("local", "normal"), row("a", "high"), row("b", "normal"), row("c", "critical")];
+    expect(byConcern(rows).map((r) => r.id)).toEqual(["c", "a", "local", "b"]);
+    const many = Array.from({ length: 20 }, (_, i) => row(String(i), i === 19 ? "critical" : "normal"));
+    expect(byConcern(many)).toHaveLength(WIDGET_ROWS);
+    expect(byConcern(many)[0].id).toBe("19");
   });
 });
 

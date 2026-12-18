@@ -49,6 +49,12 @@ describe("problems", () => {
     expect(mainVolume([root, { ...full, image: true }])?.mount).toBe("/");
   });
 
+  it("warns about a disk with no space left, unless it is mounted read-only", () => {
+    const full = volume(100e9, 100e9, { mount: "/x", name: "Full" });
+    expect(levels(snap({ volumes: ok([full]) }), {}).disk).toBe("critical");
+    expect(levels(snap({ volumes: ok([{ ...full, readOnly: true }]) }), {}).disk).toBe("normal");
+  });
+
   it("puts the critical problem first and names the cause", () => {
     const s = snap({
       volumes: ok([volume(91e9, 100e9)]),

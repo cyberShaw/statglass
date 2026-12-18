@@ -46,10 +46,10 @@ const FILES = [
   ".prettierrc",
   "README.md",
   "CHANGELOG.md",
-  "LICENSE",
+  // No LICENSE: raycast/extensions keeps one MIT license for every extension and refuses copies.
   "THIRD_PARTY_NOTICES.md",
 ];
-const REQUIRED = new Set(["package.json", "README.md", "CHANGELOG.md", "LICENSE"]);
+const REQUIRED = new Set(["package.json", "README.md", "CHANGELOG.md"]);
 // Never shipped, even if tracked inside a shipped folder.
 const BLOCKED = [
   /(^|\/)\.raycast-swift-build\//,
