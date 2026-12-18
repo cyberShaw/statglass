@@ -117,6 +117,11 @@ every machine you use:
 Bug reports, ideas and pull requests are welcome. Start with an [issue](https://github.com/cyberShaw/statglass/issues/new/choose),
 and see [CONTRIBUTING.md](CONTRIBUTING.md) for the setup, the checks and the house rules.
 
+## Support
+
+Statglass is free and stays free. If it saved you an afternoon of SSHing into boxes one at a time, you can
+[sponsor it on GitHub](https://github.com/sponsors/cyberShaw) or [buy me a coffee](https://buymeacoffee.com/cybershaw).
+
 ## Credits
 
 Parts of the Swift helper are ported from [Stats](https://github.com/exelban/stats). The power fallback on macOS 27
