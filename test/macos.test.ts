@@ -231,6 +231,27 @@ describe("parseMacos on hand-made fixtures", () => {
     expect(sample.processes.ok && sample.processes.value[0].cpu).toBe(142.5);
   });
 
+  it("marks the volumes `mount` reports read-only, never the system one", () => {
+    const text = fixture("macos-handmade-desktop.txt").replace(
+      "/System/Volumes/Data\n",
+      [
+        "/System/Volumes/Data",
+        "/dev/disk9s1 1000 1000 0 100% /Volumes/Some App",
+        "/dev/disk10s1 1000 1000 0 100% /Volumes/Full Drive",
+        "@readonly",
+        "/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)",
+        "/dev/disk9s1 on /Volumes/Some App (hfs, local, nodev, nosuid, read-only, noowners, quarantine)",
+        "",
+      ].join("\n"),
+    );
+    const { sample } = parseMacos(readFrames(text)[0]);
+    expect(sample.volumes.ok && sample.volumes.value.map((v) => [v.mount, v.readOnly])).toEqual([
+      ["/", undefined],
+      ["/Volumes/Some App", true],
+      ["/Volumes/Full Drive", undefined],
+    ]);
+  });
+
   it("reports REASON.noBattery and critical pressure on a desktop Mac", () => {
     const [frame] = readFrames(fixture("macos-handmade-desktop.txt"));
     const { sample } = parseMacos(frame);
