@@ -17,6 +17,11 @@
   Statglass answers in a couple of seconds, for the Mac in front of you and the machines you look after.
 </p>
 
+<p align="center">
+  <a href=".github/readme/demo.mp4"><img src=".github/readme/demo.gif" width="100%" alt="Statglass in Raycast: a CPU alert, the Dashboard naming the busy process, and live CPU and GPU charts."></a><br>
+  <sub><a href=".github/readme/demo.mp4">Watch the full 40-second demo</a></sub>
+</p>
+
 ## Why Statglass
 
 **Every machine in one place.** A headless Mac in a closet, a home server, a cloud box: if `ssh name` works, Statglass
