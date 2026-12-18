@@ -111,6 +111,28 @@ describe("live connection", () => {
     expect(t.open).toHaveLength(2);
   });
 
+  it("opens no replacement when a reading stops it", () => {
+    const open: { sample: Handlers["sample"]; stopped: boolean }[] = [];
+    let seen = 0;
+    const live: Live = new Live({
+      open: (on) => {
+        const c = { ...on, stopped: false };
+        open.push(c);
+        return { stop: () => void (c.stopped = true), ticks: 3 };
+      },
+      stallMs: 4000,
+      startMs: 20_000,
+      // As the background check does: stop on the second reading, the one a replacement would start on.
+      onSnapshot: () => void (++seen === 2 && live.stop()),
+      onStatus: () => undefined,
+    });
+    live.start();
+    open[0].sample(emptySample(Date.now()));
+    open[0].sample(emptySample(Date.now()));
+    expect(open).toHaveLength(1);
+    expect(open[0].stopped).toBe(true);
+  });
+
   it("does nothing after stop", () => {
     const t = setup();
     t.live.start();

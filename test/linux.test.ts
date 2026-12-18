@@ -307,6 +307,18 @@ describe("hand-made hardware and edge-case fixtures", () => {
     }
   });
 
+  it("marks volumes mounted read-only", () => {
+    const text = fixture("linux-handmade-laptop.txt").replace(
+      "/dev/sda1 /media/user/My\\040Drive exfat rw,relatime",
+      "/dev/sda1 /media/user/My\\040Drive exfat ro,relatime",
+    );
+    const volumes = parseLinux(readFrames(text)[0]).sample.volumes;
+    expect(volumes.ok && volumes.value.map((v) => [v.mount, v.readOnly])).toEqual([
+      ["/", undefined],
+      ["/media/user/My Drive", true],
+    ]);
+  });
+
   it("parses ARM laptop with device-tree, legacy meminfo, df -kP + mounts, battery, AMD GPU and BusyBox process deltas", () => {
     const frames = readFrames(fixture("linux-handmade-laptop.txt"));
     const f0 = parseLinux(frames[0]);
