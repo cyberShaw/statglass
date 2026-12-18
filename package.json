@@ -625,7 +625,7 @@
   },
   "scripts": {
     "build": "ray build -e dist",
-    "build:tinycast": "ray build -e dist -o build-tinycast",
+    "build:tinycast": "node -e \"require('fs').rmSync('build-tinycast', { recursive: true, force: true })\" && ray build -e dist -o build-tinycast",
     "dev": "ray develop",
     "export-store": "node scripts/export-store.mjs",
     "sync-store": "node scripts/sync-store.mjs",
