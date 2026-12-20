@@ -8,7 +8,7 @@
 <p align="center">
   <a href="https://github.com/cyberShaw/statglass/actions/workflows/ci.yml"><img src="https://github.com/cyberShaw/statglass/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
   <img src="https://img.shields.io/badge/macOS-13%2B-15171C?logo=apple&logoColor=white" alt="macOS 13 or later">
-  <img src="https://img.shields.io/badge/Raycast-extension-FF6363?logo=raycast&logoColor=white" alt="Raycast extension">
+  <a href="https://www.raycast.com/saiharsha_balasubramaniam/statglass-system-monitor"><img src="https://img.shields.io/badge/Raycast-Store-FF6363?logo=raycast&logoColor=white" alt="Statglass in the Raycast Store"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0FB69D" alt="MIT license"></a>
 </p>
 
@@ -56,8 +56,9 @@ remote Macs it is optional, installed only when you ask, and removed the same wa
 
 ## Install
 
-Statglass is on its way to the Raycast Store. Until then, run it from source (you need Node.js 22 and Xcode for the
-Swift helper):
+<a href="https://www.raycast.com/saiharsha_balasubramaniam/statglass-system-monitor"><img src="https://www.raycast.com/saiharsha_balasubramaniam/statglass-system-monitor/install_button@2x.png" height="64" alt="Install Statglass from the Raycast Store"></a>
+
+Or run it from source (you need Node.js 22 and Xcode for the Swift helper):
 
 ```bash
 git clone https://github.com/cyberShaw/statglass.git
@@ -66,7 +67,7 @@ npm install
 npm run dev
 ```
 
-Statglass then appears in Raycast. Search for **Dashboard**.
+Then open Raycast and search for **Dashboard**.
 
 **Tinycast 0.19 or earlier** runs Statglass too. Later versions drop Raycast extensions. Run `npm run build:tinycast` and add the `build-tinycast` folder in Tinycast's settings.
 Widgets and the background check (history, traffic and alerts) are Raycast only.
