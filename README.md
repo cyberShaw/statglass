@@ -13,8 +13,8 @@
 </p>
 
 <p align="center">
-  <b>Is something wrong, and what is causing it?</b><br>
-  Statglass answers in a couple of seconds, for the Mac in front of you and the machines you look after.
+  <b>Every machine, at a glance.</b><br>
+  Live stats, history and alerts for the Mac in front of you and the machines you look after.
 </p>
 
 <p align="center">
@@ -48,7 +48,7 @@ remote Macs it is optional, installed only when you ask, and removed the same wa
 | Command                | What it does                                                                                                                                                                  |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Dashboard**          | CPU, GPU, memory, disk, network, power and sensors with live charts. Optional rows for ping, ports, services, Docker and Podman containers, websites and Bluetooth batteries. |
-| **Machines**           | Every machine's state at a glance. Adds machines from your `~/.ssh/config` and your Tailscale network.                                                                        |
+| **Machines**           | The state of every machine in one list. Adds machines from your `~/.ssh/config` and your Tailscale network.                                                                   |
 | **Processes**          | Search and sort by CPU, memory, GPU or disk, here or on any machine. End one after a confirmation that names the machine.                                                     |
 | **Check for Problems** | Runs every minute in the background: a week of history, and alerts for busy CPUs, full disks, heat, low batteries, unreachable machines and expiring certificates.            |
 | **Widgets**            | Live Stats (four charts of one machine) and Machines, in Raycast.                                                                                                             |

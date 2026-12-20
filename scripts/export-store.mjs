@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Makes a clean copy of the extension for the Raycast Store: no tests, docs, agent files, spike, post-launch code,
+// Makes a clean copy of the extension for the Raycast Store: no tests, docs, agent files, spike,
 // dev scripts or binaries.
 //
 //   node scripts/export-store.mjs [folder] [--force]   the Store folder (default ../statglass-store), kept as its own

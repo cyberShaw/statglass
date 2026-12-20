@@ -15,13 +15,8 @@ compiled_raycast_swift/
 HANDOFF.md
 DESIGN.md
 PRODUCT.md
-docs/HANDOFF-*.md
-docs/NEXT-SESSION.md
-docs/CHECKLIST*.md
-docs/PLAN.md
+docs/
 spike/
 .agents/
 .claude/
 skills-lock.json
-docs/research/launch.md
-docs/YOUR-TASKS.md

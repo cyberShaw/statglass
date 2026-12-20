@@ -32,8 +32,9 @@ CI runs the same checks on every pull request.
 
 - **Commits and pull request titles** follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/):
   `feat(ports): show the owner of each port`, `fix(network): …`.
-- **Text in the interface** is short, plain US English, with no dashes as punctuation. Every place has a length budget,
-  listed in [docs/research/hints-proposal.md](docs/research/hints-proposal.md). Text that is cut gets an ellipsis.
+- **Text in the interface** is short, plain US English, with no dashes as punctuation. Keep it within these
+  lengths: form errors 22 characters, values in detail lists 28, search bar placeholders 36, a toast's title and message
+  45 together, longer descriptions 110. Text that is cut gets an ellipsis.
 - **Both launchers.** Raycast and Tinycast differ in a few ways (Tinycast has no widgets or background commands, and
   flattens submenus). Check `src/ui/launcher.ts` for `IS_TINYCAST`.
 - **Remote machines are first class.** A feature for this Mac should work on remote Linux and macOS machines too, or

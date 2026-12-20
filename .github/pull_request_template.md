@@ -12,6 +12,6 @@
 ## Before you submit
 
 - [ ] The title follows Conventional Commits, such as `fix(network): …` or `feat(ports): …`
-- [ ] New or changed text follows `docs/research/hints-proposal.md`: short, plain US English, no dashes
+- [ ] New or changed text follows the guidelines in `CONTRIBUTING.md`: short, plain US English, no dashes
 - [ ] New fixtures contain no real host names, IP or MAC addresses, user names or serial numbers
 - [ ] Screenshots attached for visible changes

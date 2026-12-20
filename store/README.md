@@ -1,7 +1,7 @@
 # Statglass
 
-Is something wrong, and what is causing it? Statglass answers in a couple of seconds, for the Mac in front of you and
-the machines you look after over SSH.
+**Every machine, at a glance.** Live stats, history and alerts for the Mac in front of you and the machines you look
+after over SSH.
 
 - **Every machine in one place.** If `ssh name` works, Statglass can watch it. Nothing gets installed there, and there
   is no account or agent.
@@ -14,7 +14,7 @@ the machines you look after over SSH.
 
 - **Dashboard:** CPU, GPU, memory, disk, network, power and sensors with live charts. Optional rows for ping, ports,
   services, Docker and Podman containers, websites and Bluetooth batteries.
-- **Machines:** every machine's state at a glance. Adds machines from your `~/.ssh/config` and your Tailscale network.
+- **Machines:** the state of every machine in one list. Adds machines from your `~/.ssh/config` and your Tailscale network.
 - **Processes:** search and sort by CPU, memory, GPU or disk, here or on any machine, and end one after a confirmation.
 - **Check for Problems:** run it once to start a check every minute. It keeps the history and sends the alerts. Turn it
   off from History in the Dashboard.
